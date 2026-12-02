@@ -91,6 +91,7 @@
   "/articles/wpf-treeview-select-item-programmatically/": "d62016a4fc545ad5",
   "/articles/wpf-ui-virtualization-lost-conditions/": "4261bb62c35fbcb2",
   "/articles/wpf-unhandled-exception-dispatcher-task-thread/": "7111441bebc0267a",
+  "/articles/wpf-unsaved-changes-isdirty-close-confirm/": "b9b58d88e4af7982",
   "/articles/wpf-usercontrol-dependencyproperty-binding-not-working/": "b239083f69b4f64b",
   "/articles/wpf-validation-error-not-displayed/": "8d0b700ae05dde8f",
   "/articles/wpf-window-closing-async-cancel/": "9ba83d86e83bb0c1",
@@ -186,6 +187,7 @@
   "/ja/articles/wpf-treeview-select-item-programmatically/": "3e0da7cb2d6f3ba6",
   "/ja/articles/wpf-ui-virtualization-lost-conditions/": "f6fea7ac5c08f427",
   "/ja/articles/wpf-unhandled-exception-dispatcher-task-thread/": "71566579831e2ca3",
+  "/ja/articles/wpf-unsaved-changes-isdirty-close-confirm/": "cccb8d1bbf3ba743",
   "/ja/articles/wpf-usercontrol-dependencyproperty-binding-not-working/": "08584d985d5b9ffb",
   "/ja/articles/wpf-validation-error-not-displayed/": "9e242d51d275f3e8",
   "/ja/articles/wpf-window-closing-async-cancel/": "488f5d7a853e48a4"

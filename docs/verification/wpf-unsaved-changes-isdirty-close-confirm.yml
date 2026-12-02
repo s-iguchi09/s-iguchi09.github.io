@@ -1,0 +1,28 @@
+# tools/screenshot-capture が実行時に自動生成する。手で編集しない。
+# 再生成: dotnet run --project tools/screenshot-capture -c Release -- wpf-unsaved-changes-isdirty-close-confirm
+slug: "wpf-unsaved-changes-isdirty-close-confirm"
+scene: "UnsavedChangesScene"
+environment:
+  runtime: ".NET 10.0.13"
+  os: "Microsoft Windows 10.0.26300"
+verifies:
+  - "フラグ方式（CollectionChanged と、読み込んだ行の PropertyChanged で立てる）は 3 行を読み込んだだけで IsDirty が True になり、読み込み後に false に戻す版と、保存時の値と比べる方式は False であること"
+  - "フラグ方式は 2 通りとも、名前を変えて元に戻しても True のままで、保存時の値と比べる方式は False に戻ること"
+  - "フラグ方式は 2 通りとも、行を追加して保存した後に追加した行の名前を変えても False のままで、保存時の値と比べる方式は True になること"
+  - "名前の変更・行の追加・行の削除・先頭の行を末尾へ移す Move・保存した後の読み込んだ行の変更では、3 つの実装とも True になること"
+  - "既定のバインドの詳細の TextBox、または DataGrid の編集中のセルに入力したまま、WM_SYSCOMMAND（SC_CLOSE）か SendInput で送る Alt+F4 で閉じると、ClosingGuard の判定の時点でビューモデルの Name は元の値で IsDirty は False であり、確認は出ずにウィンドウが閉じること。Closing の発生時のキーボードフォーカスは、入力した TextBox（詳細の TextBox、または DataGrid のセルの TextBox）のままであること"
+  - "詳細の TextBox のバインドを UpdateSourceTrigger=PropertyChanged にすると、SC_CLOSE で閉じた判定の時点で入力がビューモデルに届いて IsDirty が True になり、確認が 1 回出て、破棄しないを選ぶとウィンドウが開いたまま残ること"
+  - "判定の前に PendingEdits.Commit を呼ぶと、既定のバインドの詳細の TextBox と DataGrid の編集中のセルのどちらの入力も、SC_CLOSE と Alt+F4 のどちらで閉じても判定の時点でビューモデルに届き、IsDirty が True になって確認が 1 回出ること"
+  - "何も入力せずに閉じると、PendingEdits.Commit の有無によらず IsDirty は False で、確認は出ずにウィンドウが閉じること"
+  - "DataGrid の Name 列のバインドに UpdateSourceTrigger=PropertyChanged を書くと、セルの編集中のまま SC_CLOSE で閉じても判定の時点で入力がビューモデルに届き、確認が 1 回出ること"
+  - "同じアプリの別のウィンドウをアクティブにしてから SC_CLOSE を送ると、Closing の発生時のキーボードフォーカスは別のウィンドウにあり、PendingEdits.Commit が無ければ既定のバインドの詳細の TextBox と DataGrid の編集中のセルのどちらの入力も届かずに確認なしで閉じ、PendingEdits.Commit（論理フォーカスで TextBox を探し、DataGrid は CommitEdit で確定する）があればどちらの入力も届いて確認が 1 回出ること"
+  - "詳細の TextBox のバインドを UpdateSourceTrigger=Explicit にしても、判定の前に PendingEdits.Commit を呼べば SC_CLOSE で閉じた判定の時点で入力がビューモデルに届き、確認が 1 回出ること"
+images:
+  - "images/articles/wpf-unsaved-changes-isdirty-close-confirm/isdirty-by-implementation.svg"
+  - "images/articles/wpf-unsaved-changes-isdirty-close-confirm/datagrid-editing-before-close.png"
+  - "images/articles/wpf-unsaved-changes-isdirty-close-confirm/close-with-pending-input.svg"
+tables:
+  - "_includes/tables/articles/wpf-unsaved-changes-isdirty-close-confirm/isdirty-by-implementation.en.md"
+  - "_includes/tables/articles/wpf-unsaved-changes-isdirty-close-confirm/isdirty-by-implementation.ja.md"
+  - "_includes/tables/articles/wpf-unsaved-changes-isdirty-close-confirm/close-with-pending-input.en.md"
+  - "_includes/tables/articles/wpf-unsaved-changes-isdirty-close-confirm/close-with-pending-input.ja.md"
