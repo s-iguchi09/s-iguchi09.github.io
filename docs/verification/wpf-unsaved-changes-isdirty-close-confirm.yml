@@ -16,6 +16,7 @@ verifies:
   - "何も入力せずに閉じると、PendingEdits.Commit の有無によらず IsDirty は False で、確認は出ずにウィンドウが閉じること"
   - "DataGrid の Name 列のバインドに UpdateSourceTrigger=PropertyChanged を書くと、セルの編集中のまま SC_CLOSE で閉じても判定の時点で入力がビューモデルに届き、確認が 1 回出ること"
   - "同じアプリの別のウィンドウをアクティブにしてから SC_CLOSE を送ると、Closing の発生時のキーボードフォーカスは別のウィンドウにあり、PendingEdits.Commit が無ければ既定のバインドの詳細の TextBox と DataGrid の編集中のセルのどちらの入力も届かずに確認なしで閉じ、PendingEdits.Commit（論理フォーカスで TextBox を探し、DataGrid は CommitEdit で確定する）があればどちらの入力も届いて確認が 1 回出ること"
+  - "DataGrid の無いウィンドウで、int のプロパティに既定のバインド（ValidatesOnExceptions も ValidationRule も無い）で結んだ TextBox に、変換できない文字 abc を入れたまま、閉じる操作はせずに PendingEdits.Commit を呼ぶと、ソースの値は元のまま変わらず、Validation.GetHasError は呼ぶ前の False から、Commit から戻った直後（待たずに読んだ時点）で True になり、Commit は true を返すこと"
   - "詳細の TextBox のバインドを UpdateSourceTrigger=Explicit にしても、判定の前に PendingEdits.Commit を呼べば SC_CLOSE で閉じた判定の時点で入力がビューモデルに届き、確認が 1 回出ること"
 images:
   - "images/articles/wpf-unsaved-changes-isdirty-close-confirm/isdirty-by-implementation.svg"

@@ -47,6 +47,7 @@ internal sealed class UnsavedChangesScene : IScene
         "何も入力せずに閉じると、PendingEdits.Commit の有無によらず IsDirty は False で、確認は出ずにウィンドウが閉じること",
         "DataGrid の Name 列のバインドに UpdateSourceTrigger=PropertyChanged を書くと、セルの編集中のまま SC_CLOSE で閉じても判定の時点で入力がビューモデルに届き、確認が 1 回出ること",
         "同じアプリの別のウィンドウをアクティブにしてから SC_CLOSE を送ると、Closing の発生時のキーボードフォーカスは別のウィンドウにあり、PendingEdits.Commit が無ければ既定のバインドの詳細の TextBox と DataGrid の編集中のセルのどちらの入力も届かずに確認なしで閉じ、PendingEdits.Commit（論理フォーカスで TextBox を探し、DataGrid は CommitEdit で確定する）があればどちらの入力も届いて確認が 1 回出ること",
+        "DataGrid の無いウィンドウで、int のプロパティに既定のバインド（ValidatesOnExceptions も ValidationRule も無い）で結んだ TextBox に、変換できない文字 abc を入れたまま、閉じる操作はせずに PendingEdits.Commit を呼ぶと、ソースの値は元のまま変わらず、Validation.GetHasError は呼ぶ前の False から、Commit から戻った直後（待たずに読んだ時点）で True になり、Commit は true を返すこと",
         "詳細の TextBox のバインドを UpdateSourceTrigger=Explicit にしても、判定の前に PendingEdits.Commit を呼べば SC_CLOSE で閉じた判定の時点で入力がビューモデルに届き、確認が 1 回出ること",
     ];
 
@@ -77,6 +78,68 @@ internal sealed class UnsavedChangesScene : IScene
             ],
             await CloseCasesAsync(context),
             "close-with-pending-input.svg");
+
+        await MeasureConversionFailureAsync();
+    }
+
+    // ---------------------------------------------------------------- 変換できない入力
+
+    /// <summary>int のプロパティに既定のバインドで結んだ TextBox。</summary>
+    private const string CountXaml = """
+        <Window Title="Count" Width="240" Height="120">
+          <TextBox x:Name="countBox" Text="{Binding Count}" Margin="8" VerticalAlignment="Top" />
+        </Window>
+        """;
+
+    private sealed class CountHolder : ObservableObject
+    {
+        private int _count = 3;
+
+        public int Count
+        {
+            get => _count;
+            set => SetProperty(ref _count, value);
+        }
+    }
+
+    /// <summary>
+    /// int のプロパティに既定のバインド（ValidatesOnExceptions も ValidationRule も無い）で結んだ TextBox に
+    /// 変換できない文字を入れたまま PendingEdits.Commit を呼び、ソースの値・Validation.GetHasError・戻り値を読む。
+    /// 記事の注意点の主張と違えば例外で止める。
+    /// </summary>
+    private static async Task MeasureConversionFailureAsync()
+    {
+        var holder = new CountHolder();
+        var window = SceneContext.LoadXaml<Window>(CountXaml);
+        window.DataContext = holder;
+        var box = (TextBox)window.FindName("countBox");
+        try
+        {
+            await Capture.ShowAndSettleAsync(window);
+            await FocusAsync(box);
+            box.SelectAll();
+            TypeInto(box, "abc");
+            await Capture.SettleAsync(window, 100);
+
+            // Commit が UpdateSource を呼ぶ相手（論理フォーカス）がこの TextBox であることを確かめる。
+            bool focused = ReferenceEquals(FocusManager.GetFocusedElement(window), box);
+            bool hasErrorBefore = Validation.GetHasError(box);
+            bool committed = PendingEdits.Commit(window);
+            // Commit に足す判定は Commit の中で同期に読むので、待たずに読んだ値も確かめる。
+            bool hasErrorSync = Validation.GetHasError(box);
+            await Capture.SettleAsync(window, 100);
+            bool hasErrorAfter = Validation.GetHasError(box);
+
+            Console.WriteLine($"  変換できない入力: Focused={focused} Text=\"{box.Text}\" Count={holder.Count} HasError(前)={hasErrorBefore} HasError(直後)={hasErrorSync} HasError(後)={hasErrorAfter} Commit={committed}");
+            if (!focused || box.Text != "abc" || holder.Count != 3 || hasErrorBefore || !hasErrorSync || !hasErrorAfter || !committed)
+            {
+                throw new InvalidOperationException("変換できない入力の計測結果が記事の注意点と違う。");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     // ---------------------------------------------------------------- 実装ごとの IsDirty
