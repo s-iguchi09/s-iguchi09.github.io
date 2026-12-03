@@ -2258,6 +2258,28 @@
   </url>
 
   <url>
+    <loc>https://s-iguchi09.github.io/articles/wpf-unsaved-changes-isdirty-close-confirm/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://s-iguchi09.github.io/articles/wpf-unsaved-changes-isdirty-close-confirm/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-unsaved-changes-isdirty-close-confirm/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-unsaved-changes-isdirty-close-confirm/" />
+    <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-unsaved-changes-isdirty-close-confirm/datagrid-editing-before-close.png</image:loc></image:image>
+    <lastmod>2026-12-03T02:09:13Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://s-iguchi09.github.io/ja/articles/wpf-unsaved-changes-isdirty-close-confirm/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://s-iguchi09.github.io/articles/wpf-unsaved-changes-isdirty-close-confirm/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-unsaved-changes-isdirty-close-confirm/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-unsaved-changes-isdirty-close-confirm/" />
+    <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-unsaved-changes-isdirty-close-confirm/datagrid-editing-before-close.png</image:loc></image:image>
+    <lastmod>2026-12-03T02:09:13Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://s-iguchi09.github.io/articles/wpf-usercontrol-dependencyproperty-binding-not-working/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://s-iguchi09.github.io/articles/wpf-usercontrol-dependencyproperty-binding-not-working/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-usercontrol-dependencyproperty-binding-not-working/" />
