@@ -223,24 +223,21 @@ The helper uses `Trace.WriteLine` rather than `Debug.WriteLine` so that the outp
 By default, `Trace` output goes to `DefaultTraceListener` ([Trace class](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.trace)).
 For the measurements in this article, a listener was added to `Trace.Listeners` to read the lines written by a Release build.
 
-The attribute `diag:LayoutTrace.IsEnabled="True"` goes on the element under investigation.
-The following XAML is the same configuration as the table row "`StackPanel Horizontal > Grid * | *`".
+Add `xmlns:diag="clr-namespace:MyApp.Diagnostics"` to the `Window` start tag, and put the attribute `diag:LayoutTrace.IsEnabled="True"` on the element under investigation.
+The following XAML is the content of the `Window` and is the same configuration as the table row "`StackPanel Horizontal > Grid * | *`".
 
 ```xml
-<Window ...
-        xmlns:diag="clr-namespace:MyApp.Diagnostics">
-  <StackPanel Orientation="Horizontal">
-    <Grid>
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-      <TextBox x:Name="NameBox" Text="Name"
-               diag:LayoutTrace.IsEnabled="True" />
-      <TextBox Grid.Column="1" Text="Address line" />
-    </Grid>
-  </StackPanel>
-</Window>
+<StackPanel Orientation="Horizontal">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <TextBox x:Name="NameBox" Text="Name"
+             diag:LayoutTrace.IsEnabled="True" />
+    <TextBox Grid.Column="1" Text="Address line" />
+  </Grid>
+</StackPanel>
 ```
 
 When `Loaded` is raised, every element from `NameBox` up to `Window` is written out.

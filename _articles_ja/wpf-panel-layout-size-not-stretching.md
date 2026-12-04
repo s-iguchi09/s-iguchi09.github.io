@@ -222,24 +222,21 @@ public static class LayoutTrace
 `Trace` の出力は、既定では `DefaultTraceListener` に書かれる（[Trace クラス](https://learn.microsoft.com/ja-jp/dotnet/api/system.diagnostics.trace)）。
 本記事の計測では、`Trace.Listeners` にリスナーを足して、Release ビルドで書かれた行を読み取った。
 
-調べたい要素に `diag:LayoutTrace.IsEnabled="True"` を付ける。
-次の XAML は、表の「`StackPanel Horizontal > Grid * | *`」と同じ構成である。
+`Window` の開始タグに `xmlns:diag="clr-namespace:MyApp.Diagnostics"` を足し、調べたい要素に `diag:LayoutTrace.IsEnabled="True"` を付ける。
+次の XAML は `Window` の中身で、表の「`StackPanel Horizontal > Grid * | *`」と同じ構成である。
 
 ```xml
-<Window ...
-        xmlns:diag="clr-namespace:MyApp.Diagnostics">
-  <StackPanel Orientation="Horizontal">
-    <Grid>
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-      <TextBox x:Name="NameBox" Text="Name"
-               diag:LayoutTrace.IsEnabled="True" />
-      <TextBox Grid.Column="1" Text="Address line" />
-    </Grid>
-  </StackPanel>
-</Window>
+<StackPanel Orientation="Horizontal">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <TextBox x:Name="NameBox" Text="Name"
+             diag:LayoutTrace.IsEnabled="True" />
+    <TextBox Grid.Column="1" Text="Address line" />
+  </Grid>
+</StackPanel>
 ```
 
 `Loaded` が発生した時点で、`NameBox` から `Window` までの各要素が出力される。
