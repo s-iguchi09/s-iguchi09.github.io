@@ -147,7 +147,7 @@ The `TextBox` placed in a `Grid` kept a `DesiredSize` of 37.7 x 18 while its `Ac
 
 Checking the values one level at a time from the element up to the window takes effort.
 The following attached property walks from the element up to the window and writes one line per ancestor with its `ActualWidth`, `LayoutSlot`, `HorizontalAlignment`, and `Width`.
-It requires no view code-behind; adding one attribute to the XAML is enough.
+It requires no view code-behind; additions to the XAML are enough.
 
 ```csharp
 using System.Collections.Generic;

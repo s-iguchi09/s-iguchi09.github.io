@@ -146,7 +146,7 @@ WPF のレイアウトは 2 段で進む。
 
 要素からウィンドウまでの値を 1 つずつ調べるのは手間がかかる。
 そこで、要素からウィンドウまでの祖先をたどり、各要素の `ActualWidth`・`LayoutSlot`・`HorizontalAlignment`・`Width` を 1 行ずつ書き出す添付プロパティを作る。
-ビューのコードビハインドを使わずに、XAML に 1 行足すだけで調べられる。
+ビューのコードビハインドを使わずに、XAML への追記だけで調べられる。
 
 ```csharp
 using System.Collections.Generic;
