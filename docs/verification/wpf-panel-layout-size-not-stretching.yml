@@ -1,0 +1,31 @@
+# tools/screenshot-capture が実行時に自動生成する。手で編集しない。
+# 再生成: dotnet run --project tools/screenshot-capture -c Release -- wpf-panel-layout-size-not-stretching
+slug: "wpf-panel-layout-size-not-stretching"
+scene: "PanelLayoutSizeScene"
+environment:
+  runtime: ".NET 10.0.13"
+  os: "Microsoft Windows 10.0.26300"
+verifies:
+  - "Release ビルドで実行し、幅 320・高さ 160 の領域に記事と同じ XAML を置いて、要素の ActualWidth・ActualHeight・DesiredSize・LayoutSlot を読む"
+  - "Grid に置いた TextBox は幅 320 に伸び、HorizontalAlignment=Left（直接、または暗黙のスタイル）・Width=100・MaxWidth=100 では LayoutSlot の幅が 320 のまま ActualWidth だけが狭くなること"
+  - "Grid の Auto 列、Orientation=Horizontal の StackPanel、DockPanel で最後ではない子では、LayoutSlot の幅そのものが内容の幅になること"
+  - "Orientation が既定（Vertical）の StackPanel では、TextBox の幅は 320 に伸び、高さは LayoutSlot ごと内容の高さになること"
+  - "DockPanel で TextBox を Button（DockPanel.Dock=Right）より前に置くと、TextBox は内容の幅になり、最後の子の Button が残りを埋めること。順序を入れ替えると TextBox が残りを埋めること"
+  - "列が * | * の Grid を Orientation=Horizontal の StackPanel に入れるか、Grid に HorizontalAlignment=Left を付けると、Grid の ActualWidth が内容の幅（108.4）になり、2 つの * 列の TextBox はどちらも内容の幅（37.7 と 70.7）で等分されないこと。HorizontalAlignment=Left の Grid は LayoutSlot の幅が 320 のまま ActualWidth だけが内容の幅になり、StackPanel の中の Grid は LayoutSlot の幅も内容の幅になること。Grid を直接置くと 2 つの TextBox が 160 ずつになること"
+  - "TextWrapping=Wrap の TextBlock は、Orientation=Horizontal の StackPanel、HorizontalScrollBarVisibility=Auto の ScrollViewer、Grid の Auto 列の中では折り返さずに幅 320 を超え（DesiredSize の高さが 1 行分）、Grid に直接置くと幅 320 で折り返すこと（DesiredSize の高さが 2 行分）"
+  - "Auto 列に長い TextBlock を置くと、TextBlock の LayoutSlot が Grid の幅 320 を超え、* 列の TextBox の ActualWidth が 0 になること。Auto 列の ColumnDefinition に MaxWidth=120 を付けると、TextBlock の LayoutSlot の幅が 120 になり（ActualWidth と DesiredSize は 335.7 のまま）、残りの 200 が * 列に渡ること"
+  - "LayoutTrace を付けた要素の Loaded で Trace に書かれた祖先の値が、レイアウトが落ち着いた後に読んだ値と一致すること（* | * の Grid を横向きの StackPanel に入れた構成）"
+  - "暗黙のスタイルで HorizontalAlignment=Left にした TextBox に LayoutTrace を付けると、その行の HorizontalAlignment が Left と書かれること"
+  - "実装例の XAML（Auto 列に MaxWidth=120、* 列に TextBox、DockPanel で Button を先に置く、ColumnSpan の TextBlock）で、TextBox が * 列の残りの幅に、DockPanel の TextBox が Button を除いた残りの幅に伸び、TextBlock が Grid の幅で 2 行に折り返すこと。Button の ActualWidth が LayoutSlot の幅より左の Margin の 4 だけ狭く、NameBox の ActualHeight が LayoutSlot の高さより下の Margin の 6 だけ低いこと"
+images:
+  - "images/articles/wpf-panel-layout-size-not-stretching/size-by-layout.svg"
+  - "images/articles/wpf-panel-layout-size-not-stretching/layout-trace-star-in-stackpanel.svg"
+  - "images/articles/wpf-panel-layout-size-not-stretching/example-form.svg"
+  - "images/articles/wpf-panel-layout-size-not-stretching/symptoms.png"
+tables:
+  - "_includes/tables/articles/wpf-panel-layout-size-not-stretching/size-by-layout.en.md"
+  - "_includes/tables/articles/wpf-panel-layout-size-not-stretching/size-by-layout.ja.md"
+  - "_includes/tables/articles/wpf-panel-layout-size-not-stretching/layout-trace-star-in-stackpanel.en.md"
+  - "_includes/tables/articles/wpf-panel-layout-size-not-stretching/layout-trace-star-in-stackpanel.ja.md"
+  - "_includes/tables/articles/wpf-panel-layout-size-not-stretching/example-form.en.md"
+  - "_includes/tables/articles/wpf-panel-layout-size-not-stretching/example-form.ja.md"

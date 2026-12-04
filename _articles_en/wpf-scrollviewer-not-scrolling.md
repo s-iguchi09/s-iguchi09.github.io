@@ -187,4 +187,5 @@ In every case, the key is a layout that passes a finite height to the `ScrollVie
 
 <!-- Related articles -->
 - [How to Prevent SelectedItems from Appearing Lost in a Virtualized WPF ListBox](/articles/wpf-listbox-virtualization-selecteditems/)
+- [WPF Grid, StackPanel, and DockPanel: Finding Why an Element Does Not Stretch with LayoutSlot](/articles/wpf-panel-layout-size-not-stretching/)
 - [ScrollViewer (WPF Standard Control Demo App)](/apps/wpf-standard-control-demo/scrollviewer.html): measures the four scroll bar settings, `CanContentScroll`, and when the sizes are known
