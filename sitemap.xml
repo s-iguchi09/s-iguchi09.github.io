@@ -1956,6 +1956,28 @@
   </url>
 
   <url>
+    <loc>https://s-iguchi09.github.io/articles/wpf-panel-layout-size-not-stretching/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://s-iguchi09.github.io/articles/wpf-panel-layout-size-not-stretching/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-panel-layout-size-not-stretching/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-panel-layout-size-not-stretching/" />
+    <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-panel-layout-size-not-stretching/symptoms.png</image:loc></image:image>
+    <lastmod>2026-12-04T17:59:19Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://s-iguchi09.github.io/ja/articles/wpf-panel-layout-size-not-stretching/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://s-iguchi09.github.io/articles/wpf-panel-layout-size-not-stretching/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-panel-layout-size-not-stretching/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-panel-layout-size-not-stretching/" />
+    <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-panel-layout-size-not-stretching/symptoms.png</image:loc></image:image>
+    <lastmod>2026-12-04T17:59:19Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://s-iguchi09.github.io/articles/wpf-passwordbox-binding-mvvm/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://s-iguchi09.github.io/articles/wpf-passwordbox-binding-mvvm/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-passwordbox-binding-mvvm/" />
@@ -2027,7 +2049,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-scrollviewer-not-scrolling/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-scrollviewer-not-scrolling/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-scrollviewer-not-scrolling/scrollviewer-stackpanel-vs-grid.png</image:loc></image:image>
-    <lastmod>2026-10-03T11:24:33Z</lastmod>
+    <lastmod>2026-12-04T17:59:19Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -2038,7 +2060,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-scrollviewer-not-scrolling/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-scrollviewer-not-scrolling/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-scrollviewer-not-scrolling/scrollviewer-stackpanel-vs-grid.png</image:loc></image:image>
-    <lastmod>2026-10-03T11:24:33Z</lastmod>
+    <lastmod>2026-12-04T17:59:19Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
