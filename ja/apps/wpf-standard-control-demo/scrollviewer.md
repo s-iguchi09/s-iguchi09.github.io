@@ -78,7 +78,7 @@ ScrollViewer の既定値は、`VerticalScrollBarVisibility` が `Visible`、`Ho
 ## 関連するコントロールと記事
 
 - [ListBox](/ja/apps/wpf-standard-control-demo/listbox.html) — 添付プロパティで変えられる ScrollViewer を内部に持ちます。
-- [StackPanel](/ja/apps/wpf-standard-control-demo/stackpanel.html) — ScrollViewer の子によく使われ、`CanContentScroll` が `True` なら項目単位でスクロールします。
+- [StackPanel](/ja/apps/wpf-standard-control-demo/panels.html#stackpanel) — ScrollViewer の子によく使われ、`CanContentScroll` が `True` なら項目単位でスクロールします。
 - [Viewbox](/ja/apps/wpf-standard-control-demo/viewbox.html) — スクロールせずに、内容を拡大縮小して収めます。
 - [WPF で ScrollViewer がスクロールしない原因と解決方法](/ja/articles/wpf-scrollviewer-not-scrolling/) — ScrollViewer にスクロールバーが出ないレイアウトを扱います。
 

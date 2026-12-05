@@ -7,6 +7,10 @@
     title       … コントロール名（<title>・パンくず・<h1> に使う）。
                   <title> は検索語（「WPF」＋コントロール名）を先頭に置く（docs/rules/article/guidelines.md §8.3 の観点を準用）。
                   パンくずと <h1> はコントロール名のまま。
+    seo_title   … 省略可。複数のコントロールをまとめたページ（panels.md など）のように、
+                  「WPF ＋ title ＋ の挙動を実測」の形では検索語にならない場合に、<title> の前半を置き換える。
+                  末尾の接尾辞（日本語は「| 標準コントロールデモ」、英語は「| Control Demo」）は付いたまま。tools/og-image/generate.mjs も同じ値を使う。
+                  接尾辞込み 70 字の目安を超えてよいのは panels.md だけ（docs/rules/article/guidelines.md §8.1 の例外）。
     badge       … <h1> 横のカテゴリ表示（Inputs など）
     lead        … <h1> 直下のリード文（HTML として出力する。<code> を使ってよい）
     description … <meta name="description">
@@ -19,12 +23,20 @@
   {%- assign lang = 'ja' -%}
   {%- assign app_name = 'WPF 標準コントロールデモアプリ' -%}
   {%- assign app_url = '/ja/apps/wpf-standard-control-demo.html' -%}
-  {%- capture page_title -%}WPF {{ page.title }} の挙動を .NET 10 で実測 | 標準コントロールデモ{%- endcapture -%}
+  {%- if page.seo_title -%}
+    {%- capture page_title -%}{{ page.seo_title }} | 標準コントロールデモ{%- endcapture -%}
+  {%- else -%}
+    {%- capture page_title -%}WPF {{ page.title }} の挙動を .NET 10 で実測 | 標準コントロールデモ{%- endcapture -%}
+  {%- endif -%}
 {%- else -%}
   {%- assign lang = 'en' -%}
   {%- assign app_name = 'WPF Standard Control Demo App' -%}
   {%- assign app_url = '/apps/wpf-standard-control-demo.html' -%}
-  {%- capture page_title -%}WPF {{ page.title }}: Behavior Measured on .NET 10 | Control Demo{%- endcapture -%}
+  {%- if page.seo_title -%}
+    {%- capture page_title -%}{{ page.seo_title }} | Control Demo{%- endcapture -%}
+  {%- else -%}
+    {%- capture page_title -%}WPF {{ page.title }}: Behavior Measured on .NET 10 | Control Demo{%- endcapture -%}
+  {%- endif -%}
 {%- endif -%}
 <!DOCTYPE html>
 <html lang="{{ lang }}">

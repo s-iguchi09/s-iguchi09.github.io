@@ -12,6 +12,7 @@
 | FirstColumn=4、Columns=3: Item1 の位置、形、レイアウト後の FirstColumn | (0, 0)、3 行 x 3 列、0 |
 | 文字列 \"4\" にバインド（デモ）: FirstColumn、バインド、続けて文字列を \"1\" に: FirstColumn、Item1 の位置 | 0、バインドは外れる、0、(0, 0) |
 | Label 5 個、Columns=2、Item2 が Collapsed: Item3 の位置 / 形 | (150, 0) / 2 行 x 2 列、セル 150 x 100 |
+| Width・Height の無いデモの Label 1 個（子はこれだけ）、Columns=2、300 x 200: 配置後の大きさ（セルは 150 x 200） | 150 x 200 |
 | Columns=3、幅 150 の子: 300 に広げる / 内容に合わせる | 100 x 100 / 150 x 100 |
 | Columns=2 に Label 1 個、Background=null: 空いたセルのヒットテスト | （なし） |
 | Columns=2 に Label 1 個、Background=Transparent: 空いたセルのヒットテスト | Grid |

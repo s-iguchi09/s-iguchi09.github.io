@@ -8,7 +8,7 @@ using static ScreenshotCapture.Scenes.DemoProbe;
 namespace ScreenshotCapture.Scenes;
 
 /// <summary>
-/// デモページ「UniformGrid」（apps/wpf-standard-control-demo/uniformgrid.md と日本語版）の記述を実測する。
+/// デモページ「レイアウトのパネル」の UniformGrid の節（apps/wpf-standard-control-demo/panels.md と日本語版）の記述を実測する。
 ///
 /// 子はデモアプリと同じ、枠 1 の Label を使う。
 /// レイアウトはウィンドウを作らずに Measure / Arrange で行い、子の矩形から行と列を読む。
@@ -26,6 +26,7 @@ internal sealed class UniformGridDemoScene : IScene
         "Rows と Columns の積より子が多いときの、はみ出した子の位置",
         "デモアプリの FirstColumn の欄（FirstColumn=1、Columns=3、9 項目）での子の位置と行数、FirstColumn が Columns 以上のときの配置とレイアウト後の FirstColumn の値、テキストボックスにバインドしたときにバインドが残るか",
         "Collapsed の子がセルを使うか",
+        "Width・Height を指定しないデモアプリの Label 1 個が、セルいっぱいに伸びるか（Columns=2、300 x 200）",
         "幅 150 の子があるときのセルの幅（幅 300 に広げた場合と、大きさを子に合わせる場合）",
         "Background が null / Transparent のときの、空いたセルのヒットテスト",
         "デモアプリと同じ重なり（2 つ目の Label の上余白 -15）で、ZIndex による上下",
@@ -165,6 +166,13 @@ internal sealed class UniformGridDemoScene : IScene
             grid.Children[1].Visibility = Visibility.Collapsed;
             Laid(grid);
             rows.Add([T("5 labels, Columns=2, Item2 Collapsed: Item3 at / shape", "Label 5 個、Columns=2、Item2 が Collapsed: Item3 の位置 / 形"), T($"{Cell(grid, 2)} / {ShapeL(grid).En}", $"{Cell(grid, 2)} / {ShapeL(grid).Ja}")]);
+        }
+
+        {
+            UniformGrid grid = Laid(new UniformGrid { Columns = 2, Children = { new Label { Name = "Item1", Content = "Item1", BorderBrush = Brushes.Black, BorderThickness = new Thickness(1) } } });
+            var label = (FrameworkElement)grid.Children[0];
+            rows.Add([T("one demo label without Width / Height (the only child), Columns=2, 300 x 200: its arranged size (cell 150 x 200)", "Width・Height の無いデモの Label 1 個（子はこれだけ）、Columns=2、300 x 200: 配置後の大きさ（セルは 150 x 200）"),
+                $"{D(label.ActualWidth)} x {D(label.ActualHeight)}"]);
         }
 
         {
