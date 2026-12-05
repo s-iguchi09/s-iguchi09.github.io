@@ -31,9 +31,9 @@ When an element does not get the size you expect, the article [WPF Grid, StackPa
 
 ### Empty space does not receive clicks
 
-The default `Background` of a panel is `null`. A hit test where there is no child then finds nothing in the panel, and the click goes to the element behind it. With `Transparent` or a color, the same hit test found the panel. Set `Transparent` when the whole area should react to clicks or `MouseEnter` without painting a color. This was measured on all six panels.
+The default `Background` of a panel is `null`. A hit test where there is no child then finds nothing in the panel, and the click goes to the element behind it. With `Transparent`, the same hit test found the panel; StackPanel and DockPanel were also measured with a color (`AliceBlue`), with the same result. Set `Transparent` when the whole area should react to clicks without painting a color. This was measured on all six panels.
 
-| Panel | Point tested | `Background` is `null` | `Transparent` or a color |
+| Panel | Point tested | `Background` is `null` | `Transparent` |
 |---|---|---|---|
 | Grid | An empty part | The element behind | Grid |
 | StackPanel | The middle of an empty panel 30 high | (nothing) | The panel |
@@ -46,7 +46,7 @@ Only the Grid was measured with another element behind it, so with `null` the hi
 
 ### ZIndex only orders children of the same panel
 
-Where children overlap, the child with the larger `Panel.ZIndex` is drawn on top. All six panels behaved the same way. That the later child is on top when the values are equal was checked on Grid and Canvas. In StackPanel, DockPanel, WrapPanel, and UniformGrid, two overlapping labels as in the demo app put the second on top with `ZIndex` 1 on the first and 2 on the second, and the first on top with 3 on the first and 2 on the second. In Canvas, rectangle B at `ZIndex` 1 was on top of rectangle A at 0, A at 2 was on top of B, and with both at 0 B, the later child, was on top. In Grid, `ZIndex="1"` on the earlier child brought it to the front.
+Where children overlap, the child with the larger `Panel.ZIndex` is drawn on top. All six panels behaved the same way. That the later child is on top when the values are equal was checked on Grid and Canvas. In StackPanel, DockPanel, WrapPanel, and UniformGrid, two overlapping labels put the second on top with `ZIndex` 1 on the first and 2 on the second, and the first on top with 3 on the first and 2 on the second. In Canvas, rectangle B at `ZIndex` 1 was on top of rectangle A at 0, A at 2 was on top of B, and with both at 0 B, the later child, was on top. In Grid, `ZIndex="1"` on the earlier child brought it to the front.
 
 `ZIndex` only compares children of the same panel. An element with `ZIndex="100"` inside a nested Grid stayed behind a later sibling of that nested Grid, and came to the front only after the nested Grid itself was given a higher `ZIndex`. In StackPanel too, a child of an inner panel with `ZIndex="100"` stayed under a sibling of that inner panel whose `ZIndex` was 0. This is the mechanism behind an overlay such as a loading indicator placed in the same Grid cell as the content.
 
@@ -247,7 +247,7 @@ WrapPanel places its children one after another and moves to a new row (or colum
 
 ### Where the items wrap, and how high a row is
 
-By default a **WrapPanel** is `Horizontal`, and `ItemWidth` and `ItemHeight` are `NaN`, so each child keeps its own size. The demo app's five labels, 150 wide, went into two rows of 3 and 2. With `Orientation="Vertical"` and a height of 60, the same five labels, each about 32 high including the margin (27.96 without it), went into five columns of one.
+By default a **WrapPanel** is `Horizontal`, and `ItemWidth` and `ItemHeight` are `NaN`, so each child keeps its own size. In a panel 150 wide, the demo app's five labels went into two rows of 3 and 2. With `Orientation="Vertical"` and a height of 60, the same five labels, each about 32 high including the margin (27.96 without it), went into five columns of one.
 
 A row is as high as its tallest child. A child 20 high next to one 40 high was stretched to 40 when its `VerticalAlignment` was `Stretch`, and stayed 20 with `Top`.
 

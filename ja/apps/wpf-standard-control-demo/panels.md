@@ -31,9 +31,9 @@ description: "WPF の Grid・StackPanel・DockPanel・WrapPanel・UniformGrid・
 
 ### 空いた場所はクリックに反応しない
 
-パネルの `Background` の既定値は `null` です。このとき、子の無い場所はヒットテストに当たらず、クリックはパネルの後ろの要素に届きます。`Transparent` か色を設定すると、同じ場所でパネルが当たりました。色を塗らずに領域全体でクリックや `MouseEnter` を受けたい場合は `Transparent` を設定します。6 つすべてで測りました。
+パネルの `Background` の既定値は `null` です。このとき、子の無い場所はヒットテストに当たらず、クリックはパネルの後ろの要素に届きます。`Transparent` を設定すると、同じ場所でパネルが当たりました。StackPanel と DockPanel では色（`AliceBlue`）でも測り、同じ結果でした。色を塗らずに領域全体でクリックを受けたい場合は `Transparent` を設定します。6 つすべてで測りました。
 
-| パネル | 調べた場所 | `Background` が `null` | `Transparent` または色 |
+| パネル | 調べた場所 | `Background` が `null` | `Transparent` |
 |---|---|---|---|
 | Grid | 空いている部分 | 背後の要素 | Grid |
 | StackPanel | 高さ 30 の空のパネルの中央 | （なし） | パネル |
@@ -46,7 +46,7 @@ Grid だけは、Grid の後ろに別の要素を置いて測ったので、`nul
 
 ### ZIndex は同じパネルの子どうしでだけ効く
 
-子が重なったときは、`Panel.ZIndex` の大きい子が上に描かれます。6 つのパネルすべてで同じでした。同じ値なら後に書いた子が上になることは、Grid と Canvas で確かめました。StackPanel・DockPanel・WrapPanel・UniformGrid では、デモアプリと同じく 2 つのラベルを重ね、`ZIndex` が 1 つ目 1・2 つ目 2 なら 2 つ目が、1 つ目 3・2 つ目 2 なら 1 つ目が上になりました。Canvas では、`ZIndex` 0 の四角形 A と 1 の B は B が上、A を 2 にすると A が上、両方 0 では後に書いた B が上でした。Grid では、先の子に `ZIndex="1"` を設定すると手前に来ました。
+子が重なったときは、`Panel.ZIndex` の大きい子が上に描かれます。6 つのパネルすべてで同じでした。同じ値なら後に書いた子が上になることは、Grid と Canvas で確かめました。StackPanel・DockPanel・WrapPanel・UniformGrid では、2 つのラベルを重ね、`ZIndex` が 1 つ目 1・2 つ目 2 なら 2 つ目が、1 つ目 3・2 つ目 2 なら 1 つ目が上になりました。Canvas では、`ZIndex` 0 の四角形 A と 1 の B は B が上、A を 2 にすると A が上、両方 0 では後に書いた B が上でした。Grid では、先の子に `ZIndex="1"` を設定すると手前に来ました。
 
 比べられるのは同じパネルの子どうしだけです。入れ子の Grid の中の要素に `ZIndex="100"` を設定しても、入れ子の Grid の後にある兄弟要素より手前には出ず、入れ子の Grid 自体の `ZIndex` を上げると手前に出ました。StackPanel でも、内側のパネルの子に `ZIndex="100"` を付けても、内側のパネルの兄弟（`ZIndex` 0）より下のままでした。読み込み中の表示を内容と同じ Grid のセルに重ねるオーバーレイは、このしくみで作ります。
 
@@ -248,7 +248,7 @@ WrapPanel は、子を順に並べ、今の行（列）がいっぱいになる�
 
 ### どこで折り返し、行の高さはどう決まるか
 
-**WrapPanel** の既定値は `Horizontal` で、`ItemWidth` と `ItemHeight` は `NaN` なので、各子は自分の大きさのままです。デモアプリの 5 つのラベルは、幅 150 で 3 つと 2 つの 2 行になりました。`Orientation="Vertical"` で高さ 60 のときは、余白を含めて高さ約 32（ラベル自体は 27.96）の同じ 5 つのラベルが、1 つずつの 5 列になりました。
+**WrapPanel** の既定値は `Horizontal` で、`ItemWidth` と `ItemHeight` は `NaN` なので、各子は自分の大きさのままです。幅 150 のパネルでは、デモアプリの 5 つのラベルが 3 つと 2 つの 2 行になりました。`Orientation="Vertical"` で高さ 60 のときは、余白を含めて高さ約 32（ラベル自体は 27.96）の同じ 5 つのラベルが、1 つずつの 5 列になりました。
 
 行の高さは、その行で最も高い子に合わせられます。高さ 40 の子の隣の高さ 20 の子は、`VerticalAlignment` が `Stretch` なら 40 に引き伸ばされ、`Top` なら 20 のままでした。
 
