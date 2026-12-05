@@ -89,7 +89,7 @@ internal sealed class CanvasDemoScene : IScene
         {
             var stretch = new Border { VerticalAlignment = VerticalAlignment.Stretch, Child = new TextBlock { Text = "Stretch" } };
             Canvas canvas = Stretched(300, 200, stretch);
-            rows.Add([T("height of a VerticalAlignment=Stretch Border (Canvas 200 high)", "VerticalAlignment=Stretch の Border の高さ（高さ 200 の Canvas）"), D(stretch.RenderSize.Height)]);
+            rows.Add([T("height of a VerticalAlignment=Stretch Border (Canvas 300 x 200)", "VerticalAlignment=Stretch の Border の高さ（300 x 200 の Canvas）"), D(stretch.RenderSize.Height)]);
         }
 
         {
@@ -144,7 +144,7 @@ internal sealed class CanvasDemoScene : IScene
             Canvas.SetLeft(negative, -30);
             Canvas.SetTop(negative, 150);
             Canvas canvas = Stretched(300, 300, plain, negative);
-            rows.Add([T("no position set / Left -30", "位置の指定なし / Left -30"), $"{At(canvas, plain)} / {At(canvas, negative)}"]);
+            rows.Add([T("no position set / Left -30, Top 150", "位置の指定なし / Left -30、Top 150"), $"{At(canvas, plain)} / {At(canvas, negative)}"]);
         }
 
         foreach (bool clip in new[] { false, true })

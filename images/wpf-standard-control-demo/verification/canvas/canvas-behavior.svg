@@ -15,7 +15,7 @@
   <text class="cell" x="1232" y="57.5" text-anchor="end">measured</text>
   <text class="cell" x="26" y="87.5">size given to a child / width of a TextBlock / width of a Stretch Border (Canvas 300 wide)</text>
   <text class="cell" x="1232" y="87.5" text-anchor="end">Infinity x Infinity / 60.23 / 37.29</text>
-  <text class="cell" x="26" y="117.5">height of a VerticalAlignment=Stretch Border (Canvas 200 high)</text>
+  <text class="cell" x="26" y="117.5">height of a VerticalAlignment=Stretch Border (Canvas 300 x 200)</text>
   <text class="cell" x="1232" y="117.5" text-anchor="end">15.96</text>
   <text class="cell" x="26" y="147.5">Canvas with a child at (20, 20), in a horizontal StackPanel: DesiredSize / ClipToBounds default</text>
   <text class="cell" x="1232" y="147.5" text-anchor="end">0 x 0 / False</text>
@@ -27,7 +27,7 @@
   <text class="cell" x="1232" y="237.5" text-anchor="end">x=180 y=80 w=100 h=100</text>
   <text class="cell" x="26" y="267.5">  same in a Canvas of size 0 (inside StackPanels)</text>
   <text class="cell" x="1232" y="267.5" text-anchor="end">x=-120 y=-120 w=100 h=100</text>
-  <text class="cell" x="26" y="297.5">no position set / Left -30</text>
+  <text class="cell" x="26" y="297.5">no position set / Left -30, Top 150</text>
   <text class="cell" x="1232" y="297.5" text-anchor="end">x=0 y=0 w=100 h=100 / x=-30 y=150 w=100 h=100</text>
   <text class="cell" x="26" y="327.5">Canvas 200 wide, child at Left 150 (to 250), ClipToBounds=False: hit test at x=230</text>
   <text class="cell" x="1232" y="327.5" text-anchor="end">A</text>
