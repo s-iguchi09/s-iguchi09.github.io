@@ -68,7 +68,7 @@ excerpt: "(Article summary. 120-160 characters.)"
 
 ---
 
-## (A heading that states the conclusion, e.g., Which approach to choose)
+## (A heading that states the conclusion, e.g., Choosing an approach)
 
 [State the final recommendation. Specify which approach to choose and under what conditions. Leave this section out if it would add nothing to the introduction. Do not use a generic heading such as "Summary" or "Conclusion".]
 
