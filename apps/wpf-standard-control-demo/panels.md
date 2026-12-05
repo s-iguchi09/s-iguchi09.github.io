@@ -14,7 +14,7 @@ Panels differ in how much space they give their children and in what they do whe
 
 | Panel | Size given to children | Children that do not fit, out-of-range settings | Good for |
 |---|---|---|---|
-| [Grid](#grid) | The size of their row and column. Star columns keep their ratio only when the Grid has a limited width | Row and column indexes out of range are clamped to the last row or column | The frame of a window, tables of labels and fields |
+| [Grid](#grid) | The size of their row and column. Star columns lose their ratio when the Grid is sized to its content, as in a horizontal StackPanel | Row and column indexes out of range are clamped to the last row or column | The frame of a window, tables of labels and fields |
 | [StackPanel](#stackpanel) | Unlimited in the stacking direction | No wrapping; cut off at the panel's edge | Short rows of a few buttons |
 | [DockPanel](#dockpanel) | The space the earlier children left | Not measured for children that do not fit. Children take their edge in the order written, and the last one fills the rest | A frame of tool bars, status bars, and side panes |
 | [WrapPanel](#wrappanel) | The child's own size. A child with `VerticalAlignment` `Stretch` grows to the tallest child in its row (`ItemWidth` and `ItemHeight` give fixed slots) | Wraps to the next line; a child larger than its slot is cut off | Tags and rows of short buttons |
@@ -77,15 +77,15 @@ Only invalid numbers are rejected: a negative index or a span of 0 throws `Argum
 Where children end up in a 300 &times; 200 Grid (x, y, width, height). Measured on .NET 10 / Windows 11.
 {: .table-caption}
 
-### When star columns keep their ratio
+### When star columns lose their ratio
 
-Star columns keep their ratio only when the Grid has a finite width to divide. They do not collapse to zero inside a `StackPanel` or `ScrollViewer`, but they can lose the ratio:
+Star columns lose their ratio when the Grid is sized to its content instead of the width around it. They do not collapse to zero inside a `StackPanel` or `ScrollViewer`, but they can lose the ratio:
 
 - In a horizontal `StackPanel`, `1*` \| `2*` columns holding 60-wide and 30-wide content became 60 / 30, their content widths.
 - A vertical `StackPanel` passes its width down, and the ratio held (133.33 / 266.67).
 - In a `ScrollViewer` narrower than the content, the result depends on horizontal scrolling. With it enabled, the columns took their content widths and a scroll bar appeared. With it disabled, the columns kept the 1:2 ratio (20 / 40), which cut off the 60-wide content.
 
-Rows behave the same way vertically. Putting `Auto` rows inside a `ScrollViewer` is not a problem: three 100-high `Auto` rows in a 120-high ScrollViewer made the Grid 300 high, and the vertical scroll bar appeared.
+`*` rows did not collapse either: in a ScrollViewer 300 high, `1*` | `1*` rows with content 20 high were 150 / 150. Putting `Auto` rows inside a `ScrollViewer` is not a problem: three 100-high `Auto` rows in a 120-high ScrollViewer made the Grid 300 high, and the vertical scroll bar appeared.
 
 {% include tables/wpf-standard-control-demo/verification/grid/grid-unbounded.en.md %}
 
