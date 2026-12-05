@@ -55,7 +55,7 @@ excerpt: "(Article summary. 120-160 characters.)"
 
 ## (A heading that states the pitfall, e.g., Closing during the check loses the save)
 
-[The constraint or pitfall, and the implementation pattern to avoid. Do not use the heading "Notes". Split into several sections if there are several pitfalls.]
+[The constraint or pitfall, and the implementation pattern to avoid. Do not use a generic heading such as "Notes", "Caveats" or "Notes and Limitations". Split into several sections if there are several pitfalls.]
 
 ---
 
@@ -70,7 +70,7 @@ excerpt: "(Article summary. 120-160 characters.)"
 
 ## (A heading that states the conclusion, e.g., Which approach to choose)
 
-[State the final recommendation. Specify which approach to choose and under what conditions. Leave this section out if it would add nothing to the introduction. Do not use the heading "Summary".]
+[State the final recommendation. Specify which approach to choose and under what conditions. Leave this section out if it would add nothing to the introduction. Do not use a generic heading such as "Summary" or "Conclusion".]
 
 ---
 
