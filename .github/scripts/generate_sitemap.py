@@ -95,6 +95,8 @@ BASE_URL = load_base_url()
 EXCLUDE_DIRS = {"_includes", "_layouts", "_site", ".github", ".git"} | load_config_excludes()
 
 # Pages whose front matter sets `noindex: true` are excluded from the sitemap.
+# So are pages that only redirect (`redirect_to:`, _layouts/redirect.html):
+# they point their canonical at the target, which is listed on its own.
 # This mirrors the condition in _includes/head.html, which emits
 # <meta name="robots" content="noindex"> for the same pages; listing them here
 # would send search engines a contradictory signal.
@@ -162,11 +164,11 @@ def is_excluded_from_sitemap(rel_path: str) -> bool:
 
 
 def is_pair_excluded_from_sitemap(*rel_paths: Optional[str]) -> bool:
-    """Return True when any side of an English/Japanese pair is noindex.
+    """Return True when any side of an English/Japanese pair is excluded.
 
-    The two languages are emitted together, so `noindex: true` on either one has
-    to drop both. Otherwise the sitemap would advertise a page that head.html
-    tells search engines to leave out.
+    The two languages are emitted together, so a noindex or redirect page on
+    either side has to drop both. Otherwise the sitemap would advertise a page
+    that head.html tells search engines to leave out, or one that only redirects.
     """
     return any(path and is_excluded_from_sitemap(path) for path in rel_paths)
 
@@ -449,7 +451,7 @@ def collect_english_paths() -> list:
         # Skip Japanese pages (handled separately via pairing)
         if rel.startswith("ja/"):
             continue
-        # Skip noindex pages, on either side of the en/ja pair
+        # Skip noindex and redirect pages, on either side of the en/ja pair
         if is_pair_excluded_from_sitemap(rel, find_ja_counterpart(rel)):
             continue
         paths.append(rel)

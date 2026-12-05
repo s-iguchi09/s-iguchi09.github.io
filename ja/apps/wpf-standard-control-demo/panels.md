@@ -2,28 +2,28 @@
 layout: control-demo
 permalink: /ja/apps/wpf-standard-control-demo/panels.html
 title: "レイアウトのパネル"
-seo_title: "WPF のパネルの選び方: Grid・StackPanel・DockPanel・WrapPanel・UniformGrid・Canvas を実測"
+seo_title: "WPF Grid・StackPanel・DockPanel・WrapPanel・UniformGrid・Canvas の選び方"
 badge: "Layout"
-lead: "WPF の子を並べるパネル 6 種（Grid・StackPanel・DockPanel・WrapPanel・UniformGrid・Canvas）を、子に渡す大きさと、収まらない子の扱いで比べます。各パネルの挙動は .NET 10 で実際に動かして確かめたものです。"
-description: "WPF の Grid・StackPanel・DockPanel・WrapPanel・UniformGrid・Canvas を .NET 10 で実測して比較。子に渡す大きさ、収まらない子の扱い、空いた場所のクリックと ZIndex を並べ、用途ごとの選び方と各パネルの落とし穴を確かめます。"
+lead: "WPF の子を並べるパネル 6 種（Grid・StackPanel・DockPanel・WrapPanel・UniformGrid・Canvas）を、子に渡す大きさと、収まらない子の扱いで比べます。各パネルの挙動は、測っていないと明記した箇所を除き、.NET 10 で実際に動かして確かめたものです。"
+description: "WPF の Grid・StackPanel・DockPanel・WrapPanel・UniformGrid・Canvas を .NET 10 で実測して比較。子に渡す大きさ、収まらない子の扱い、空いた場所のクリック、ZIndex を並べ、用途に合うパネルの選び方を示します。"
 ---
 
 ## どのパネルを選ぶか
 
-パネルの違いは、子にどれだけの大きさを渡すかと、子が収まらないときにどうするかに出ます。6 つのパネルで測った結果を並べると、次のようになります。
+パネルの違いは、子にどれだけの大きさを渡すかと、子が収まらないときにどうするかに出ます。6 つのパネルで測った結果と、そこから言える向く用途を並べると、次のようになります。
 
-| パネル | 子に渡す大きさ | 子が収まらないとき | 向く用途 |
+| パネル | 子に渡す大きさ | 収まらない子・範囲外の指定 | 向く用途 |
 |---|---|---|---|
 | [Grid](#grid) | 行と列の大きさ。`*` の列は、Grid の幅が限られているときだけ比率どおりになる | 範囲外の行・列の番号は、最後の行・列に丸められる | 画面の骨組み、ラベルと入力欄の表 |
 | [StackPanel](#stackpanel) | 並べる方向には無限 | 折り返さず、パネルの端で切れる | 数個のボタンなどの短い並び |
-| [DockPanel](#dockpanel) | 先に書いた子が残した領域 | 子は書いた順に端を取り、最後の子が残りを埋める | ツールバー・ステータスバー・サイドペインの外枠 |
-| [WrapPanel](#wrappanel) | 子自身の大きさ（`ItemWidth`・`ItemHeight` で枠をそろえられる） | 次の行へ折り返す。枠より大きい子は切れる | タグや短いボタンの並び |
+| [DockPanel](#dockpanel) | 先に書いた子が残した領域 | 収まらない場合は測っていない。子は書いた順に端を取り、最後の子が残りを埋める | ツールバー・ステータスバー・サイドペインの外枠 |
+| [WrapPanel](#wrappanel) | 子自身の大きさ。`VerticalAlignment` が `Stretch` の子は、行で最も高い子の高さまで伸びる（`ItemWidth`・`ItemHeight` で枠をそろえられる） | 次の行へ折り返す。枠より大きい子は切れる | タグや短いボタンの並び |
 | [UniformGrid](#uniformgrid) | すべて同じ大きさのセル | `Rows` と `Columns` の両方を決めると、余った子はグリッドの外に置かれる | 同じ大きさのボタンの盤面、カレンダー |
-| [Canvas](#canvas) | 無限（子は自分の大きさのまま） | 既定では切れず、Canvas の外へはみ出して表示される | 座標で置く図形、隅に置くバッジ |
+| [Canvas](#canvas) | 無限（子は自分の大きさのまま） | 既定では切れず、Canvas の外の部分もヒットテストに当たる（`ClipToBounds` の既定値は `False`） | 座標で置く図形、隅に置くバッジ |
 
 子を領域いっぱいに伸ばしたいときは、Grid のセル、DockPanel の最後の子、UniformGrid のセルに置きます。StackPanel は並べる方向には伸ばさず、Canvas はどちらの方向にも伸ばしません。Canvas では `HorizontalAlignment="Stretch"` の Border も文字の幅のままでした。
 
-スクロールさせる一覧は、StackPanel や WrapPanel の中に入れません。縦の StackPanel に入れた 1000 項目の ListBox は高さが 19964 になってスクロールせず、1000 個すべての項目を作りました。WrapPanel は仮想化しないので、ListBox の `ItemsPanel` にすると 1000 項目すべてが作られました。一覧の高さは Grid の行などで限ります。
+スクロールさせる一覧は、縦の StackPanel の中に入れません。縦の StackPanel に入れた 1000 項目の ListBox は高さが 19964 になってスクロールせず、1000 個すべての項目を作りました。一覧の高さは Grid の行などで限ります。長い一覧の `ItemsPanel` を WrapPanel にすることも避けます。WrapPanel は仮想化しないので、ListBox の `ItemsPanel` にすると 1000 項目すべてが作られました。
 
 要素が思った大きさにならないときに、要素自身の設定と親パネルの割り当てのどちらが原因かを切り分ける手順は、記事「[WPF の Grid・StackPanel・DockPanel で要素が伸びない原因を LayoutSlot で切り分ける](/ja/articles/wpf-panel-layout-size-not-stretching/)」にまとめています。
 
@@ -31,7 +31,7 @@ description: "WPF の Grid・StackPanel・DockPanel・WrapPanel・UniformGrid・
 
 ### 空いた場所はクリックに反応しない
 
-パネルの `Background` の既定値は `null` です。このとき、子の無い場所はヒットテストに当たらず、クリックはパネルの後ろの要素に届きます。`Transparent` か色を設定すると、同じ場所でパネルが当たりました。色を塗らずに領域全体でクリックや `MouseEnter` を受けたい場合は `Transparent` を設定します。Canvas 以外の 5 つで測りました。
+パネルの `Background` の既定値は `null` です。このとき、子の無い場所はヒットテストに当たらず、クリックはパネルの後ろの要素に届きます。`Transparent` か色を設定すると、同じ場所でパネルが当たりました。色を塗らずに領域全体でクリックや `MouseEnter` を受けたい場合は `Transparent` を設定します。6 つすべてで測りました。
 
 | パネル | 調べた場所 | `Background` が `null` | `Transparent` または色 |
 |---|---|---|---|
@@ -40,10 +40,13 @@ description: "WPF の Grid・StackPanel・DockPanel・WrapPanel・UniformGrid・
 | DockPanel | `LastChildFill="False"` で残った場所 | （なし） | パネル（色を設定） |
 | WrapPanel | 2 つのラベルの間 | （なし） | パネル |
 | UniformGrid | 2 列に 1 つだけ置いたときの空いたセル | （なし） | グリッド |
+| Canvas | (0, 0) に子を置いた 200 × 100 の Canvas の、子の無い (150, 50) | （なし） | Canvas |
+
+Grid だけは、Grid の後ろに別の要素を置いて測ったので、`null` のときにその要素に当たりました。ほかのパネルは後ろに要素を置かずに測ったので、何も当たっていません。
 
 ### ZIndex は同じパネルの子どうしでだけ効く
 
-子が重なったときは、`Panel.ZIndex` の大きい子が上に描かれます。6 つのパネルすべてで同じでした。同じ値なら後に書いた子が上になることは、Grid と Canvas で確かめました。StackPanel・DockPanel・WrapPanel・UniformGrid では、デモアプリと同じく 2 つのラベルを重ね、`ZIndex` が 1 と 2 なら 2 つ目が、3 と 2 なら 1 つ目が上になりました。Canvas では、`ZIndex` 0 の四角形 A と 1 の B は B が上、A を 2 にすると A が上、両方 0 では後に書いた B が上でした。Grid では、先の子に `ZIndex="1"` を設定すると手前に来ました。
+子が重なったときは、`Panel.ZIndex` の大きい子が上に描かれます。6 つのパネルすべてで同じでした。同じ値なら後に書いた子が上になることは、Grid と Canvas で確かめました。StackPanel・DockPanel・WrapPanel・UniformGrid では、デモアプリと同じく 2 つのラベルを重ね、`ZIndex` が 1 つ目 1・2 つ目 2 なら 2 つ目が、1 つ目 3・2 つ目 2 なら 1 つ目が上になりました。Canvas では、`ZIndex` 0 の四角形 A と 1 の B は B が上、A を 2 にすると A が上、両方 0 では後に書いた B が上でした。Grid では、先の子に `ZIndex="1"` を設定すると手前に来ました。
 
 比べられるのは同じパネルの子どうしだけです。入れ子の Grid の中の要素に `ZIndex="100"` を設定しても、入れ子の Grid の後にある兄弟要素より手前には出ず、入れ子の Grid 自体の `ZIndex` を上げると手前に出ました。StackPanel でも、内側のパネルの子に `ZIndex="100"` を付けても、内側のパネルの兄弟（`ZIndex` 0）より下のままでした。読み込み中の表示を内容と同じ Grid のセルに重ねるオーバーレイは、このしくみで作ります。
 
@@ -151,7 +154,7 @@ StackPanel は、子を 1 列または 1 行に順に並べるパネルです。
 
 ### 縦の StackPanel の中の一覧がスクロールしない理由
 
-無限の大きさのため、縦の StackPanel の中の一覧は高さが限られません。高さ 200 の領域に置いた 1000 項目の ListBox は、高さ 200 で 991 スクロールでき、項目を 10 個作りました。同じ領域で縦の StackPanel に入れると、高さが 19964 になってスクロールできず、1000 個すべての項目を作りました。ScrollViewer でも同じことを、下にリンクした記事で示しています。スクロールさせたい一覧は、Grid の行などで高さを限ります。
+無限の大きさのため、縦の StackPanel の中の一覧は高さが限られません。高さ 200 の領域に置いた 1000 項目の ListBox は、高さ 200 で 991 スクロールでき、項目を 10 個作りました。同じ領域で縦の StackPanel に入れると、高さが 19964 になってスクロールできず、1000 個すべての項目を作りました。ScrollViewer でも同じことを、記事「WPF で ScrollViewer がスクロールしない原因と解決方法」（このページ末尾の関連記事）で示しています。スクロールさせたい一覧は、Grid の行などで高さを限ります。
 
 StackPanel 自体も仮想化しません。高さ 200 の ScrollViewer の中の StackPanel に 1000 個の子を置くと、1000 個すべてが測られました。一方、高さを限った ListBox は、表示する分の項目だけを作りました。長い一覧には StackPanel ではなく ListBox を使います。
 
@@ -417,7 +420,7 @@ Canvas 自身は大きさを求めません。(20, 20) に四角形を置いた 
 
 ## ソースコードと計測の方法
 
-このページの挙動の記述は、すべて .NET 10 / Windows 11 で実際に動かして確かめたものです。計測には、このサイトのスクリーンショット生成ツールのシーンを、パネルごとに 1 つずつ使いました。デモアプリと同じラベルや四角形を置き、パネルは `Measure` と `Arrange` でレイアウトし、上にある要素は指定した位置のヒットテストで調べました。大きさは、計測したマシンでの値です。
+このページの挙動の記述は、測っていないと明記した箇所を除き、すべて .NET 10 / Windows 11 で実際に動かして確かめたものです。計測には、このサイトのスクリーンショット生成ツールのシーンを、パネルごとに 1 つずつ使いました。デモアプリと同じラベルや四角形を置き、パネルは `Measure` と `Arrange` でレイアウトし、上にある要素は指定した位置のヒットテストで調べました。大きさは、計測したマシンでの値です。
 
 | パネル | 計測したシーン | デモアプリのソースコード |
 |---|---|---|

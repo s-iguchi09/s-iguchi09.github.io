@@ -9,6 +9,8 @@
 | 位置の指定なし / Left -30 | x=0 y=0 w=100 h=100 / x=-30 y=150 w=100 h=100 |
 | 幅 200 の Canvas、子を Left 150（250 まで）、ClipToBounds=False: x=230 のヒットテスト | A |
 | 幅 200 の Canvas、子を Left 150（250 まで）、ClipToBounds=True: x=230 のヒットテスト | （なし） |
+| 200 x 100 の Canvas、子を (0, 0) に置く、Background=null: 子の無い (150, 50) のヒットテスト | （なし） |
+| 200 x 100 の Canvas、子を (0, 0) に置く、Background=Transparent: 子の無い (150, 50) のヒットテスト | Canvas |
 | デモの長方形 A (20, 20) と B (50, 50)、ZIndex A=0、B=1: (85, 85) で上にあるもの | B |
 | デモの長方形 A (20, 20) と B (50, 50)、ZIndex A=2、B=1: (85, 85) で上にあるもの | A |
 | デモの長方形 A (20, 20) と B (50, 50)、ZIndex A=0、B=0: (85, 85) で上にあるもの | B |

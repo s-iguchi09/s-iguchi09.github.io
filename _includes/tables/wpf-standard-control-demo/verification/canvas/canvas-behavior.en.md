@@ -9,6 +9,8 @@
 | no position set / Left -30 | x=0 y=0 w=100 h=100 / x=-30 y=150 w=100 h=100 |
 | Canvas 200 wide, child at Left 150 (to 250), ClipToBounds=False: hit test at x=230 | A |
 | Canvas 200 wide, child at Left 150 (to 250), ClipToBounds=True: hit test at x=230 | (nothing) |
+| Canvas 200 x 100, child at (0, 0), Background=null: hit test at (150, 50), where there is no child | (nothing) |
+| Canvas 200 x 100, child at (0, 0), Background=Transparent: hit test at (150, 50), where there is no child | Canvas |
 | demo\'s rectangles A (20, 20) and B (50, 50), ZIndex A=0, B=1: on top at (85, 85) | B |
 | demo\'s rectangles A (20, 20) and B (50, 50), ZIndex A=2, B=1: on top at (85, 85) | A |
 | demo\'s rectangles A (20, 20) and B (50, 50), ZIndex A=0, B=0: on top at (85, 85) | B |

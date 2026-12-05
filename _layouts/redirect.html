@@ -3,7 +3,9 @@
 {%- comment -%}
   統合して無くなったページの URL を、移った先へ転送するレイアウト（日英共通）。
   GitHub Pages はサーバー側の 301 を返せないため、即時の meta refresh で転送する。
-  Google は待ち時間 0 の meta refresh を恒久的な転送として扱う。
+  Google は待ち時間 0 の meta refresh を恒久的な転送として扱う
+  （Google Search Central「Redirects and Google Search」
+  https://developers.google.com/search/docs/crawling-indexing/301-redirects）。
 
     permalink   … 無くなったページの URL（元の URL をそのまま書く）
     redirect_to … 移った先のサイト内のパス。節へ飛ばす場合は #id を付けてよい

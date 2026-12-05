@@ -2,28 +2,28 @@
 layout: control-demo
 permalink: /apps/wpf-standard-control-demo/panels.html
 title: "Layout Panels"
-seo_title: "WPF Panels Compared: Grid, StackPanel, DockPanel, WrapPanel, UniformGrid, Canvas"
+seo_title: "WPF Grid, StackPanel, DockPanel, WrapPanel, UniformGrid, Canvas Compared"
 badge: "Layout"
-lead: "Six WPF panels that arrange children (Grid, StackPanel, DockPanel, WrapPanel, UniformGrid, and Canvas), compared by the size they give their children and by what they do with children that do not fit. Every behavior was measured by running it on .NET 10."
-description: "WPF Grid, StackPanel, DockPanel, WrapPanel, UniformGrid and Canvas measured on .NET 10: the size each gives its children, overflow, clicks on empty space, ZIndex, and which to choose."
+lead: "Six WPF panels that arrange children (Grid, StackPanel, DockPanel, WrapPanel, UniformGrid, and Canvas), compared by the size they give their children and by what they do with children that do not fit. Except where stated as not measured, every behavior was measured by running it on .NET 10."
+description: "WPF Grid, StackPanel, DockPanel, WrapPanel, UniformGrid and Canvas measured on .NET 10: child sizes, overflow, empty-space clicks, ZIndex, and which to choose."
 ---
 
 ## Which panel to choose
 
-Panels differ in how much space they give their children and in what they do when the children do not fit. The measurements on the six panels compare as follows:
+Panels differ in how much space they give their children and in what they do when the children do not fit. The measurements on the six panels, and the uses they suggest, compare as follows:
 
-| Panel | Size given to children | When children do not fit | Good for |
+| Panel | Size given to children | Children that do not fit, out-of-range settings | Good for |
 |---|---|---|---|
 | [Grid](#grid) | The size of their row and column. Star columns keep their ratio only when the Grid has a limited width | Row and column indexes out of range are clamped to the last row or column | The frame of a window, tables of labels and fields |
 | [StackPanel](#stackpanel) | Unlimited in the stacking direction | No wrapping; cut off at the panel's edge | Short rows of a few buttons |
-| [DockPanel](#dockpanel) | The space the earlier children left | Children take their edge in the order written, and the last one fills the rest | A frame of tool bars, status bars, and side panes |
-| [WrapPanel](#wrappanel) | The child's own size (`ItemWidth` and `ItemHeight` give fixed slots) | Wraps to the next line; a child larger than its slot is cut off | Tags and rows of short buttons |
+| [DockPanel](#dockpanel) | The space the earlier children left | Not measured for children that do not fit. Children take their edge in the order written, and the last one fills the rest | A frame of tool bars, status bars, and side panes |
+| [WrapPanel](#wrappanel) | The child's own size. A child with `VerticalAlignment` `Stretch` grows to the tallest child in its row (`ItemWidth` and `ItemHeight` give fixed slots) | Wraps to the next line; a child larger than its slot is cut off | Tags and rows of short buttons |
 | [UniformGrid](#uniformgrid) | Cells of the same size | With both `Rows` and `Columns` set, extra children are placed outside the grid | Boards of equal buttons, calendars |
-| [Canvas](#canvas) | Unlimited (children keep their own size) | Not clipped by default; children are drawn outside the Canvas | Shapes placed by coordinates, badges in a corner |
+| [Canvas](#canvas) | Unlimited (children keep their own size) | Not clipped by default; the part outside the Canvas still receives hit tests (`ClipToBounds` defaults to `False`) | Shapes placed by coordinates, badges in a corner |
 
 To stretch a child over an area, put it in a Grid cell, as the last child of a DockPanel, or in a UniformGrid cell. A StackPanel does not stretch children in its stacking direction, and a Canvas stretches them in neither direction: in a Canvas, even a Border with `HorizontalAlignment="Stretch"` stayed as wide as its text.
 
-Do not put a list that should scroll inside a StackPanel or a WrapPanel. A ListBox of 1000 items in a vertical StackPanel grew to 19964 high, could not scroll, and created all 1000 items. A WrapPanel does not virtualize, so as the `ItemsPanel` of a ListBox it created all 1000 items. Limit the height of a list with a Grid row or similar.
+Do not put a list that should scroll inside a vertical StackPanel. A ListBox of 1000 items in a vertical StackPanel grew to 19964 high, could not scroll, and created all 1000 items. Limit the height of a list with a Grid row or similar. Avoid a WrapPanel as the `ItemsPanel` of a long list too: it does not virtualize, and as the `ItemsPanel` of a ListBox it created all 1000 items.
 
 When an element does not get the size you expect, the article [WPF Grid, StackPanel, and DockPanel: Finding Why an Element Does Not Stretch with LayoutSlot](/articles/wpf-panel-layout-size-not-stretching/) shows how to tell whether the element's own settings or the space its parent panel gives it are the cause.
 
@@ -31,7 +31,7 @@ When an element does not get the size you expect, the article [WPF Grid, StackPa
 
 ### Empty space does not receive clicks
 
-The default `Background` of a panel is `null`. A hit test where there is no child then finds nothing in the panel, and the click goes to the element behind it. With `Transparent` or a color, the same hit test found the panel. Set `Transparent` when the whole area should react to clicks or `MouseEnter` without painting a color. This was measured on the five panels other than Canvas.
+The default `Background` of a panel is `null`. A hit test where there is no child then finds nothing in the panel, and the click goes to the element behind it. With `Transparent` or a color, the same hit test found the panel. Set `Transparent` when the whole area should react to clicks or `MouseEnter` without painting a color. This was measured on all six panels.
 
 | Panel | Point tested | `Background` is `null` | `Transparent` or a color |
 |---|---|---|---|
@@ -40,10 +40,13 @@ The default `Background` of a panel is `null`. A hit test where there is no chil
 | DockPanel | The space left with `LastChildFill="False"` | (nothing) | The panel (with a color) |
 | WrapPanel | Between two labels | (nothing) | The panel |
 | UniformGrid | The empty cell of two columns with one label | (nothing) | The grid |
+| Canvas | (150, 50), where there is no child, in a Canvas 200 × 100 with a child at (0, 0) | (nothing) | Canvas |
+
+Only the Grid was measured with another element behind it, so with `null` the hit test found that element. The other panels had nothing behind them, so the hit test found nothing.
 
 ### ZIndex only orders children of the same panel
 
-Where children overlap, the child with the larger `Panel.ZIndex` is drawn on top. All six panels behaved the same way. That the later child is on top when the values are equal was checked on Grid and Canvas. In StackPanel, DockPanel, WrapPanel, and UniformGrid, two overlapping labels as in the demo app put the second on top with `ZIndex` 1 and 2, and the first with 3 and 2. In Canvas, rectangle B at `ZIndex` 1 was on top of rectangle A at 0, A at 2 was on top of B, and with both at 0 B, the later child, was on top. In Grid, `ZIndex="1"` on the earlier child brought it to the front.
+Where children overlap, the child with the larger `Panel.ZIndex` is drawn on top. All six panels behaved the same way. That the later child is on top when the values are equal was checked on Grid and Canvas. In StackPanel, DockPanel, WrapPanel, and UniformGrid, two overlapping labels as in the demo app put the second on top with `ZIndex` 1 on the first and 2 on the second, and the first on top with 3 on the first and 2 on the second. In Canvas, rectangle B at `ZIndex` 1 was on top of rectangle A at 0, A at 2 was on top of B, and with both at 0 B, the later child, was on top. In Grid, `ZIndex="1"` on the earlier child brought it to the front.
 
 `ZIndex` only compares children of the same panel. An element with `ZIndex="100"` inside a nested Grid stayed behind a later sibling of that nested Grid, and came to the front only after the nested Grid itself was given a higher `ZIndex`. In StackPanel too, a child of an inner panel with `ZIndex="100"` stayed under a sibling of that inner panel whose `ZIndex` was 0. This is the mechanism behind an overlay such as a loading indicator placed in the same Grid cell as the content.
 
@@ -151,7 +154,7 @@ A **StackPanel** gives each child unlimited space in the stacking direction. In 
 
 ### Why a list in a vertical StackPanel stops scrolling
 
-Because of the unlimited space, a list in a vertical StackPanel does not get a limited height. A ListBox of 1000 items in an area 200 high was 200 high, could scroll by 991, and created 10 items. Put inside a vertical StackPanel in the same area, it grew to 19964 high, could not scroll, and created all 1000 items. The article linked below shows the same for a ScrollViewer. Give a list that should scroll a limited height instead, for example a Grid row.
+Because of the unlimited space, a list in a vertical StackPanel does not get a limited height. A ListBox of 1000 items in an area 200 high was 200 high, could scroll by 991, and created 10 items. Put inside a vertical StackPanel in the same area, it grew to 19964 high, could not scroll, and created all 1000 items. The article "Why a WPF ScrollViewer Does Not Scroll and How to Fix It" (in the related articles at the end of this page) shows the same for a ScrollViewer. Give a list that should scroll a limited height instead, for example a Grid row.
 
 A StackPanel itself does not virtualize either. With 1000 children in a StackPanel inside a ScrollViewer 200 high, all 1000 were measured, while a ListBox with a limited height created only the items it showed. Use a ListBox rather than a StackPanel for long lists.
 
@@ -416,7 +419,7 @@ The Canvas page of the demo app has one section with two rectangles 100 × 100: 
 
 ## Source code and how it was measured
 
-Every behavior on this page was measured by running it on .NET 10 / Windows 11, with one scene per panel in this site's screenshot tool. The scenes use labels and rectangles like the demo app's; the panels were laid out with `Measure` and `Arrange`, and the element on top was found by a hit test at the given point. Sizes are the values on the measuring machine.
+Except where stated as not measured, every behavior on this page was measured by running it on .NET 10 / Windows 11, with one scene per panel in this site's screenshot tool. The scenes use labels and rectangles like the demo app's; the panels were laid out with `Measure` and `Arrange`, and the element on top was found by a hit test at the given point. Sizes are the values on the measuring machine.
 
 | Panel | Measuring scene | Demo app source code |
 |---|---|---|
