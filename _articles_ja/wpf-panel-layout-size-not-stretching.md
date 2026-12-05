@@ -377,6 +377,6 @@ public static class LayoutTrace
 ## 関連記事
 
 - [WPF で ScrollViewer がスクロールしない原因と解決方法](/ja/articles/wpf-scrollviewer-not-scrolling/)
-- [Grid（WPF 標準コントロールデモアプリ）](/ja/apps/wpf-standard-control-demo/grid.html)
-- [StackPanel（WPF 標準コントロールデモアプリ）](/ja/apps/wpf-standard-control-demo/stackpanel.html)
-- [DockPanel（WPF 標準コントロールデモアプリ）](/ja/apps/wpf-standard-control-demo/dockpanel.html)
+- [Grid（WPF 標準コントロールデモアプリ）](/ja/apps/wpf-standard-control-demo/panels.html#grid)
+- [StackPanel（WPF 標準コントロールデモアプリ）](/ja/apps/wpf-standard-control-demo/panels.html#stackpanel)
+- [DockPanel（WPF 標準コントロールデモアプリ）](/ja/apps/wpf-standard-control-demo/panels.html#dockpanel)

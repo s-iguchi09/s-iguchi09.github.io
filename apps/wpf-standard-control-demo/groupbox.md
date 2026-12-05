@@ -51,7 +51,7 @@ The GroupBox page of the demo app has sections for the header, `HeaderStringForm
 
 - [Expander](/apps/wpf-standard-control-demo/expander.html) — a header and content that the user can fold away.
 - [Label](/apps/wpf-standard-control-demo/label.html) — also shows its text with access keys recognized.
-- [Grid](/apps/wpf-standard-control-demo/grid.html) — a common content of a GroupBox, to lay out labels and fields.
+- [Grid](/apps/wpf-standard-control-demo/panels.html#grid) — a common content of a GroupBox, to lay out labels and fields.
 
 ## Source code and how it was measured
 

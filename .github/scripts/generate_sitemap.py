@@ -127,13 +127,21 @@ NOINDEX_FRONT_MATTER_RE = re.compile(
     r"(?:[ \t]+#.*|[ \t]*)$"
 )
 
+# Pages that only forward to another URL (_layouts/redirect.html) set a
+# top-level `redirect_to:`. They are left out of the sitemap too: listing a URL
+# that immediately moves elsewhere would advertise a page that is not the
+# canonical one. Any non-empty value counts, because the layout only needs a
+# path to forward to.
+REDIRECT_FRONT_MATTER_RE = re.compile(r"^redirect_to[ \t]*:[ \t]+\S")
+
 
 def is_excluded_from_sitemap(rel_path: str) -> bool:
-    """Return True if the page is noindex and must not appear in the sitemap.
+    """Return True if the page must not appear in the sitemap.
 
-    Only a top-level boolean true counts, matching `page.noindex == true` in
-    _includes/head.html. A quoted `"true"` or `"false"` is a YAML string, which
-    neither side treats as noindex.
+    That is a noindex page or a page that only redirects (`redirect_to:`).
+    For noindex, only a top-level boolean true counts, matching
+    `page.noindex == true` in _includes/head.html. A quoted `"true"` or
+    `"false"` is a YAML string, which neither side treats as noindex.
     """
     path = os.path.join(REPO_ROOT, rel_path)
     try:
@@ -145,7 +153,7 @@ def is_excluded_from_sitemap(rel_path: str) -> bool:
             for line in handle:
                 if line.strip() == "---":
                     return False
-                if NOINDEX_FRONT_MATTER_RE.match(line):
+                if NOINDEX_FRONT_MATTER_RE.match(line) or REDIRECT_FRONT_MATTER_RE.match(line):
                     return True
     except OSError:
         # An unreadable page is left in the sitemap rather than silently dropped.

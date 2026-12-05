@@ -67,8 +67,8 @@ The Viewbox page of the demo app has one section, with `Stretch` and `StretchDir
 ## Related controls and articles
 
 - [Image](/apps/wpf-standard-control-demo/image.html) — has its own `Stretch` and `StretchDirection` for pictures.
-- [Canvas](/apps/wpf-standard-control-demo/canvas.html) — a fixed-size drawing that a Viewbox can scale.
-- [Grid](/apps/wpf-standard-control-demo/grid.html) — resizes its content by giving it more room, not by scaling it.
+- [Canvas](/apps/wpf-standard-control-demo/panels.html#canvas) — a fixed-size drawing that a Viewbox can scale.
+- [Grid](/apps/wpf-standard-control-demo/panels.html#grid) — resizes its content by giving it more room, not by scaling it.
 
 ## Source code and how it was measured
 

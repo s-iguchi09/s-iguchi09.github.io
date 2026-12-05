@@ -378,6 +378,6 @@ In a `DockPanel`, the element that should fill the rest goes last, and a `TextBl
 ## Related Articles
 
 - [Why a WPF ScrollViewer Does Not Scroll and How to Fix It](/articles/wpf-scrollviewer-not-scrolling/)
-- [Grid (WPF Standard Control Demo App)](/apps/wpf-standard-control-demo/grid.html)
-- [StackPanel (WPF Standard Control Demo App)](/apps/wpf-standard-control-demo/stackpanel.html)
-- [DockPanel (WPF Standard Control Demo App)](/apps/wpf-standard-control-demo/dockpanel.html)
+- [Grid (WPF Standard Control Demo App)](/apps/wpf-standard-control-demo/panels.html#grid)
+- [StackPanel (WPF Standard Control Demo App)](/apps/wpf-standard-control-demo/panels.html#stackpanel)
+- [DockPanel (WPF Standard Control Demo App)](/apps/wpf-standard-control-demo/panels.html#dockpanel)

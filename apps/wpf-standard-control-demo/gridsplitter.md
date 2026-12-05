@@ -94,8 +94,8 @@ The GridSplitter page of the demo app has a section for each property on this pa
 
 ## Related controls and articles
 
-- [Grid](/apps/wpf-standard-control-demo/grid.html) — GridSplitter works only inside a Grid; the sizes it changes are the Grid's row and column definitions.
-- [DockPanel](/apps/wpf-standard-control-demo/dockpanel.html) — docks panes to the edges; the user cannot resize them.
+- [Grid](/apps/wpf-standard-control-demo/panels.html#grid) — GridSplitter works only inside a Grid; the sizes it changes are the Grid's row and column definitions.
+- [DockPanel](/apps/wpf-standard-control-demo/panels.html#dockpanel) — docks panes to the edges; the user cannot resize them.
 
 ## Source code and how it was measured
 

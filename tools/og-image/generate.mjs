@@ -64,6 +64,8 @@ function collectCards() {
     for (const name of fs.readdirSync(path.join(root, src.dir)).filter((f) => f.endsWith(".md")).sort()) {
       const fm = readFrontMatter(path.join(root, src.dir, name));
       const slug = name.replace(/\.md$/, "");
+      // 統合して転送だけを残したページ（_layouts/redirect.html）は、共有される URL ではないので作らない
+      if (fm.layout === "redirect") continue;
       if (src.kind === "article") {
         if (!(fm.date instanceof Date)) throw new Error(`date が日付として読めない: ${src.dir}/${name}`);
         // Jekyll の :name はファイル名を slugify した値。英小文字・数字・ハイフンだけなら一致する
@@ -75,7 +77,8 @@ function collectCards() {
           url: fm.permalink,
           lang: src.lang,
           cat: ja ? "コントロールデモ" : "Control demo",
-          title: ja ? `WPF ${fm.title} の挙動を .NET 10 で実測` : `WPF ${fm.title}: Behavior Measured on .NET 10`,
+          // seo_title があれば <title> と同じくそれを使う（_layouts/control-demo.html）
+          title: fm.seo_title || (ja ? `WPF ${fm.title} の挙動を .NET 10 で実測` : `WPF ${fm.title}: Behavior Measured on .NET 10`),
           foot: ja ? "WPF 標準コントロールデモ" : "WPF Standard Control Demo",
         });
       }

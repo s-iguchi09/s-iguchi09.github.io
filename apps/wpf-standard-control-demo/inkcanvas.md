@@ -78,7 +78,7 @@ The InkCanvas page of the demo app has one section with `EditingMode`, `EditingM
 
 ## Related controls and articles
 
-- [Canvas](/apps/wpf-standard-control-demo/canvas.html) — a panel that places elements at coordinates, without ink.
+- [Canvas](/apps/wpf-standard-control-demo/panels.html#canvas) — a panel that places elements at coordinates, without ink.
 - [Image](/apps/wpf-standard-control-demo/image.html) — a picture that an InkCanvas can be laid over for annotations.
 
 ## Source code and how it was measured

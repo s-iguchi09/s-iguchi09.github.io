@@ -1,0 +1,30 @@
+---
+---
+{%- comment -%}
+  統合して無くなったページの URL を、移った先へ転送するレイアウト（日英共通）。
+  GitHub Pages はサーバー側の 301 を返せないため、即時の meta refresh で転送する。
+  Google は待ち時間 0 の meta refresh を恒久的な転送として扱う。
+
+    permalink   … 無くなったページの URL（元の URL をそのまま書く）
+    redirect_to … 移った先のサイト内のパス。節へ飛ばす場合は #id を付けてよい
+    title       … 転送できなかったときに表示する、移った先のページの名前
+
+  canonical は移った先（# より前）を指し、評価を移った先へまとめる。
+  _includes/head.html は読み込まない。転送するだけのページに広告コードを出さないため。
+  .github/scripts/generate_sitemap.py は redirect_to を持つページをサイトマップから外し、
+  tools/og-image/generate.mjs はこのレイアウトのページの画像を作らない。
+{%- endcomment -%}
+{%- assign target_path = page.redirect_to | split: '#' | first -%}
+<!DOCTYPE html>
+<html lang="{% if page.url contains '/ja/' %}ja{% else %}en{% endif %}">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ page.title | escape }}</title>
+  <link rel="canonical" href="{{ site.url }}{{ target_path }}">
+  <meta http-equiv="refresh" content="0; url={{ page.redirect_to }}">
+  <script>location.replace({{ page.redirect_to | jsonify }});</script>
+</head>
+<body>
+  <p>{% if page.url contains '/ja/' %}このページは移動しました: {% else %}This page has moved: {% endif %}<a href="{{ page.redirect_to }}">{{ page.title | escape }}</a></p>
+</body>
+</html>

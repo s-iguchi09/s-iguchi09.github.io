@@ -78,7 +78,7 @@ InkCanvas に送る `ApplicationCommands` は、モードとストロークに�
 
 ## 関連するコントロールと記事
 
-- [Canvas](/ja/apps/wpf-standard-control-demo/canvas.html) — インクを持たず、座標で要素を配置するパネルです。
+- [Canvas](/ja/apps/wpf-standard-control-demo/panels.html#canvas) — インクを持たず、座標で要素を配置するパネルです。
 - [Image](/ja/apps/wpf-standard-control-demo/image.html) — 注釈のために InkCanvas を重ねる画像です。
 
 ## ソースコードと計測の方法
