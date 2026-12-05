@@ -11,6 +11,7 @@
 | Top、Bottom、Left、内容 の順: Left / 内容 | x=0 y=27.96 w=31.75 h=44.08 / x=31.75 y=27.96 w=268.25 h=44.08 |
 | Left、Top、Bottom、内容 の順: Left / 内容 | x=0 y=0 w=31.75 h=100 / x=31.75 y=27.96 w=268.25 h=44.08 |
 | LastChildFill=False、Background=null: 空いた部分のヒットテスト | （なし） |
+| LastChildFill=False、Background=Transparent: 空いた部分のヒットテスト | Panel |
 | LastChildFill=False、Background=AliceBlue: 空いた部分のヒットテスト | Panel |
 | デモの ZIndex の Label（Item2 の Margin -30）、ZIndex 1 と 2: 重なった部分で上にあるもの | Item2 |
 | デモの ZIndex の Label（Item2 の Margin -30）、ZIndex 3 と 2: 重なった部分で上にあるもの | Item1 |

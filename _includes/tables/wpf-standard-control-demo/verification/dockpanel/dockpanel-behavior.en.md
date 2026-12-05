@@ -11,6 +11,7 @@
 | Top, Bottom, Left, content: Left / content | x=0 y=27.96 w=31.75 h=44.08 / x=31.75 y=27.96 w=268.25 h=44.08 |
 | Left, Top, Bottom, content: Left / content | x=0 y=0 w=31.75 h=100 / x=31.75 y=27.96 w=268.25 h=44.08 |
 | LastChildFill=False, Background=null: hit test in the empty area | (nothing) |
+| LastChildFill=False, Background=Transparent: hit test in the empty area | Panel |
 | LastChildFill=False, Background=AliceBlue: hit test in the empty area | Panel |
 | demo\'s ZIndex labels (Item2 margin -30), ZIndex 1 and 2: on top where they overlap | Item2 |
 | demo\'s ZIndex labels (Item2 margin -30), ZIndex 3 and 2: on top where they overlap | Item1 |

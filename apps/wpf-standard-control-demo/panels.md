@@ -21,7 +21,7 @@ Panels differ in how much space they give their children and in what they do whe
 | [UniformGrid](#uniformgrid) | Cells of the same size | With both `Rows` and `Columns` set, extra children are placed outside the grid | Boards of equal buttons, calendars |
 | [Canvas](#canvas) | Unlimited (children keep their own size) | Not clipped by default; the part outside the Canvas still receives hit tests (`ClipToBounds` defaults to `False`) | Shapes placed by coordinates, badges in a corner |
 
-To stretch a child over an area, put it in a Grid cell, as the last child of a DockPanel, or in a UniformGrid cell. A StackPanel does not stretch children in its stacking direction, and a Canvas stretches them in neither direction: in a Canvas, even a Border with `HorizontalAlignment="Stretch"` stayed as wide as its text.
+To stretch a child over an area, put it in a Grid cell, as the last child of a DockPanel, or in a UniformGrid cell. A StackPanel does not stretch children in its stacking direction, and a Canvas stretches them in neither direction: in a Canvas 300 × 200, a Border with `HorizontalAlignment="Stretch"` stayed as wide as its text, and one with `VerticalAlignment="Stretch"` stayed 15.96 high.
 
 Do not put a list that should scroll inside a vertical StackPanel. A ListBox of 1000 items in a vertical StackPanel grew to 19964 high, could not scroll, and created all 1000 items. Limit the height of a list with a Grid row or similar. Avoid a WrapPanel as the `ItemsPanel` of a long list too: it does not virtualize, and as the `ItemsPanel` of a ListBox it created all 1000 items.
 
@@ -37,7 +37,7 @@ The default `Background` of a panel is `null`. A hit test where there is no chil
 |---|---|---|---|
 | Grid | An empty part | The element behind | Grid |
 | StackPanel | The middle of an empty panel 30 high | (nothing) | The panel |
-| DockPanel | The space left with `LastChildFill="False"` | (nothing) | The panel (with a color) |
+| DockPanel | The space left with `LastChildFill="False"` | (nothing) | The panel |
 | WrapPanel | Between two labels | (nothing) | The panel |
 | UniformGrid | The empty cell of two columns with one label | (nothing) | The grid |
 | Canvas | (150, 50), where there is no child, in a Canvas 200 × 100 with a child at (0, 0) | (nothing) | Canvas |
@@ -102,7 +102,7 @@ A star column in a shared group behaves like `Auto`: it also measured 120 / 120 
 
 `ShowGridLines` draws lines along the row and column boundaries, which helps you check how cells are sized. The lines are drawn by an extra internal visual (`GridLinesRenderer`), and `ShowGridLines` is the only public property of Grid that concerns them. Their color, thickness, and style cannot be set, so use `Border` elements for lines that are part of the design.
 
-Nesting Grids costs little by itself. For 500 TextBlocks, putting each row in its own nested Grid kept the first layout within about 10% of a flat Grid over repeated runs. Wrapping every TextBlock in three extra Grids, 1,500 in all, cost roughly 10–25% more. `Auto` columns instead of `*` made no measurable difference. Choose the structure that is easiest to read.
+Nesting Grids costs little by itself. For 500 TextBlocks, putting each row in its own nested Grid kept the first layout within about 10% of a flat Grid over repeated runs. Wrapping every TextBlock in three extra Grids, 1,500 in all, cost 8–25% more. `Auto` columns instead of `*` made no measurable difference. Choose the structure that is easiest to read.
 
 ### The Grid page of the demo app
 
@@ -247,7 +247,7 @@ WrapPanel places its children one after another and moves to a new row (or colum
 
 ### Where the items wrap, and how high a row is
 
-By default a **WrapPanel** is `Horizontal`, and `ItemWidth` and `ItemHeight` are `NaN`, so each child keeps its own size. The demo app's five labels, 150 wide, went into two rows of 3 and 2. With `Orientation="Vertical"` and a height of 60, the same five labels, each about 32 high, went into five columns of one.
+By default a **WrapPanel** is `Horizontal`, and `ItemWidth` and `ItemHeight` are `NaN`, so each child keeps its own size. The demo app's five labels, 150 wide, went into two rows of 3 and 2. With `Orientation="Vertical"` and a height of 60, the same five labels, each about 32 high including the margin (27.96 without it), went into five columns of one.
 
 A row is as high as its tallest child. A child 20 high next to one 40 high was stretched to 40 when its `VerticalAlignment` was `Stretch`, and stayed 20 with `Top`.
 
@@ -259,7 +259,7 @@ A child larger than its slot is not shrunk but cut off. A child 150 wide was giv
 
 ### Why it stops wrapping in a ScrollViewer
 
-WrapPanel needs a limited width to wrap. In a ScrollViewer whose horizontal scrolling is disabled, the default, the five labels went into 3 rows of 2, 2, and 1: the vertical scroll bar took part of the 150. With `HorizontalScrollBarVisibility="Auto"`, the panel got unlimited width and put all five in one row. Keep horizontal scrolling disabled around a horizontal WrapPanel.
+WrapPanel needs a limited width to wrap. In a ScrollViewer whose horizontal scrolling is disabled, the default, the five labels went into 3 rows of 2, 2, and 1: a default ScrollViewer shows its vertical scroll bar (`Visible`), and the panel got 133 of the 150. With `HorizontalScrollBarVisibility="Auto"`, the panel got unlimited width and put all five in one row. Keep horizontal scrolling disabled around a horizontal WrapPanel.
 
 It does not virtualize either. A ListBox 300 × 200 with a WrapPanel as its `ItemsPanel` created all 1000 of its 1000 items, so keep lists in a WrapPanel short.
 

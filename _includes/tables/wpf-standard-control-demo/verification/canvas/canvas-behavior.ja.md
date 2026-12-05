@@ -1,6 +1,7 @@
 | 条件 | 計測値 |
 |---|---|
 | 子に渡される大きさ / TextBlock の幅 / Stretch の Border の幅（幅 300 の Canvas） | Infinity x Infinity / 60.23 / 37.29 |
+| VerticalAlignment=Stretch の Border の高さ（高さ 200 の Canvas） | 15.96 |
 | (20, 20) に子を置いた Canvas、横向きの StackPanel の中: DesiredSize / ClipToBounds の既定値 | 0 x 0 / False |
 | デモの初期値 Top 20、Left 20 | x=20 y=20 w=100 h=100 |
 | Left 20 と Right 20、Top 20 と Bottom 20（300 x 200 の Canvas） | x=20 y=20 w=100 h=100 |

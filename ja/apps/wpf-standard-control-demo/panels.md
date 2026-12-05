@@ -21,7 +21,7 @@ description: "WPF の Grid・StackPanel・DockPanel・WrapPanel・UniformGrid・
 | [UniformGrid](#uniformgrid) | すべて同じ大きさのセル | `Rows` と `Columns` の両方を決めると、余った子はグリッドの外に置かれる | 同じ大きさのボタンの盤面、カレンダー |
 | [Canvas](#canvas) | 無限（子は自分の大きさのまま） | 既定では切れず、Canvas の外の部分もヒットテストに当たる（`ClipToBounds` の既定値は `False`） | 座標で置く図形、隅に置くバッジ |
 
-子を領域いっぱいに伸ばしたいときは、Grid のセル、DockPanel の最後の子、UniformGrid のセルに置きます。StackPanel は並べる方向には伸ばさず、Canvas はどちらの方向にも伸ばしません。Canvas では `HorizontalAlignment="Stretch"` の Border も文字の幅のままでした。
+子を領域いっぱいに伸ばしたいときは、Grid のセル、DockPanel の最後の子、UniformGrid のセルに置きます。StackPanel は並べる方向には伸ばさず、Canvas はどちらの方向にも伸ばしません。300 × 200 の Canvas では、`HorizontalAlignment="Stretch"` の Border は文字の幅のまま、`VerticalAlignment="Stretch"` の Border は高さ 15.96 のままでした。
 
 スクロールさせる一覧は、縦の StackPanel の中に入れません。縦の StackPanel に入れた 1000 項目の ListBox は高さが 19964 になってスクロールせず、1000 個すべての項目を作りました。一覧の高さは Grid の行などで限ります。長い一覧の `ItemsPanel` を WrapPanel にすることも避けます。WrapPanel は仮想化しないので、ListBox の `ItemsPanel` にすると 1000 項目すべてが作られました。
 
@@ -37,7 +37,7 @@ description: "WPF の Grid・StackPanel・DockPanel・WrapPanel・UniformGrid・
 |---|---|---|---|
 | Grid | 空いている部分 | 背後の要素 | Grid |
 | StackPanel | 高さ 30 の空のパネルの中央 | （なし） | パネル |
-| DockPanel | `LastChildFill="False"` で残った場所 | （なし） | パネル（色を設定） |
+| DockPanel | `LastChildFill="False"` で残った場所 | （なし） | パネル |
 | WrapPanel | 2 つのラベルの間 | （なし） | パネル |
 | UniformGrid | 2 列に 1 つだけ置いたときの空いたセル | （なし） | グリッド |
 | Canvas | (0, 0) に子を置いた 200 × 100 の Canvas の、子の無い (150, 50) | （なし） | Canvas |
@@ -102,7 +102,7 @@ Grid は行を `RowDefinition`、列を `ColumnDefinition` で定義し、子要
 
 `ShowGridLines` は行と列の境界に線を引き、セルの大きさを確かめやすくします。線は内部の専用のビジュアル（`GridLinesRenderer`）が描き、Grid の公開プロパティのうち線に関係するのは `ShowGridLines` だけです。線の色・太さ・種類は変えられないので、デザインとして見せる罫線には `Border` を使います。
 
-Grid の入れ子自体のコストは小さいものでした。500 個の TextBlock を並べる場合、行ごとに Grid を入れ子にしても、初回レイアウトの時間は平坦な Grid と比べて、繰り返し測って 1 割程度の差に収まりました。すべての TextBlock を 3 重の Grid で包み、Grid を 1,500 個増やすと、1〜2.5 割ほど長くなりました。列を `*` から `Auto` に変えても差は出ませんでした。構造は読みやすさで選んで構いません。
+Grid の入れ子自体のコストは小さいものでした。500 個の TextBlock を並べる場合、行ごとに Grid を入れ子にしても、初回レイアウトの時間は平坦な Grid と比べて、繰り返し測って 1 割程度の差に収まりました。すべての TextBlock を 3 重の Grid で包み、Grid を 1,500 個増やすと、1 割弱〜2.5 割長くなりました。列を `*` から `Auto` に変えても差は出ませんでした。構造は読みやすさで選んで構いません。
 
 ### デモアプリの Grid のページ
 
@@ -248,7 +248,7 @@ WrapPanel は、子を順に並べ、今の行（列）がいっぱいになる�
 
 ### どこで折り返し、行の高さはどう決まるか
 
-**WrapPanel** の既定値は `Horizontal` で、`ItemWidth` と `ItemHeight` は `NaN` なので、各子は自分の大きさのままです。デモアプリの 5 つのラベルは、幅 150 で 3 つと 2 つの 2 行になりました。`Orientation="Vertical"` で高さ 60 のときは、高さ約 32 の同じ 5 つのラベルが、1 つずつの 5 列になりました。
+**WrapPanel** の既定値は `Horizontal` で、`ItemWidth` と `ItemHeight` は `NaN` なので、各子は自分の大きさのままです。デモアプリの 5 つのラベルは、幅 150 で 3 つと 2 つの 2 行になりました。`Orientation="Vertical"` で高さ 60 のときは、余白を含めて高さ約 32（ラベル自体は 27.96）の同じ 5 つのラベルが、1 つずつの 5 列になりました。
 
 行の高さは、その行で最も高い子に合わせられます。高さ 40 の子の隣の高さ 20 の子は、`VerticalAlignment` が `Stretch` なら 40 に引き伸ばされ、`Top` なら 20 のままでした。
 
@@ -260,7 +260,7 @@ WrapPanel は、子を順に並べ、今の行（列）がいっぱいになる�
 
 ### ScrollViewer の中で折り返さなくなる理由
 
-折り返すには幅が限られている必要があります。横スクロールが無効（既定）の ScrollViewer の中では、5 つのラベルは 2・2・1 の 3 行になりました。縦のスクロールバーが 150 のうちの一部を使うためです。`HorizontalScrollBarVisibility="Auto"` にするとパネルの幅が無限になり、5 つすべてが 1 行に並びました。横の WrapPanel を囲む ScrollViewer では、横スクロールを無効のままにします。
+折り返すには幅が限られている必要があります。横スクロールが無効（既定）の ScrollViewer の中では、5 つのラベルは 2・2・1 の 3 行になりました。既定の ScrollViewer は縦のスクロールバーが `Visible` で、パネルの幅は 150 から 133 に減っていました。`HorizontalScrollBarVisibility="Auto"` にするとパネルの幅が無限になり、5 つすべてが 1 行に並びました。横の WrapPanel を囲む ScrollViewer では、横スクロールを無効のままにします。
 
 仮想化もしません。300 × 200 の ListBox の `ItemsPanel` を WrapPanel にすると、1000 項目のうち 1000 個すべてが作られました。WrapPanel に置く一覧は短くします。
 

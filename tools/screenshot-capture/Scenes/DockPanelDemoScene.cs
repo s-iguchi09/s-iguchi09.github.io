@@ -24,7 +24,7 @@ internal sealed class DockPanelDemoScene : IScene
         "LastChildFill が True のとき、最後の子に設定した Dock=Top が無視されるか",
         "デモアプリの 1 つの Label（LastChildFill=False、高さ 100）を Left / Top / Right / Bottom に置いたときの矩形",
         "上・下・左・内容の順に置いた場合と、左を先に置いた場合の、左の子の矩形",
-        "LastChildFill=False で子の覆わない場所の、Background が null と色のときのヒットテスト",
+        "LastChildFill=False で子の覆わない場所の、Background が null / Transparent / 色のときのヒットテスト",
         "デモアプリと同じ重なり（2 つ目の Label の左余白 -30）で、ZIndex を入れ替えたときに上になる要素",
     ];
 
@@ -109,7 +109,7 @@ internal sealed class DockPanelDemoScene : IScene
                 $"{Format(Bounds(left, panel))} / {Format(Bounds(content, panel))}"]);
         }
 
-        foreach ((string label, Brush? background) in new (string, Brush?)[] { ("null", null), ("AliceBlue", Brushes.AliceBlue) })
+        foreach ((string label, Brush? background) in new (string, Brush?)[] { ("null", null), ("Transparent", Brushes.Transparent), ("AliceBlue", Brushes.AliceBlue) })
         {
             Label item = DemoLabel("Item1", Brushes.LightBlue, Dock.Left);
             var panel = new DockPanel { Name = "Panel", LastChildFill = false, Background = background, Children = { item } };

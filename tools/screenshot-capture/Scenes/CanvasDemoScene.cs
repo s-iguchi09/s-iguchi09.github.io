@@ -21,7 +21,7 @@ internal sealed class CanvasDemoScene : IScene
 
     public IReadOnlyList<string> Verifies =>
     [
-        "Canvas が子を測るときに渡す大きさと、Width のない子（TextBlock、HorizontalAlignment=Stretch）の配置後の幅",
+        "Canvas が子を測るときに渡す大きさと、Width のない子（TextBlock、HorizontalAlignment=Stretch）の配置後の幅、Height のない VerticalAlignment=Stretch の子の配置後の高さ",
         "子を持つ Canvas の DesiredSize と、ClipToBounds の既定値",
         "デモアプリの初期値（Top 20・Left 20）での矩形と、Left と Right、Top と Bottom を両方設定したときに優先される側",
         "Right / Bottom だけを設定したときの位置（Canvas が 300 x 200 に広がる場合と、大きさ 0 の場合）",
@@ -84,6 +84,12 @@ internal sealed class CanvasDemoScene : IScene
             Canvas canvas = Stretched(300, 200, probe, text, stretch);
             rows.Add([T("size given to a child / width of a TextBlock / width of a Stretch Border (Canvas 300 wide)", "子に渡される大きさ / TextBlock の幅 / Stretch の Border の幅（幅 300 の Canvas）"),
                 $"{D(probe.Available.Width)} x {D(probe.Available.Height)} / {D(text.RenderSize.Width)} / {D(stretch.RenderSize.Width)}"]);
+        }
+
+        {
+            var stretch = new Border { VerticalAlignment = VerticalAlignment.Stretch, Child = new TextBlock { Text = "Stretch" } };
+            Canvas canvas = Stretched(300, 200, stretch);
+            rows.Add([T("height of a VerticalAlignment=Stretch Border (Canvas 200 high)", "VerticalAlignment=Stretch の Border の高さ（高さ 200 の Canvas）"), D(stretch.RenderSize.Height)]);
         }
 
         {
