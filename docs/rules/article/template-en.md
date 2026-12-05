@@ -12,18 +12,7 @@ excerpt: "(Article summary. 120-160 characters.)"
 # image: /images/articles/(slug)/(file).png
 ---
 
-## Overview
-
-This article covers [technical topic] and explains [what the article provides] for [the problem or implementation challenge].
-
----
-
-## Prerequisites / Environment
-
-- Framework / Language: (e.g., .NET 8 / C# 12)
-- Target control / feature: (e.g., WPF DataGrid)
-- Architecture: (e.g., MVVM / code-behind)
-- Other constraints: (e.g., UI virtualization enabled)
+[Introduction. Place it at the top of the body without a heading (see the shared rules in structures.md). In 2–5 sentences, state what happens, the gist of the conclusion, and the supported range (e.g., WPF on .NET 6 or later).]
 
 ---
 
@@ -64,10 +53,9 @@ This article covers [technical topic] and explains [what the article provides] f
 
 ---
 
-## Notes
+## (A heading that states the pitfall, e.g., Closing during the check loses the save)
 
-- [Constraint or edge case]
-- [Implementation pattern to avoid]
+[The constraint or pitfall, and the implementation pattern to avoid. Do not use the heading "Notes". Split into several sections if there are several pitfalls.]
 
 ---
 
@@ -80,9 +68,18 @@ This article covers [technical topic] and explains [what the article provides] f
 
 ---
 
-## Summary
+## (A heading that states the conclusion, e.g., Which approach to choose)
 
-[State the final recommendation. Specify which approach to choose and under what conditions.]
+[State the final recommendation. Specify which approach to choose and under what conditions. Leave this section out if it would add nothing to the introduction. Do not use the heading "Summary".]
+
+---
+
+## Environment tested
+
+- Tested on: (e.g., .NET 10 / Windows 11)
+- Target control / feature: (e.g., WPF DataGrid)
+- Architecture: (e.g., MVVM / code-behind)
+- How it was measured: (e.g., what the (scene name) scene in tools/screenshot-capture measured)
 
 ---
 
