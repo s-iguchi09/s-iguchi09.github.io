@@ -85,7 +85,7 @@ Star columns lose their ratio when the Grid is sized to its content instead of t
 - A vertical `StackPanel` passes its width down, and the ratio held (133.33 / 266.67).
 - In a `ScrollViewer` narrower than the content, the result depends on horizontal scrolling. With it enabled, the columns took their content widths and a scroll bar appeared. With it disabled, the columns kept the 1:2 ratio (20 / 40), which cut off the 60-wide content.
 
-`*` rows did not collapse either: in a ScrollViewer 300 high, `1*` | `1*` rows with content 20 high were 150 / 150. Putting `Auto` rows inside a `ScrollViewer` is not a problem: three 100-high `Auto` rows in a 120-high ScrollViewer made the Grid 300 high, and the vertical scroll bar appeared.
+`*` rows did not collapse either: in a ScrollViewer 300 high, `1*` \| `1*` rows with content 20 high were 150 / 150. Putting `Auto` rows inside a `ScrollViewer` is not a problem: three 100-high `Auto` rows in a 120-high ScrollViewer made the Grid 300 high, and the vertical scroll bar appeared.
 
 {% include tables/wpf-standard-control-demo/verification/grid/grid-unbounded.en.md %}
 
@@ -368,7 +368,7 @@ The Canvas itself asks for no space. With a rectangle at (20, 20) inside it, a C
 
 {% include tables/wpf-standard-control-demo/verification/canvas/canvas-behavior.en.md %}
 
-Sizes, positions, clipping, and <code>ZIndex</code>. Measured on .NET 10 / Windows 11.
+Sizes, positions, clipping, background, and <code>ZIndex</code>. Measured on .NET 10 / Windows 11.
 {: .table-caption}
 
 ### The Canvas page of the demo app

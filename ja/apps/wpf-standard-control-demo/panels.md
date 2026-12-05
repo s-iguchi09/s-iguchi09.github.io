@@ -85,7 +85,7 @@ Grid は行を `RowDefinition`、列を `ColumnDefinition` で定義し、子要
 - 縦向きの `StackPanel` は幅を子に渡すので、比率は保たれました（133.33 / 266.67）。
 - 内容より狭い `ScrollViewer` の中では、横スクロールの設定で結果が分かれました。横スクロールを許すと列は内容の幅になり、スクロールバーが出ました。横スクロールを無効にすると 1:2 の比率（20 / 40）が保たれ、幅 60 の内容は切れました。
 
-`*` 行も 0 には潰れませんでした。高さ 300 の ScrollViewer では、高さ 20 の内容を持つ `1*` | `1*` の行が 150 / 150 になりました。`ScrollViewer` の中で `Auto` 行を使うのは問題ありません。高さ 120 の ScrollViewer に、高さ 100 の `Auto` 行を 3 つ持つ Grid を入れると、Grid の高さは 300 になり、縦のスクロールバーが表示されました。
+`*` 行も 0 には潰れませんでした。高さ 300 の ScrollViewer では、高さ 20 の内容を持つ `1*` \| `1*` の行が 150 / 150 になりました。`ScrollViewer` の中で `Auto` 行を使うのは問題ありません。高さ 120 の ScrollViewer に、高さ 100 の `Auto` 行を 3 つ持つ Grid を入れると、Grid の高さは 300 になり、縦のスクロールバーが表示されました。
 
 {% include tables/wpf-standard-control-demo/verification/grid/grid-unbounded.ja.md %}
 
@@ -369,7 +369,7 @@ Canvas 自身は大きさを求めません。(20, 20) に四角形を置いた 
 
 {% include tables/wpf-standard-control-demo/verification/canvas/canvas-behavior.ja.md %}
 
-大きさ、位置、切り抜き、<code>ZIndex</code>。.NET 10 / Windows 11 で計測。
+大きさ、位置、切り抜き、背景、<code>ZIndex</code>。.NET 10 / Windows 11 で計測。
 {: .table-caption}
 
 ### デモアプリの Canvas のページ
