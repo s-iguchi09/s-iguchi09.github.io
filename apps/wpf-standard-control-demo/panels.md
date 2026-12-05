@@ -68,7 +68,7 @@ The default of `Grid.Row` and `Grid.Column` is 0, so children that omit them all
 
 - An index beyond the defined columns or rows places the child in the last one. In a 2 × 2 Grid, `Grid.Column="5" Grid.Row="5"` put the child in the bottom-right cell. The demo app shows this, because its 2 × 2 Grid lets you choose column 2, and the text then stays in the right-hand column.
 - A span longer than the remaining columns or rows is cut short. In a three-column Grid, `Grid.Column="1" Grid.ColumnSpan="5"` covered columns 1 and 2 (numbered from 0, so the second and third columns); `RowSpan="5"` in a two-row Grid covered both rows.
-- A Grid without any definitions is one cell. Every child fills it, and a child with `Grid.Column="1"` was still placed in that single cell.
+- A Grid without any definitions is one cell. Every child is placed in that cell, so they overlap, and a child with `Grid.Column="1"` was still placed in that single cell.
 
 Only invalid numbers are rejected: a negative index or a span of 0 throws `ArgumentException`. Everything else is clamped silently. `Grid.Column` is a number, not a reference to a `ColumnDefinition`, so after a definition is removed a child keeps its number: it then sits in whichever column now has that number, or, if the number is past the new last column, in the last column without any warning (as the clamping above shows). Check the children after removing a definition; the removal itself was not measured.
 
@@ -102,7 +102,7 @@ A star column in a shared group behaves like `Auto`: it also measured 120 / 120 
 
 `ShowGridLines` draws lines along the row and column boundaries, which helps you check how cells are sized. The lines are drawn by an extra internal visual (`GridLinesRenderer`), and `ShowGridLines` is the only public property of Grid that concerns them. Their color, thickness, and style cannot be set, so use `Border` elements for lines that are part of the design.
 
-Nesting Grids costs little by itself. For 500 TextBlocks, putting each row in its own nested Grid kept the first layout within about 10% of a flat Grid over repeated runs. Wrapping every TextBlock in three extra Grids, 1,500 in all, cost 8–25% more. `Auto` columns instead of `*` made no measurable difference. Choose the structure that is easiest to read.
+Nesting Grids costs little by itself. For 500 TextBlocks, putting each row in its own nested Grid kept the first layout within 5% of a flat Grid over repeated runs. Wrapping every TextBlock in three extra Grids, 1,500 in all, cost 8–25% more. `Auto` columns instead of `*` made no measurable difference. Choose the structure that is easiest to read.
 
 ### The Grid page of the demo app
 
@@ -297,7 +297,7 @@ UniformGrid places its children in cells of the same size, filling rows from lef
 
 **UniformGrid** is in the `System.Windows.Controls.Primitives` namespace. `Rows`, `Columns`, and `FirstColumn` are 0 by default. For `Rows` and `Columns`, 0 means "work it out": with neither set, UniformGrid made a square arrangement: for the demo app's five labels it was 3 rows of 3 columns (cells 100 × 66.67 in a 300 × 200 grid), and the labels filled the first 2 rows, leaving the third row empty. Setting one of them fixes that dimension and adds the other as needed. In a grid 300 × 200, the five labels went into 5 rows of cells 300 × 40 with `Columns="1"`, and 3 rows of cells 150 × 66.67 with `Columns="2"`. With `Rows="1"` they went into one row of 5 columns, and with `Rows="2"` into 2 rows of 3 columns.
 
-A `Collapsed` child takes no cell: with the second of five labels collapsed and `Columns="2"`, the third label moved into the second cell, and 2 rows remained. Collapse a child to remove it from the grid.
+A `Collapsed` child takes no cell: with the second of five labels collapsed and `Columns="2"`, the third label moved into the second cell, and the grid needed 2 rows instead of 3. Collapse a child to remove it from the grid.
 
 ### What happens to children that do not fit
 
