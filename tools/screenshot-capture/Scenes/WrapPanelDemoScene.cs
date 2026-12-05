@@ -8,7 +8,7 @@ using static ScreenshotCapture.Scenes.DemoProbe;
 namespace ScreenshotCapture.Scenes;
 
 /// <summary>
-/// デモページ「WrapPanel」（apps/wpf-standard-control-demo/wrappanel.md と日本語版）の記述を実測する。
+/// デモページ「レイアウトのパネル」の WrapPanel の節（apps/wpf-standard-control-demo/panels.md と日本語版）の記述を実測する。
 ///
 /// 子はデモアプリと同じ、余白 2・枠 1 の Label を使う。
 /// レイアウトはウィンドウを作らずに Measure / Arrange で行い、子の配置を読む。
@@ -22,11 +22,11 @@ internal sealed class WrapPanelDemoScene : IScene
     public IReadOnlyList<string> Verifies =>
     [
         "Orientation / ItemWidth / ItemHeight の既定値",
-        "デモアプリの 5 つの Label を、幅 150 の横と高さ 60 の縦の WrapPanel に置いたときの行（列）の数と位置",
+        "デモアプリの 5 つの Label を、幅 150 の横と高さ 60 の縦の WrapPanel に置いたときの行（列）の数と位置、縦のときの Label の高さ",
         "高さ 20 と 40 の子が同じ行にあるときの行の高さと、低い子の配置（VerticalAlignment が Stretch と Top）",
         "ItemWidth=100（デモアプリの初期値）で、デモアプリの Label と幅 150 の子に割り当てられる幅と、はみ出した部分の切り抜き",
         "ItemHeight=100（デモアプリの初期値）での Label の高さと 2 行目の位置",
-        "横スクロールのできる ScrollViewer と、既定の ScrollViewer の中での折り返し",
+        "横スクロールのできる ScrollViewer と、既定の ScrollViewer の中での折り返しと、既定の ScrollViewer の縦スクロールバーの設定と WrapPanel の幅",
         "Background が null / Transparent のときの、子と子の間のヒットテスト",
         "重なった 2 つの子の ZIndex による上下",
         "ListBox の ItemsPanel を WrapPanel にしたときに作られる項目の数（1000 項目）",
@@ -94,6 +94,7 @@ internal sealed class WrapPanelDemoScene : IScene
             WrapPanel panel = DemoPanel(5, Orientation.Vertical);
             Layout(new Grid { Children = { panel } }, 300, 60);
             rows.Add([T("the demo's 5 labels, Vertical, 60 high", "デモの Label 5 個、Vertical、高さ 60"), Lines(panel, byRow: false)]);
+            rows.Add([T("  height of each label", "  各 Label の高さ"), string.Join(" / ", panel.Children.Cast<FrameworkElement>().Select(c => D(c.ActualHeight)))]);
         }
 
         foreach (VerticalAlignment alignment in new[] { VerticalAlignment.Stretch, VerticalAlignment.Top })
@@ -139,6 +140,10 @@ internal sealed class WrapPanelDemoScene : IScene
             var viewer = new ScrollViewer { HorizontalScrollBarVisibility = horizontal, Content = panel };
             Layout(viewer, 150, 200);
             rows.Add([T($"5 labels in a {label.En}, 150 wide", $"{label.Ja} の中に Label 5 個、幅 150"), Lines(panel, byRow: true)]);
+            if (horizontal == ScrollBarVisibility.Disabled)
+            {
+                rows.Add([T("  VerticalScrollBarVisibility / width of the WrapPanel", "  VerticalScrollBarVisibility / WrapPanel の幅"), $"{viewer.VerticalScrollBarVisibility} / {D(panel.ActualWidth)}"]);
+            }
         }
 
         foreach ((string label, Brush? background) in new (string, Brush?)[] { ("null", null), ("Transparent", Brushes.Transparent) })

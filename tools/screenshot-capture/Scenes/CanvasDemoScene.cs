@@ -8,7 +8,7 @@ using static ScreenshotCapture.Scenes.DemoProbe;
 namespace ScreenshotCapture.Scenes;
 
 /// <summary>
-/// デモページ「Canvas」（apps/wpf-standard-control-demo/canvas.md と日本語版）の記述を実測する。
+/// デモページ「レイアウトのパネル」の Canvas の節（apps/wpf-standard-control-demo/panels.md と日本語版）の記述を実測する。
 ///
 /// 子はデモアプリと同じ 100 x 100 の Rectangle を使う。
 /// レイアウトはウィンドウを作らずに Measure / Arrange で行い、Canvas から見た子の矩形を読む。
@@ -21,12 +21,13 @@ internal sealed class CanvasDemoScene : IScene
 
     public IReadOnlyList<string> Verifies =>
     [
-        "Canvas が子を測るときに渡す大きさと、Width のない子（TextBlock、HorizontalAlignment=Stretch）の配置後の幅",
+        "Canvas が子を測るときに渡す大きさと、Width のない子（TextBlock、HorizontalAlignment=Stretch）の配置後の幅、Height のない VerticalAlignment=Stretch の子の配置後の高さ",
         "子を持つ Canvas の DesiredSize と、ClipToBounds の既定値",
         "デモアプリの初期値（Top 20・Left 20）での矩形と、Left と Right、Top と Bottom を両方設定したときに優先される側",
         "Right / Bottom だけを設定したときの位置（Canvas が 300 x 200 に広がる場合と、大きさ 0 の場合）",
         "位置を設定しない子と、負の Left の位置",
         "Canvas の外にはみ出した子のヒットテスト（ClipToBounds が False と True）",
+        "Background が null / Transparent のとき、子のない位置のヒットテスト",
         "デモアプリの 2 つの Rectangle の重なりで、ZIndex による上下と、ZIndex が等しいときの上下",
         "デモアプリと同じ、空文字の TextBox を FallbackValue=NaN で Canvas.Right にバインドしたときの値",
     ];
@@ -86,6 +87,12 @@ internal sealed class CanvasDemoScene : IScene
         }
 
         {
+            var stretch = new Border { VerticalAlignment = VerticalAlignment.Stretch, Child = new TextBlock { Text = "Stretch" } };
+            Canvas canvas = Stretched(300, 200, stretch);
+            rows.Add([T("height of a VerticalAlignment=Stretch Border (Canvas 300 x 200)", "VerticalAlignment=Stretch の Border の高さ（300 x 200 の Canvas）"), D(stretch.RenderSize.Height)]);
+        }
+
+        {
             var canvas = new Canvas { Children = { Rect100("A", Brushes.SkyBlue) } };
             Canvas.SetLeft(canvas.Children[0], 20);
             Canvas.SetTop(canvas.Children[0], 20);
@@ -137,7 +144,7 @@ internal sealed class CanvasDemoScene : IScene
             Canvas.SetLeft(negative, -30);
             Canvas.SetTop(negative, 150);
             Canvas canvas = Stretched(300, 300, plain, negative);
-            rows.Add([T("no position set / Left -30", "位置の指定なし / Left -30"), $"{At(canvas, plain)} / {At(canvas, negative)}"]);
+            rows.Add([T("no position set / Left -30, Top 150", "位置の指定なし / Left -30、Top 150"), $"{At(canvas, plain)} / {At(canvas, negative)}"]);
         }
 
         foreach (bool clip in new[] { false, true })
@@ -149,6 +156,17 @@ internal sealed class CanvasDemoScene : IScene
             Layout(host, 400, 200);
             rows.Add([T($"Canvas 200 wide, child at Left 150 (to 250), ClipToBounds={clip}: hit test at x=230", $"幅 200 の Canvas、子を Left 150（250 まで）、ClipToBounds={clip}: x=230 のヒットテスト"),
                 HitName(host, new Point(230, 50))]);
+        }
+
+        foreach ((string label, Brush? background) in new (string, Brush?)[] { ("null", null), ("Transparent", Brushes.Transparent) })
+        {
+            // 子は (0, 0) の 100 x 100 なので、(150, 50) は子の無い場所になる。
+            Rectangle a = Rect100("A", Brushes.SkyBlue);
+            var canvas = new Canvas { Name = "Canvas", Width = 200, Height = 100, Background = background, Children = { a }, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+            var host = new Grid { Children = { canvas } };
+            Layout(host, 400, 200);
+            rows.Add([T($"Canvas 200 x 100, child at (0, 0), Background={label}: hit test at (150, 50), where there is no child", $"200 x 100 の Canvas、子を (0, 0) に置く、Background={label}: 子の無い (150, 50) のヒットテスト"),
+                HitName(host, new Point(150, 50))]);
         }
 
         foreach ((int zA, int zB) in new[] { (0, 1), (2, 1), (0, 0) })

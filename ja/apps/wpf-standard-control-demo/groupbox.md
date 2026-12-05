@@ -51,7 +51,7 @@ description: "WPF の GroupBox を .NET 10 で実測して解説。HeaderStringF
 
 - [Expander](/ja/apps/wpf-standard-control-demo/expander.html) — 利用者が畳める見出しと内容です。
 - [Label](/ja/apps/wpf-standard-control-demo/label.html) — こちらも文字をアクセスキーを認識して表示します。
-- [Grid](/ja/apps/wpf-standard-control-demo/grid.html) — ラベルと入力欄を並べるための、GroupBox のよくある内容です。
+- [Grid](/ja/apps/wpf-standard-control-demo/panels.html#grid) — ラベルと入力欄を並べるための、GroupBox のよくある内容です。
 
 ## ソースコードと計測の方法
 

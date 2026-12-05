@@ -94,8 +94,8 @@ GridSplitter の `HorizontalAlignment` の既定値は `Stretch` ではなく `R
 
 ## 関連するコントロールと記事
 
-- [Grid](/ja/apps/wpf-standard-control-demo/grid.html) — GridSplitter は Grid の中でだけ動き、変えるのは Grid の行・列の定義です。
-- [DockPanel](/ja/apps/wpf-standard-control-demo/dockpanel.html) — ペインを上下左右の端に寄せます。ユーザーが大きさを変えることはできません。
+- [Grid](/ja/apps/wpf-standard-control-demo/panels.html#grid) — GridSplitter は Grid の中でだけ動き、変えるのは Grid の行・列の定義です。
+- [DockPanel](/ja/apps/wpf-standard-control-demo/panels.html#dockpanel) — ペインを上下左右の端に寄せます。ユーザーが大きさを変えることはできません。
 
 ## ソースコードと計測の方法
 

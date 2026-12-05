@@ -12,6 +12,7 @@
 | FirstColumn=4, Columns=3: Item1 at, shape; FirstColumn after layout | (0, 0), 3 rows x 3 columns; 0 |
 | bound to text \"4\" (demo): FirstColumn, binding; text then \"1\": FirstColumn, Item1 at | 0, binding removed; 0, (0, 0) |
 | 5 labels, Columns=2, Item2 Collapsed: Item3 at / shape | (150, 0) / 2 rows x 2 columns, cell 150 x 100 |
+| one demo label without Width / Height (the only child), Columns=2, 300 x 200: its arranged size (cell 150 x 200) | 150 x 200 |
 | Columns=3 with a child 150 wide: stretched to 300 / sized to content | 100 x 100 / 150 x 100 |
 | Columns=2 with one label, Background=null: hit test in the empty cell | (nothing) |
 | Columns=2 with one label, Background=Transparent: hit test in the empty cell | Grid |

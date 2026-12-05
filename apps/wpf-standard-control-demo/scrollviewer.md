@@ -78,7 +78,7 @@ The ScrollViewer page of the demo app has sections for `CanContentScroll`, `IsDe
 ## Related controls and articles
 
 - [ListBox](/apps/wpf-standard-control-demo/listbox.html) — contains a ScrollViewer that the attached properties change.
-- [StackPanel](/apps/wpf-standard-control-demo/stackpanel.html) — a common child of a ScrollViewer, which scrolls by items when `CanContentScroll` is `True`.
+- [StackPanel](/apps/wpf-standard-control-demo/panels.html#stackpanel) — a common child of a ScrollViewer, which scrolls by items when `CanContentScroll` is `True`.
 - [Viewbox](/apps/wpf-standard-control-demo/viewbox.html) — scales content to fit instead of scrolling it.
 - [Why a WPF ScrollViewer Does Not Scroll and How to Fix It](/articles/wpf-scrollviewer-not-scrolling/) — the layouts in which a ScrollViewer gets no scroll bar.
 

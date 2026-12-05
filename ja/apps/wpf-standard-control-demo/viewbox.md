@@ -67,8 +67,8 @@ description: "WPF の Viewbox を .NET 10 で実測して解説。Stretch と St
 ## 関連するコントロールと記事
 
 - [Image](/ja/apps/wpf-standard-control-demo/image.html) — 画像のために、自分の `Stretch` と `StretchDirection` を持っています。
-- [Canvas](/ja/apps/wpf-standard-control-demo/canvas.html) — Viewbox で拡大縮小できる、固定サイズの絵です。
-- [Grid](/ja/apps/wpf-standard-control-demo/grid.html) — 内容を拡大縮小せず、領域を広げることで大きさを変えます。
+- [Canvas](/ja/apps/wpf-standard-control-demo/panels.html#canvas) — Viewbox で拡大縮小できる、固定サイズの絵です。
+- [Grid](/ja/apps/wpf-standard-control-demo/panels.html#grid) — 内容を拡大縮小せず、領域を広げることで大きさを変えます。
 
 ## ソースコードと計測の方法
 
