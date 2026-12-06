@@ -4,14 +4,14 @@ title: "Formatting Numbers, Currency, and Dates with Binding.StringFormat in WPF
 seo_title: "WPF StringFormat for Numbers, Currency and Dates"
 date: 2026-07-17
 category: WPF
-excerpt: "A practical guide to formatting numbers, currency, and dates with Binding.StringFormat without a converter, including culture and Content binding constraints."
+excerpt: "A practical guide to formatting numbers, currency, and dates with Binding.StringFormat without a converter, including culture and ContentControl constraints."
 image: /images/articles/wpf-binding-stringformat-number-currency-date/stringformat-converterculture.png
 ---
 
 In WPF data binding, a `double`, `decimal`, or `DateTime` is turned into text by the default conversion when no format is given; passing a format specifier such as `C` or `d` to `Binding.StringFormat` turns it into a display string on the binding side.
 The culture used for that formatting, however, is not the OS regional setting but the element's `Language`, which defaults to `en-US`, so an app running with Japanese regional settings still shows a dollar sign, and the short date (`d`) as `M/d/yyyy`, until the culture is specified through `ConverterCulture` or `Language`.
 On a binding to the `Content` of `ContentControl`-derived controls such as `Label` and `Button`, `StringFormat` has no effect and `ContentStringFormat` is used instead.
-`StringFormat` is available in WPF on .NET Core 3.0 and later ([the `BindingBase.StringFormat` reference](https://learn.microsoft.com/dotnet/api/system.windows.data.bindingbase.stringformat)), and on .NET Framework 3.5 SP1 and later.
+This applies to .NET 8 (C# 12), and `StringFormat` is also available from .NET Framework 3.5 SP1.
 
 ---
 
@@ -139,17 +139,13 @@ The value of each child `Binding` is assigned in order to the placeholder with t
 
 ## Constraints and boundaries
 
-The constraints shared by numbers, currency, and dates, and what each approach applies to, are collected here.
-
 ### Measured: The Culture Used, and the Target Property Type
 
 The outcome can be confirmed by displaying the elements and reading the text that was actually rendered.
 
 {% include tables/articles/wpf-binding-stringformat-number-currency-date/stringformat-culture-matrix.en.md %}
 
-Measured on .NET 10 / Windows 11 with Japanese regional settings, reading the rendered string from <code>Text</code> for a <code>TextBlock</code> and out of the visual tree for a <code>Label</code>.
-The first two rows, by contrast, hold the values read from the default of <code>FrameworkElement.Language</code> and from <code>CultureInfo.CurrentCulture</code>.
-<code>rendered text</code> is the string as displayed.
+Measured on .NET 10 / Windows 11 with Japanese regional settings, reading the rendered string out of the visual tree. <code>rendered text</code> is the string as displayed.
 {: .table-caption}
 
 **The mismatch between the first two rows is the cause of this problem.**
@@ -236,16 +232,20 @@ In a case with leading literal text, such as `StringFormat='Price: {0:C}'`, no `
 Single quotes are a separate mechanism for including markup-extension delimiters such as commas and spaces in the format, distinct from escaping a leading `{`.
 When the format both begins with `{` and contains a comma or space, both the `{}` escape and single quotes are used together.
 
-### Two-way bindings and converters
+### Conditions under which StringFormat applies
 
+- `StringFormat` works only when the target property is of type `string`. `ContentStringFormat` is used for the `Content` (object type) of a `ContentControl`.
 - Even on a two-way binding, `StringFormat` applies only in the source-to-target direction. It does not affect parsing of user input (target to source).
 - When `Converter` and `StringFormat` are combined, the `Converter` is applied first and `StringFormat` is applied to its result.
+- The culture used for formatting defaults to `en-US`, not the OS regional setting. When the currency symbol or date order differs from what is expected, the culture is the likely cause.
+- A composite format on a single `Binding` supports only the `{0}` placeholder. `MultiBinding` is used for multiple values.
 
-### What each approach applies to
+### Choosing an approach
 
-`Binding.StringFormat` works only on a target property of type `string`, and only for a single value.
-`Label` and `Button` use `ContentStringFormat`, combining multiple values uses `MultiBinding.StringFormat`, and transforming the value itself or branching on conditions uses `IValueConverter`.
-The following table lists what each approach applies to.
+`Binding.StringFormat` is the lightest way to format a number, currency, or date for display without writing a converter.
+It is the first choice when the target is of type `string` and only a single value needs formatting.
+For `Label` and `Button`, `ContentStringFormat` is the choice; for combining multiple values, `MultiBinding.StringFormat`; and when a value transformation or complex conditional logic is required, `IValueConverter`.
+The following table summarizes the selection criteria by use case.
 
 | Approach | Applies to | Multiple values | Best suited for |
 |---|---|---|---|

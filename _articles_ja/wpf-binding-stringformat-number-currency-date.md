@@ -3,14 +3,14 @@ layout: article-ja
 title: "WPF Binding.StringFormat で数値・通貨・日付を書式化する方法と制約"
 date: 2026-07-17
 category: WPF
-excerpt: "コンバーターを書かずに Binding.StringFormat で数値・通貨・日付を書式化する方法を整理する。既定のカルチャが en-US になる問題、ContentControl の Content での制約、MultiBinding による複数値の結合までを扱う。"
+excerpt: "コンバーターを書かずに Binding.StringFormat で数値・通貨・日付を書式化する方法を整理する。既定のカルチャが en-US になる問題、ContentControl での制約、MultiBinding による複数値の結合までを扱う。"
 image: /images/articles/wpf-binding-stringformat-number-currency-date/stringformat-converterculture.png
 ---
 
 WPF のバインディングで `double`・`decimal`・`DateTime` を表示すると、書式を指定しない既定の変換で文字列になるが、`Binding.StringFormat` に `C` や `d` などの書式指定子を渡せば、バインディングの側で表示用の文字列に変わる。
 ただし書式化に使うカルチャは OS の地域設定ではなく要素の `Language`（既定は `en-US`）なので、日本語の地域設定でも通貨は `$`、短い日付（`d`）は `M/d/yyyy` になり、`ConverterCulture` や `Language` でカルチャを指定する必要がある。
 `Label` や `Button` などの `ContentControl` の `Content` へのバインディングでは `StringFormat` が効かず、`ContentStringFormat` を使う。
-`StringFormat` は .NET Framework 3.5 SP1 以降と、.NET Core 3.0 以降の WPF（[`BindingBase.StringFormat` のリファレンス](https://learn.microsoft.com/dotnet/api/system.windows.data.bindingbase.stringformat)）で使える。
+対象は .NET 8（C# 12）で、`StringFormat` は .NET Framework 3.5 SP1 以降でも利用できる。
 
 ---
 
@@ -138,17 +138,13 @@ WPF の既定ではこのカルチャが `en-US` になるため、日本語環�
 
 ## 制約と境界
 
-数値・通貨・日付のどれにも共通する制約と、方法ごとの適用対象を、ここに集める。
-
 ### 実測: 書式化に使われるカルチャとターゲットの型
 
 書式化の結果は、実際に表示して描画された文字列を読めば確かめられる。
 
 {% include tables/articles/wpf-binding-stringformat-number-currency-date/stringformat-culture-matrix.ja.md %}
 
-.NET 10 / 日本語環境の Windows 11 で、実際に描画された文字列を、`TextBlock` は `Text` から、`Label` は visual ツリーから読み取った結果。
-ただし 1・2 行目は、`FrameworkElement.Language` の既定値と `CultureInfo.CurrentCulture` を読み出した値である。
-「表示される文字列」の列は、表示された文字列そのものである。
+.NET 10 / 日本語環境の Windows 11 で、実際に描画された文字列を visual ツリーから読み取った結果。「表示される文字列」の列は、表示された文字列そのものである。
 {: .table-caption}
 
 **1 行目と 2 行目の食い違いが、この問題の原因である。**
@@ -235,16 +231,20 @@ FrameworkElement.LanguageProperty.OverrideMetadata(
 単一引用符は、カンマや空白などマークアップ拡張の区切り文字を書式へ含めるための仕組みであり、先頭 `{` のエスケープとは役割が異なる。
 書式が `{` で始まり、かつカンマや空白を含む場合は、`{}` と単一引用符の両方を併用する。
 
-### 双方向バインディングとコンバーターとの関係
+### StringFormat が適用される条件
 
+- `StringFormat` は表示先プロパティが `string` 型のときにのみ機能する。`ContentControl` の `Content`(object 型)には `ContentStringFormat` を使う。
 - 双方向バインディングでも `StringFormat` はソース→ターゲット方向にのみ適用される。ユーザー入力(ターゲット→ソース)の解析には影響しない。
 - `Converter` と `StringFormat` を併用した場合、先に `Converter` が適用され、その結果へ `StringFormat` が適用される。
+- 書式化に使うカルチャは既定で `en-US` であり、OS の地域設定ではない。通貨記号・日付並びが想定と異なる場合はカルチャを疑う。
+- 単独の `Binding` の複合書式で使えるプレースホルダーは `{0}` のみである。複数値は `MultiBinding` を使う。
 
-### 方法ごとの適用対象
+### 方法の選び方
 
-`Binding.StringFormat` が効くのは表示先が `string` 型のプロパティで、値は 1 つに限られる。
-`Label` や `Button` では `ContentStringFormat`、複数値の結合では `MultiBinding.StringFormat`、値そのものの変換や条件分岐には `IValueConverter` を使う。
-方法ごとの適用対象を次の表にまとめる。
+`Binding.StringFormat` は、コンバーターを書かずに数値・通貨・日付を表示用に整形できる最も軽量な手段である。
+表示先が `string` 型で、値を 1 つ整形するだけなら第一候補になる。
+一方、`Label` や `Button` では `ContentStringFormat`、複数値の結合では `MultiBinding.StringFormat`、値そのものの変換や複雑な条件分岐が必要なら `IValueConverter` を選ぶ。
+用途ごとの選択基準を次の表にまとめる。
 
 | 方法 | 適用対象 | 複数値 | 適するケース |
 |---|---|---|---|

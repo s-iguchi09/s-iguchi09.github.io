@@ -85,7 +85,7 @@ The hand-rolled extension methods are deliberately defined in the same `System.L
 Existing source files already contain `using System.Linq;`, so no additional `using` directive is needed and the missing methods become available without changing a single line of calling code.
 
 This placement works in tandem with the migration guard described later (principle 3): when the project is eventually upgraded, the built-in implementation takes over without any edits at call sites.
-Had the methods lived in a custom namespace, the calling code would need its own `using` directive for it.
+Had the methods lived in a custom namespace, migration would require hunting down and deleting every `using` directive and call site, and the transparent switch would not hold.
 
 The following code makes all four methods available in a .NET Framework project with the same call syntax as the originals. It assumes a project that targets .NET Framework only; the `#if` guards are written for that case.
 Copy it into a file such as `LinqExtensions.Net5.cs`.
@@ -395,12 +395,13 @@ The choice of version-specific symbols (`NET6_0_OR_GREATER` and friends) is cove
 - **`TakeLast` / `SkipLast` hold up to `count` elements**: the sliding window holds no more elements than the smaller of `count` and the number of source elements. A long source with a large `count` uses memory accordingly. The approach brings no benefit when the window effectively spans the whole sequence.
 - **Behavior for `count <= 0`**: `TakeLast` returns an empty sequence and `SkipLast` returns every element. No exception is thrown, matching the built-in behavior. For a non-empty array, `SkipLast(0)` returns a new iterator rather than the source object, as the built-in does (the `SkipLast(0) is source` row of the table, measured on a five-element array). An empty source was not measured for this.
 - **Re-execution on every enumeration**: all four methods are lazy, so enumerating the same query twice walks the source twice. Materialize with `.ToList()` when the result is reused.
-- **Performance optimizations are simpler than the originals**: the built-in implementations special-case `IList<T>` sources and more.
-  This polyfill is generic-only; results match, but certain collection types may run slower than on modern .NET.
+- **Performance optimizations are simpler than the originals**: the built-in implementations special-case `IList<T>` sources and more. This polyfill is generic-only; results and exceptions match, but certain collection types may run slower than on modern .NET.
 
 ---
 
 ## The three principles at a glance, and when to hand-roll the polyfill
+
+Using `Append`, `Prepend`, `TakeLast` and `SkipLast` as the subject, this article established three design principles for LINQ polyfills.
 
 | Principle | Purpose |
 | --- | --- |
@@ -414,7 +415,7 @@ The choice of version-specific symbols (`NET6_0_OR_GREATER` and friends) is cove
 | `TakeLast` / `SkipLast` | O(count) | Sliding window over a `Queue<T>` |
 
 If these four methods are all that is missing, a hand-rolled polyfill avoids adding an external dependency.
-When methods from .NET 6 and later are also needed, the placement in the `System.Linq` namespace and the migration guard mechanism carry over unchanged, and guards are layered on top with a symbol that changes from version to version (see the related articles).
+When methods from .NET 6 and later are also needed, the same principles carry over with version-specific guards layered on top (see the related articles).
 
 ---
 
