@@ -149,7 +149,7 @@ export function countSentences(line, lang) {
   let t = s;
   for (const a of EN_ABBREVIATIONS) t = t.split(a).join(a.replace(/\./g, ""));
   t = t.replace(new RegExp(String.raw`\betc\.(?!\s+${EN_SENTENCE_START})`, "g"), "etc");
-  const n = (t.match(new RegExp(String.raw`[.!?](\*\*|_|\)|"|”)?\s+(?=${EN_SENTENCE_START})`, "g")) || []).length;
+  const n = (t.match(new RegExp(String.raw`[.!?][*_)"”]*\s+(?=${EN_SENTENCE_START})`, "g")) || []).length;
   return n + 1;
 }
 
@@ -310,7 +310,8 @@ function main(argv) {
 
   let changed = new Map();
   if (base) {
-    // 未コミットの変更も含めるため、基準との merge base と作業ツリーを比べる。未追跡の記事は全行を変えた行とみなす。
+    // 未コミットの変更も含めるため、基準との merge base と作業ツリーを比べる。未追跡の記事は全行を変えた行とみなす
+    // （対象かどうかは、ほかの記事と同じく日付と検証した環境の見出しで決める）。
     // core.quotePath=false で、日本語などのパスを引用符で囲まずに出させる（diff の見出しと ls-files の名前をそのまま読むため）。
     const git = (args) =>
       execFileSync("git", ["-c", "core.quotePath=false", ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -325,7 +326,6 @@ function main(argv) {
       if (!f.endsWith(".md")) continue;
       const n = readFileSync(f, "utf8").split("\n").length;
       changed.set(f, Array.from({ length: n }, (_, i) => i + 1));
-      changed.headings.add(f);
     }
   }
 

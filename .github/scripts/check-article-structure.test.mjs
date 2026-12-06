@@ -101,6 +101,7 @@ test("英語の文の数え方（略語・コード・.NET を区切りにしな
   assert.equal(countSentences("Use Windows, Linux, etc. **when available**.", "en"), 1);
   assert.equal(countSentences("Use Windows, Linux, etc. **Restart** the app.", "en"), 2);
   assert.equal(countSentences("Done. **Next** step.", "en"), 2);
+  assert.equal(countSentences("*First sentence.* Second sentence.", "en"), 2);
   assert.equal(countSentences("``a。b。`` を使う。", "ja"), 1);
   assert.equal(countSentences("Write ``x. Y`` here.", "en"), 1);
   assert.equal(countSentences("一文。**二文目。**", "ja"), 2);
