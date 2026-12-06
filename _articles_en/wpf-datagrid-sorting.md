@@ -98,7 +98,7 @@ Without this glyph update the header arrow still points at the previous column, 
 
 For comparison rules that `SortDescriptions` cannot express — such as an ordinal, culture-independent string comparison (a `SortDescription` compares strings with culture-aware rules) or sorting by an expression not exposed as a public property — use `ListCollectionView.CustomSort`. (`SortDescriptions` can still sort by a public property whose getter computes a value; the limit is comparisons not exposed as a property.) Multi-level sorting does not need it: add several `SortDescription` entries instead.  
 `CollectionViewSource.GetDefaultView` returns an `ICollectionView`, which does not expose `CustomSort`.
-For a collection that implements `IList` but not `IBindingList` (such as `List<T>` or `ObservableCollection<T>`) the concrete type is `ListCollectionView`, but a view over any other source, such as a `DataView`, is not (see the remarks in the [`CollectionView` reference](https://learn.microsoft.com/dotnet/api/system.windows.data.collectionview)), so narrow the type with a pattern match rather than an unconditional cast that could throw `InvalidCastException`.
+For an ordinary list such as `List<T>` or `ObservableCollection<T>` the concrete type is `ListCollectionView`, but a view over a `DataView` is a `BindingListCollectionView`, and other kinds of source can yield other types (see the remarks in the [`CollectionView` reference](https://learn.microsoft.com/dotnet/api/system.windows.data.collectionview)), so narrow the type with a pattern match rather than an unconditional cast that could throw `InvalidCastException`.
 This section also shows the view the `DataGrid` itself sorts, so the example takes the default view from `dataGrid.ItemsSource`:
 
 ```csharp
@@ -123,7 +123,7 @@ Measured on .NET 10 / Windows 11 on the default view of a three-item collection,
 - `SortMemberPath` is required when it differs from the column's `Binding` path, and for a template column (a `DataGridTemplateColumn` has no `Binding`, so `SortMemberPath` is not filled in automatically).
   For a plain `DataGridTextColumn` bound to a simple property, sorting works without it, but specifying it explicitly avoids surprises when the binding path is complex.
 - `Items.Refresh()` rebuilds the view, but it is not needed after changing `SortDescriptions`. In the measurement above, a `Refresh` with a row selected kept both `SelectedItem` and `CurrentCell`.  
-- `CustomSort` is a property of `ListCollectionView`, the default view returned for collections that implement `IList` but not `IBindingList`.
+- `CustomSort` is a property of `ListCollectionView`, which is the default view of a `List<T>` or an `ObservableCollection<T>`.
   A view over another source — such as the `BindingListCollectionView` returned for a `DataView` — is not a `ListCollectionView` and offers no `CustomSort`, which is why the pattern match above skips it.
   For those sources the ordering must come from another mechanism, such as `SortDescriptions` or sorting at the data source.
 - Sorting changes only the display order, not the underlying collection. Code that iterates the bound collection directly still sees the original order.  
