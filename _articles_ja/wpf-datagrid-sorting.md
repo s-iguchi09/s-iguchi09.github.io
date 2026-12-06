@@ -8,7 +8,7 @@ image: /images/articles/wpf-datagrid-sorting/datagrid-sort-glyph-sync.png
 ---
 
 WPF の `DataGrid` は、列ヘッダーのクリックで行を昇順・降順に並べ替える機能を標準で備えており、既定の設定のままなら、`SortMemberPath` を解決できる列に追加のコードは要らない。
-コードから並べ替えるときは、`Items.SortDescriptions` に加えて列の `SortDirection` も更新しないと、ヘッダーの矢印が行の並びと食い違う。
+コードから `Items.SortDescriptions` で並べ替えるときは、列の `SortDirection` も更新しないと、ヘッダーの矢印が行の並びと食い違う。
 `SortDescription` で表せない比較規則には `ListCollectionView.CustomSort` を使うが、`CustomSort` と `SortDescriptions` は後から設定したほうだけが残る。
 対象は .NET 6 以降（C# 10 以降）の WPF である。
 
@@ -26,7 +26,7 @@ WPF の `DataGrid` は、列ヘッダーのクリックで行を昇順・降順�
 
 `CustomSort` を使うのは、`SortDescription` で表せない比較規則が要るときである。
 
-以降の例では、`Name` と `Price` プロパティを持つ `Product` 型のコレクションに `DataGrid` がバインドされていることを前提とする。
+以降の例では、`Name` と `Price` プロパティを持つ `Product` 型を要素とする `ObservableCollection<Product>` に `DataGrid` がバインドされていることを前提とする。
 
 `DataGrid` の各列は、`SortMemberPath` がバインド先のデータソースに対して解決できる限り、標準で並び替え可能になる。
 
@@ -102,7 +102,7 @@ priceCol.SortDirection = ListSortDirection.Descending;
 なお、複数キーによる多段ソートは `SortDescriptions` に複数の `SortDescription` を追加すれば表現できるため、`CustomSort` は不要である。
 ここで注意が必要なのは戻り値の型である。
 `CollectionViewSource.GetDefaultView` が返すのは `ICollectionView` であり、この型は `CustomSort` を公開していない。
-インメモリのコレクションでは具象型が `ListCollectionView` になるが、`DataView` などをソースとするビューはそうではない。
+`IList` を実装するコレクション（`List<T>` や `ObservableCollection<T>`）では具象型が `ListCollectionView` になるが、`IBindingList` を実装する `DataView` や、`IList` を実装しない `HashSet<T>` などをソースとするビューはそうではない（[`CollectionView` のリファレンス](https://learn.microsoft.com/dotnet/api/system.windows.data.collectionview)の備考）。
 そのため、例外を投げうる無条件のキャストではなく、パターンマッチで型を絞り込む。
 この節も `DataGrid` が並べ替えに使うビューそのものを示すため、例のコードは `dataGrid.ItemsSource` から既定のビューを取り出す。
 

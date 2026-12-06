@@ -8,9 +8,9 @@ excerpt: "A practical guide to formatting numbers, currency, and dates with Bind
 image: /images/articles/wpf-binding-stringformat-number-currency-date/stringformat-converterculture.png
 ---
 
-In WPF data binding, a `double`, `decimal`, or `DateTime` is displayed as the result of its default `ToString()`; passing a format specifier such as `C` or `d` to `Binding.StringFormat` turns it into a display string on the binding side.
+In WPF data binding, a `double`, `decimal`, or `DateTime` is turned into text by the default conversion when no format is given; passing a format specifier such as `C` or `d` to `Binding.StringFormat` turns it into a display string on the binding side.
 The culture used for that formatting, however, is not the OS regional setting but the element's `Language`, which defaults to `en-US`, so an app running with Japanese regional settings still shows a dollar sign, and the short date (`d`) as `M/d/yyyy`, until the culture is specified through `ConverterCulture` or `Language`.
-On `ContentControl`-derived controls such as `Label` and `Button`, `StringFormat` has no effect and `ContentStringFormat` is used instead.
+On a binding to the `Content` of `ContentControl`-derived controls such as `Label` and `Button`, `StringFormat` has no effect and `ContentStringFormat` is used instead.
 `StringFormat` is available in WPF on .NET Core 3.0 and later ([the `BindingBase.StringFormat` reference](https://learn.microsoft.com/dotnet/api/system.windows.data.bindingbase.stringformat)), and on .NET Framework 3.5 SP1 and later.
 
 ---
@@ -194,7 +194,7 @@ FrameworkElement.LanguageProperty.OverrideMetadata(
 The second approach suits displaying the entire application with a consistent culture.
 When only some values must use a different culture, the first approach using `ConverterCulture` is combined with it.
 
-### StringFormat has no effect on ContentControl
+### StringFormat has no effect on a binding to Content
 
 On `ContentControl`-derived controls such as `Label` and `Button`, the `Content` property is typed as `object`.
 Because `Binding.StringFormat` works only when the target property is of type `string`, `StringFormat` is ignored when binding to `Content`.

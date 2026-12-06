@@ -7,9 +7,9 @@ excerpt: "コンバーターを書かずに Binding.StringFormat で数値・通
 image: /images/articles/wpf-binding-stringformat-number-currency-date/stringformat-converterculture.png
 ---
 
-WPF のバインディングで `double`・`decimal`・`DateTime` を表示すると既定の `ToString()` の結果がそのまま出るが、`Binding.StringFormat` に `C` や `d` などの書式指定子を渡せば、バインディングの側で表示用の文字列に変わる。
+WPF のバインディングで `double`・`decimal`・`DateTime` を表示すると、書式を指定しない既定の変換で文字列になるが、`Binding.StringFormat` に `C` や `d` などの書式指定子を渡せば、バインディングの側で表示用の文字列に変わる。
 ただし書式化に使うカルチャは OS の地域設定ではなく要素の `Language`（既定は `en-US`）なので、日本語の地域設定でも通貨は `$`、短い日付（`d`）は `M/d/yyyy` になり、`ConverterCulture` や `Language` でカルチャを指定する必要がある。
-`Label` や `Button` などの `ContentControl` では `StringFormat` が効かず、`ContentStringFormat` を使う。
+`Label` や `Button` などの `ContentControl` の `Content` へのバインディングでは `StringFormat` が効かず、`ContentStringFormat` を使う。
 `StringFormat` は .NET Framework 3.5 SP1 以降と、.NET Core 3.0 以降の WPF（[`BindingBase.StringFormat` のリファレンス](https://learn.microsoft.com/dotnet/api/system.windows.data.bindingbase.stringformat)）で使える。
 
 ---
@@ -193,7 +193,7 @@ FrameworkElement.LanguageProperty.OverrideMetadata(
 アプリ全体を一貫したカルチャで表示するなら 2 つ目が適する。
 一部の値だけ別カルチャで表示する必要がある場合は、1 つ目の `ConverterCulture` を併用する。
 
-### ContentControl では StringFormat が効かない
+### Content へのバインディングでは StringFormat が効かない
 
 `Label` や `Button` などの `ContentControl` 派生コントロールでは、`Content` プロパティの型が `object` である。
 `Binding.StringFormat` は表示先プロパティが `string` 型のときにのみ機能するため、`Content` へバインドしても `StringFormat` は無視される。
