@@ -54,7 +54,8 @@ WPF の `DataGrid` は、列ヘッダーのクリックで行を昇順・降順�
 
 **`SortMemberPath` を書かなくても、`Binding` のパスが自動で入る。** 上の XAML で `SortMemberPath` を明示しているのは意図を明確にするためであり、省いても同じ結果になる。
 
-注目すべきは 4 行目である。`Binding` を持たない `DataGridTemplateColumn` では `SortMemberPath` が空になり、**`CanUserSort` も `False` になる**。
+注目すべきは 4 行目である。
+`Binding` を持たない `DataGridTemplateColumn` では `SortMemberPath` が空になり、**`CanUserSort` も `False` になる**。
 `CanUserSortColumns` を `True` にしていても、並び替えの対象にならない。テンプレート列を並び替え可能にするには `SortMemberPath` を明示する。最終行の、`SortMemberPath="Name"` を明示したテンプレート列は名前順に並んだ。
 
 ---
@@ -121,7 +122,8 @@ if (CollectionViewSource.GetDefaultView(dataGrid.ItemsSource) is ListCollectionV
 
 ## 制約と境界
 
-- `SortMemberPath` が必須になるのは、列の `Binding` パスと並び替えキーが異なる場合と、`Binding` を持たないテンプレート列の場合である。単純なプロパティにバインドした `DataGridTextColumn` では省略してもソートは機能するが、バインドパスが複雑な場合は明示しておくと予期しない挙動を避けられる。
+- `SortMemberPath` が必須になるのは、列の `Binding` パスと並び替えキーが異なる場合と、テンプレート列（`DataGridTemplateColumn` は `Binding` を持たないため、`SortMemberPath` が自動では入らない）の場合である。
+  単純なプロパティにバインドした `DataGridTextColumn` では省略してもソートは機能するが、バインドパスが複雑な場合は明示しておくと予期しない挙動を避けられる。
 - `Items.Refresh()` はビューを再構築するが、`SortDescriptions` を変えた後に呼ぶ必要はない。上の計測では、行を選択した状態で `Refresh` を呼んでも `SelectedItem` と `CurrentCell` は残った。
 - `CustomSort` は `ListCollectionView` のプロパティである。`DataView` に対して返される `BindingListCollectionView` などは `ListCollectionView` ではなく `CustomSort` を持たないため、上記のパターンマッチはこれをスキップする。この種のソースでは、`SortDescriptions` やデータソース側での並び替えなど別の手段で順序を決める。
 - ソートが変えるのは表示上の順序だけであり、元のコレクションの並びは変わらない。バインド先のコレクションを直接反復するコードは元の順序のままを見る。
@@ -136,7 +138,7 @@ if (CollectionViewSource.GetDefaultView(dataGrid.ItemsSource) is ListCollectionV
 - 計測の方法: 2 つの計測の表と図は `tools/screenshot-capture` の `DataGridSortingScene` で取得した。
   列の宣言だけを変えた `DataGrid` で、`SortMemberPath`・`CanUserSort`・並べ替えた後の順序を読み取った。
   `ListCollectionView` で、操作ごとに `SortDescriptions` の件数と並び順を読み取り、`CustomSort` を設定した後に `SortDescription` を足すと `CustomSort` が `null` に戻るかを読み取った。
-  同じコレクションにバインドした `DataGrid` で行を選んでから `Items.Refresh()` を呼び、`SelectedItem` と `CurrentCell` を読み取った。
+  同じコレクションにバインドした `DataGrid` で行を選び、現在のセルを設定してから `Items.Refresh()` を呼び、`SelectedItem` と `CurrentCell` を読み取った。
 
 ---
 

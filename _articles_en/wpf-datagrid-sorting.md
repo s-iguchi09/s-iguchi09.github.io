@@ -3,7 +3,7 @@ layout: article-en
 title: "How to Implement DataGrid Sorting in WPF"
 date: 2026-04-20
 category: WPF
-excerpt: "Covers built-in column-header sorting in the WPF DataGrid, sorting from code-behind, and custom sort logic with ListCollectionView.CustomSort."
+excerpt: "Covers built-in column-header sorting in the WPF DataGrid, sorting from code, and custom sort logic with ListCollectionView.CustomSort."
 image: /images/articles/wpf-datagrid-sorting/datagrid-sort-glyph-sync.png
 ---
 
@@ -53,7 +53,8 @@ Measured on .NET 10 / Windows 11, varying only the column declaration. <code>ord
 
 **`SortMemberPath` is filled in from the `Binding` path even when it is not written.** Stating it in the XAML above makes the intent explicit; omitting it produces the same result.
 
-The fourth row is the one to note. A `DataGridTemplateColumn` without a `Binding` ends up with an empty `SortMemberPath`, and **`CanUserSort` becomes `False`** as well.
+The fourth row is the one to note.
+A `DataGridTemplateColumn` without a `Binding` ends up with an empty `SortMemberPath`, and **`CanUserSort` becomes `False`** as well.
 It stays out of sorting even with `CanUserSortColumns` set to `True`. Making a template column sortable requires stating `SortMemberPath` explicitly; the last row, a template column with `SortMemberPath="Name"`, sorted by name.
 
 ---
@@ -116,7 +117,8 @@ Measured on .NET 10 / Windows 11 on the default view of a three-item collection,
 
 ## Constraints and boundaries
 
-- `SortMemberPath` is required when it differs from the column's `Binding` path, and for a template column that has no `Binding`. For a plain `DataGridTextColumn` bound to a simple property, sorting works without it, but specifying it explicitly avoids surprises when the binding path is complex.  
+- `SortMemberPath` is required when it differs from the column's `Binding` path, and for a template column (a `DataGridTemplateColumn` has no `Binding`, so `SortMemberPath` is not filled in automatically).
+  For a plain `DataGridTextColumn` bound to a simple property, sorting works without it, but specifying it explicitly avoids surprises when the binding path is complex.
 - `Items.Refresh()` rebuilds the view, but it is not needed after changing `SortDescriptions`. In the measurement above, a `Refresh` with a row selected kept both `SelectedItem` and `CurrentCell`.  
 - `CustomSort` is a property of `ListCollectionView`, the default view returned for in-memory collections. A view over another source — such as the `BindingListCollectionView` returned for a `DataView` — is not a `ListCollectionView` and offers no `CustomSort`, which is why the pattern match above skips it. For those sources the ordering must come from another mechanism, such as `SortDescriptions` or sorting at the data source.  
 - Sorting changes only the display order, not the underlying collection. Code that iterates the bound collection directly still sees the original order.  
@@ -131,7 +133,7 @@ Measured on .NET 10 / Windows 11 on the default view of a three-item collection,
 - How it was measured: the two measured tables and the figure come from `DataGridSortingScene` in `tools/screenshot-capture`.
   It reads `SortMemberPath`, `CanUserSort`, and the order after sorting from `DataGrid` instances that differ only in their column declarations.
   From a `ListCollectionView` it reads the number of `SortDescriptions` and the order after each operation, and whether `CustomSort` goes back to `null` when a `SortDescription` is added after setting `CustomSort`.
-  It selects a row in a `DataGrid` bound to the same collection, calls `Items.Refresh()`, and then reads `SelectedItem` and `CurrentCell`.
+  It selects a row and sets the current cell in a `DataGrid` bound to the same collection, calls `Items.Refresh()`, and then reads `SelectedItem` and `CurrentCell`.
 
 ---
 
