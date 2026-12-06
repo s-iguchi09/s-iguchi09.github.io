@@ -1,0 +1,276 @@
+// 記事の構成の規則（docs/rules/article/structures.md の「共通の約束」と guidelines.md §8.2・§9）のうち、
+// 機械的に判定できるものを調べる。独立レビューのレビュアーが回ごとに数え直して判定が揺れていたものを、
+// ここで決まった判定にする。
+//
+// 対象の記事: _articles_ja / _articles_en の記事のうち、`## 検証した環境`（英語版は `## Environment tested`）を
+// 持つもの（見出しを新しい規則で書いた記事）と、date が NEW_RULE_DATE 以降のもの（新しい規則で書くべき記事）。
+// 見出しを書き換えていない既存の記事は対象にしない（structures.md の規則の範囲と同じ）。
+//
+// 調べること:
+//   - 汎用の見出し（概要・前提・対象環境・注意点・まとめ、英語版の Overview など）が無いこと
+//   - `検証した環境` の節があり、その後ろの `##` が `関連記事` だけであること
+//   - `検証した環境` の箇条の項目名が template-ja.md / template-en.md と §12.2 の名前であること（検証環境と計測の方法は必須）
+//   - 各 `##` の直前の行が `---` であること
+//   - 導入文（front matter の後、最初の `---` か `##` まで）が 2〜5 文であること
+//   - excerpt が日本語 120〜140 字、英語 120〜160 字であること
+//   - --base を渡したときだけ: その基準から追加・変更した行が 1 行 1 文で、行末に空白が無いこと（§9）
+//     既存の行には 1 行に複数の文がある記事が残っているため、変えた行だけを見る。
+//
+// 使い方:
+//   node .github/scripts/check-article-structure.mjs                         # 対象の記事すべて（§9 は見ない）
+//   node .github/scripts/check-article-structure.mjs --base origin/main      # あわせて、基準から変えた行の §9
+//   node .github/scripts/check-article-structure.mjs _articles_ja/a.md ...   # 指定した記事だけ（対象の判定は同じ）
+//   node --test .github/scripts/check-article-structure.test.mjs             # 判定のテスト
+//
+// 違反が 1 件でもあれば終了コード 1 を返す。外部パッケージは使わない。
+
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+export const NEW_RULE_DATE = "2026-12-06";
+
+const LANG = {
+  ja: {
+    dir: "_articles_ja",
+    env: "検証した環境",
+    related: ["関連記事"],
+    generic: ["概要", "前提・対象環境", "注意点", "まとめ"],
+    labels: ["検証環境", "追検証", "対象コントロール・機能", "アーキテクチャ", "計測の方法"],
+    required: ["検証環境", "計測の方法"],
+    excerpt: [120, 140],
+  },
+  en: {
+    dir: "_articles_en",
+    env: "Environment tested",
+    related: ["Related Articles", "Related articles"],
+    generic: [
+      "Overview",
+      "Prerequisites / Environment",
+      "Prerequisites and Environment",
+      "Notes",
+      "Notes and Limitations",
+      "Caveats",
+      "Summary",
+      "Conclusion",
+    ],
+    labels: ["Tested on", "Also tested on", "Target control / feature", "Architecture", "How it was measured"],
+    required: ["Tested on", "How it was measured"],
+    excerpt: [120, 160],
+  },
+};
+
+// 英語の文末の判定で、文の区切りと見なさない略語。
+const EN_ABBREVIATIONS = ["e.g.", "i.e.", "etc.", "vs.", "Fig.", "No."];
+
+export function langOf(path) {
+  if (path.replace(/\\/g, "/").includes("_articles_en/")) return "en";
+  return "ja";
+}
+
+// front matter と本文に分ける。行番号は 1 から数えたファイル上の番号を保つ。
+export function parse(text) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const fm = {};
+  let bodyStart = 0;
+  if (lines[0] === "---") {
+    const end = lines.indexOf("---", 1);
+    for (let i = 1; i < end; i++) {
+      const m = lines[i].match(/^([A-Za-z_]+):\s*(.*)$/);
+      if (m) fm[m[1]] = m[2].replace(/^"(.*)"$/, "$1");
+    }
+    bodyStart = end + 1;
+  }
+  // コードブロックの中の行に印を付ける（中の `##` や `---` を見出し・区切りと取り違えないため）。
+  const inCode = new Array(lines.length).fill(false);
+  let fence = null;
+  for (let i = bodyStart; i < lines.length; i++) {
+    const m = lines[i].match(/^\s*(`{3,}|~{3,})/);
+    if (fence) {
+      inCode[i] = true;
+      if (m && m[1][0] === fence[0] && m[1].length >= fence.length) fence = null;
+    } else if (m) {
+      inCode[i] = true;
+      fence = m[1];
+    }
+  }
+  return { lines, fm, bodyStart, inCode };
+}
+
+function stripInlineCode(line) {
+  return line.replace(/`[^`]*`/g, "``");
+}
+
+// 1 行の中の文の数。日本語は句点、英語は終止符の後に空白と次の文の頭が続く箇所で数える。
+export function countSentences(line, lang) {
+  const s = stripInlineCode(line).trim();
+  if (s === "") return 0;
+  if (lang === "ja") {
+    const n = (s.match(/[。！？](?!」|』|）)/g) || []).length;
+    return Math.max(n, 1);
+  }
+  let t = s;
+  for (const a of EN_ABBREVIATIONS) t = t.split(a).join(a.replace(/\./g, ""));
+  const n = (t.match(/[.!?](\*\*|_|\))?\s+(?=[A-Z`*(\[“"])/g) || []).length;
+  return n + 1;
+}
+
+export function isTarget(text, path) {
+  const lang = langOf(path);
+  const { lines, fm, inCode } = parse(text);
+  const hasEnv = lines.some((l, i) => !inCode[i] && l.trim() === `## ${LANG[lang].env}`);
+  const date = (fm.date || "").slice(0, 10);
+  return hasEnv || (date !== "" && date >= NEW_RULE_DATE);
+}
+
+// 記事 1 本を調べ、違反の一覧（{ line, message }）を返す。changedLines を渡すと §9 も調べる。
+export function checkArticle(text, path, changedLines = null) {
+  const lang = langOf(path);
+  const L = LANG[lang];
+  const { lines, fm, bodyStart, inCode } = parse(text);
+  const errors = [];
+  const add = (line, message) => errors.push({ line, message });
+
+  const headings = [];
+  for (let i = bodyStart; i < lines.length; i++) {
+    if (inCode[i]) continue;
+    const m = lines[i].match(/^## (.+?)\s*$/);
+    if (m) headings.push({ index: i, text: m[1] });
+  }
+
+  for (const h of headings) {
+    if (L.generic.includes(h.text)) add(h.index + 1, `汎用の見出し「${h.text}」を使っている`);
+    let p = h.index - 1;
+    while (p >= bodyStart && lines[p].trim() === "") p--;
+    if (p >= bodyStart && lines[p].trim() !== "---") add(h.index + 1, `見出し「${h.text}」の前に --- が無い`);
+  }
+
+  const envPos = headings.findIndex((h) => h.text === L.env);
+  if (envPos < 0) {
+    add(0, `「## ${L.env}」の節が無い`);
+  } else {
+    for (const h of headings.slice(envPos + 1)) {
+      if (!L.related.includes(h.text)) add(h.index + 1, `「## ${L.env}」の後ろに「${h.text}」がある（後ろに置けるのは関連記事だけ）`);
+    }
+    const start = headings[envPos].index + 1;
+    // 節の終わりは次の `---`（その後ろの関連記事の一覧を項目と取り違えないため）。
+    let end = envPos + 1 < headings.length ? headings[envPos + 1].index : lines.length;
+    for (let i = start; i < end; i++) {
+      if (!inCode[i] && lines[i].trim() === "---") {
+        end = i;
+        break;
+      }
+    }
+    const found = new Set();
+    for (let i = start; i < end; i++) {
+      if (inCode[i]) continue;
+      const m = lines[i].match(/^- ([^:：]+?)[:：]/);
+      if (!m) continue;
+      const label = m[1].trim();
+      found.add(label);
+      if (!L.labels.includes(label)) add(i + 1, `「## ${L.env}」の項目名「${label}」がテンプレートに無い（${L.labels.join(" / ")}）`);
+    }
+    for (const r of L.required) {
+      if (!found.has(r)) add(headings[envPos].index + 1, `「## ${L.env}」に必須の項目「${r}」が無い`);
+    }
+  }
+
+  // 導入文: front matter の後、最初の --- か ## までの、空でない行（表・図・HTML は数えない）。
+  let introSentences = 0;
+  for (let i = bodyStart; i < lines.length; i++) {
+    const t = lines[i].trim();
+    if (!inCode[i] && (t === "---" || t.startsWith("## "))) break;
+    if (inCode[i] || t === "" || t.startsWith("|") || t.startsWith("<") || t.startsWith("{%")) continue;
+    introSentences += countSentences(t, lang);
+  }
+  if (introSentences < 2 || introSentences > 5) add(bodyStart + 1, `導入文が ${introSentences} 文（2〜5 文にする）`);
+
+  const excerptLength = [...(fm.excerpt || "")].length;
+  const [min, max] = L.excerpt;
+  if (excerptLength < min || excerptLength > max) add(0, `excerpt が ${excerptLength} 字（${min}〜${max} 字にする）`);
+
+  if (changedLines) {
+    for (const n of changedLines) {
+      const i = n - 1;
+      if (i < bodyStart || i >= lines.length || inCode[i]) continue;
+      const raw = lines[i];
+      if (/[ \t]+$/.test(raw)) add(n, "行末に空白がある");
+      const t = raw.trim();
+      if (t === "" || t.startsWith("|") || t.startsWith("<") || t.startsWith("#") || t.startsWith("{")) continue;
+      const k = countSentences(t.replace(/^(- |\d+\. )/, ""), lang);
+      if (k > 1) add(n, `1 行に ${k} 文ある（§9: 文末で改行する）`);
+    }
+  }
+  return errors;
+}
+
+// git diff から、ファイルごとに追加・変更した行の番号を集める。
+export function changedLinesFromDiff(diff) {
+  const result = new Map();
+  let file = null;
+  let next = 0;
+  for (const line of diff.split("\n")) {
+    if (line.startsWith("+++ ")) {
+      file = line.startsWith("+++ b/") ? line.slice(6).trim() : null;
+      if (file && !result.has(file)) result.set(file, []);
+      continue;
+    }
+    const h = line.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+    if (h) {
+      next = Number(h[1]);
+      continue;
+    }
+    if (!file) continue;
+    if (line.startsWith("+")) result.get(file).push(next++);
+    else if (!line.startsWith("-") && !line.startsWith("\\")) next++;
+  }
+  return result;
+}
+
+function listArticles() {
+  return ["_articles_ja", "_articles_en"].flatMap((d) =>
+    readdirSync(d)
+      .filter((f) => f.endsWith(".md"))
+      .map((f) => join(d, f).replace(/\\/g, "/")),
+  );
+}
+
+function main(argv) {
+  let base = null;
+  const files = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--base") base = argv[++i];
+    else files.push(argv[i]);
+  }
+  const targets = (files.length > 0 ? files : listArticles()).map((f) => f.replace(/\\/g, "/"));
+
+  let changed = new Map();
+  if (base) {
+    const diff = execFileSync(
+      "git",
+      ["diff", "--ignore-cr-at-eol", "-U0", `${base}...HEAD`, "--", "_articles_ja", "_articles_en"],
+      { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+    );
+    changed = changedLinesFromDiff(diff);
+  }
+
+  let count = 0;
+  let checked = 0;
+  for (const path of targets) {
+    const text = readFileSync(path, "utf8");
+    if (!isTarget(text, path)) continue;
+    checked++;
+    const errors = checkArticle(text, path, base ? changed.get(path) || [] : null);
+    for (const e of errors) {
+      console.log(`${path}:${e.line}: ${e.message}`);
+      count++;
+    }
+  }
+  console.log(`${checked} 本を調べ、違反は ${count} 件。`);
+  return count === 0 ? 0 : 1;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = main(process.argv.slice(2));
+}
