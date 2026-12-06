@@ -46,6 +46,9 @@ test("規則に合った日本語の記事は違反なし", () => {
 test("汎用の見出しを見つける", () => {
   const text = GOOD_JA.replace("## 原因: 何かが起きる", "## まとめ");
   assert.match(checkArticle(text, "_articles_ja/a.md")[0].message, /汎用の見出し/);
+  const closed = GOOD_JA.replace("## 原因: 何かが起きる", "## まとめ ##");
+  assert.match(checkArticle(closed, "_articles_ja/a.md")[0].message, /汎用の見出し「まとめ」/);
+  assert.equal(isTarget(GOOD_JA.replace("## 検証した環境", "## 検証した環境 ##"), "_articles_ja/a.md"), true);
 });
 
 test("見出しの前の --- の抜けを見つける", () => {
@@ -91,6 +94,11 @@ test("英語の文の数え方（略語・コード・.NET を区切りにしな
   assert.equal(countSentences("First one. Second one.", "en"), 2);
   assert.equal(countSentences("Use this API. .NET 10 supports it.", "en"), 2);
   assert.equal(countSentences('He said, "Done." Next, restart the app.', "en"), 2);
+  assert.equal(countSentences("Use Windows, Linux, etc. Restart the app.", "en"), 2);
+  assert.equal(countSentences("Use Windows, Linux, etc. and restart.", "en"), 1);
+  assert.equal(countSentences("Use the default value. 64 is also supported.", "en"), 2);
+  assert.equal(countSentences("``a。b。`` を使う。", "ja"), 1);
+  assert.equal(countSentences("Write ``x. Y`` here.", "en"), 1);
   assert.equal(countSentences("一文。**二文目。**", "ja"), 2);
   assert.equal(countSentences("「引用。」と書く。", "ja"), 1);
 });

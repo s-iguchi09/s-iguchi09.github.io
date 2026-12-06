@@ -70,8 +70,17 @@ const LANG = {
   },
 };
 
-// 英語の文末の判定で、文の区切りと見なさない略語。
-const EN_ABBREVIATIONS = ["e.g.", "i.e.", "etc.", "vs.", "Fig.", "No."];
+// 英語の文末の判定で、文の区切りと見なさない略語。etc. は文末にも来るので、次の文の頭が続かないときだけ区切りと見なさない。
+const EN_ABBREVIATIONS = ["e.g.", "i.e.", "vs.", "Fig.", "No."];
+// 英語の次の文の頭（大文字・数字・記号・.NET）。
+const EN_SENTENCE_START = String.raw`(?:[A-Z0-9\x60*(\[“"]|\.NET\b)`;
+
+// `## ` の見出しの行なら見出しの名前を返す（閉じの # は除く）。見出しでなければ null。
+export function headingText(line) {
+  const m = line.match(/^## (.+?)\s*$/);
+  if (!m) return null;
+  return m[1].replace(/\s+#+$/, "");
+}
 
 export function langOf(path) {
   if (path.replace(/\\/g, "/").includes("_articles_en/")) return "en";
@@ -115,8 +124,9 @@ export function parse(text) {
   return { lines, fm, bodyStart, inCode };
 }
 
+// インラインコードを空にする。開きと同じ長さのバッククォートの列で閉じる（CommonMark の code span）。
 function stripInlineCode(line) {
-  return line.replace(/`[^`]*`/g, "``");
+  return line.replace(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g, "``");
 }
 
 // 1 行の中の文の数。日本語は句点、英語は終止符の後に空白と次の文の頭が続く箇所で数える。
@@ -129,7 +139,8 @@ export function countSentences(line, lang) {
   }
   let t = s;
   for (const a of EN_ABBREVIATIONS) t = t.split(a).join(a.replace(/\./g, ""));
-  const n = (t.match(/[.!?](\*\*|_|\)|"|”)?\s+(?=[A-Z`*(\[“"]|\.NET\b)/g) || []).length;
+  t = t.replace(new RegExp(String.raw`\betc\.(?!\s+${EN_SENTENCE_START})`, "g"), "etc");
+  const n = (t.match(new RegExp(String.raw`[.!?](\*\*|_|\)|"|”)?\s+(?=${EN_SENTENCE_START})`, "g")) || []).length;
   return n + 1;
 }
 
@@ -138,7 +149,7 @@ export function isTarget(text, path, headingTouched = false) {
   if (headingTouched) return true;
   const lang = langOf(path);
   const { lines, fm, inCode } = parse(text);
-  const hasEnv = lines.some((l, i) => !inCode[i] && l.trim() === `## ${LANG[lang].env}`);
+  const hasEnv = lines.some((l, i) => !inCode[i] && headingText(l) === LANG[lang].env);
   const date = (fm.date || "").slice(0, 10);
   return hasEnv || (date !== "" && date >= NEW_RULE_DATE);
 }
@@ -154,8 +165,8 @@ export function checkArticle(text, path, changedLines = null) {
   const headings = [];
   for (let i = bodyStart; i < lines.length; i++) {
     if (inCode[i]) continue;
-    const m = lines[i].match(/^## (.+?)\s*$/);
-    if (m) headings.push({ index: i, text: m[1] });
+    const text = headingText(lines[i]);
+    if (text !== null) headings.push({ index: i, text });
   }
 
   for (const h of headings) {
@@ -291,7 +302,9 @@ function main(argv) {
   let changed = new Map();
   if (base) {
     // 未コミットの変更も含めるため、基準との merge base と作業ツリーを比べる。未追跡の記事は全行を変えた行とみなす。
-    const git = (args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    // core.quotePath=false で、日本語などのパスを引用符で囲まずに出させる（diff の見出しと ls-files の名前をそのまま読むため）。
+    const git = (args) =>
+      execFileSync("git", ["-c", "core.quotePath=false", ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
     const mergeBase = git(["merge-base", base, "HEAD"]).trim();
     const oldCode = new Map();
     const isOldCode = (oldPath, oldLine) => {
