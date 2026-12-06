@@ -9,9 +9,9 @@ image: /images/articles/wpf-binding-stringformat-number-currency-date/stringform
 ---
 
 In WPF data binding, a `double`, `decimal`, or `DateTime` is displayed as the result of its default `ToString()`; passing a format specifier such as `C` or `d` to `Binding.StringFormat` turns it into a display string on the binding side.
-The culture used for that formatting, however, is not the OS regional setting but the element's `Language`, which defaults to `en-US`, so an app running with Japanese regional settings still shows a dollar sign, and the short date (`d`) as `M/d/yyyy`, until `ConverterCulture` is set or the `Language` default is overridden.
+The culture used for that formatting, however, is not the OS regional setting but the element's `Language`, which defaults to `en-US`, so an app running with Japanese regional settings still shows a dollar sign, and the short date (`d`) as `M/d/yyyy`, until the culture is specified through `ConverterCulture` or `Language`.
 On `ContentControl`-derived controls such as `Label` and `Button`, `StringFormat` has no effect and `ContentStringFormat` is used instead.
-`StringFormat` is available on .NET Framework 3.5 SP1 and later, and in WPF on .NET Core 3.0 and later ([the `BindingBase.StringFormat` reference](https://learn.microsoft.com/dotnet/api/system.windows.data.bindingbase.stringformat)).
+`StringFormat` is available in WPF on .NET Core 3.0 and later ([the `BindingBase.StringFormat` reference](https://learn.microsoft.com/dotnet/api/system.windows.data.bindingbase.stringformat)), and on .NET Framework 3.5 SP1 and later.
 
 ---
 
@@ -261,7 +261,7 @@ To display currency and dates for a region, the culture is made explicit with `C
 
 - Tested on: .NET 10 / Windows 11 (Japanese regional settings; `CultureInfo.CurrentCulture` is `ja-JP`)
 - Target control / feature: `Binding.StringFormat` and `ContentStringFormat` (checked on `TextBlock` and `Label`)
-- Architecture: an object holding the values was set directly, as `Binding.Source` for the table and as `DataContext` for the figures (no ViewModel)
+- Architecture: an object holding the values was set as `Binding.Source` for the table and as `DataContext` for the figures
 - How it was measured: the table of cultures and target types and the two figures come from `BindingStringFormatScene` in `tools/screenshot-capture`.
   It reads the default value of `FrameworkElement.Language` and `CultureInfo.CurrentCulture`, and compares them against the displayed strings.
   For a `TextBlock` it reads `Text`; for a `Label` it reads the text of the `TextBlock` generated in its visual tree.

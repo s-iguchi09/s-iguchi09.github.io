@@ -8,7 +8,7 @@ image: /images/articles/wpf-binding-stringformat-number-currency-date/stringform
 ---
 
 WPF のバインディングで `double`・`decimal`・`DateTime` を表示すると既定の `ToString()` の結果がそのまま出るが、`Binding.StringFormat` に `C` や `d` などの書式指定子を渡せば、バインディングの側で表示用の文字列に変わる。
-ただし書式化に使うカルチャは OS の地域設定ではなく要素の `Language`（既定は `en-US`）なので、日本語の地域設定でも通貨は `$`、短い日付（`d`）は `M/d/yyyy` になり、`ConverterCulture` か `Language` の既定値の上書きが要る。
+ただし書式化に使うカルチャは OS の地域設定ではなく要素の `Language`（既定は `en-US`）なので、日本語の地域設定でも通貨は `$`、短い日付（`d`）は `M/d/yyyy` になり、`ConverterCulture` や `Language` でカルチャを指定する必要がある。
 `Label` や `Button` などの `ContentControl` では `StringFormat` が効かず、`ContentStringFormat` を使う。
 `StringFormat` は .NET Framework 3.5 SP1 以降と、.NET Core 3.0 以降の WPF（[`BindingBase.StringFormat` のリファレンス](https://learn.microsoft.com/dotnet/api/system.windows.data.bindingbase.stringformat)）で使える。
 
@@ -260,7 +260,7 @@ FrameworkElement.LanguageProperty.OverrideMetadata(
 
 - 検証環境: .NET 10 / Windows 11（日本語の地域設定。`CultureInfo.CurrentCulture` は `ja-JP`）
 - 対象コントロール・機能: `Binding.StringFormat` と `ContentStringFormat`（`TextBlock` と `Label` で確かめた）
-- アーキテクチャ: 値を持つオブジェクトを、表では `Binding.Source` に、図では `DataContext` に直接設定した（ViewModel は使っていない）
+- アーキテクチャ: 値を持つオブジェクトを、表では `Binding.Source` に、図では `DataContext` に設定した
 - 計測の方法: カルチャとターゲットの型の表と 2 つの図は `tools/screenshot-capture` の `BindingStringFormatScene` で取得した。
   `FrameworkElement.Language` の既定値と `CultureInfo.CurrentCulture` を読み出し、表示された文字列と突き合わせた。
   表示された文字列は、`TextBlock` では `Text` を、`Label` では visual ツリー上に生成された `TextBlock` の文字列を読み取った。

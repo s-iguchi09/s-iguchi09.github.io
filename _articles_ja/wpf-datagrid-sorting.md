@@ -7,7 +7,7 @@ excerpt: "WPF DataGrid の列ヘッダーによる標準のソートに加え、
 image: /images/articles/wpf-datagrid-sorting/datagrid-sort-glyph-sync.png
 ---
 
-WPF の `DataGrid` は、列ヘッダーのクリックで行を昇順・降順に並べ替える機能を標準で備えており、`SortMemberPath` を解決できる列なら追加のコードは要らない。
+WPF の `DataGrid` は、列ヘッダーのクリックで行を昇順・降順に並べ替える機能を標準で備えており、既定の設定のままなら、`SortMemberPath` を解決できる列に追加のコードは要らない。
 コードから並べ替えるときは、`Items.SortDescriptions` に加えて列の `SortDirection` も更新しないと、ヘッダーの矢印が行の並びと食い違う。
 `SortDescription` で表せない比較規則には `ListCollectionView.CustomSort` を使うが、`CustomSort` と `SortDescriptions` は後から設定したほうだけが残る。
 対象は .NET 6 以降（C# 10 以降）の WPF である。
@@ -18,14 +18,13 @@ WPF の `DataGrid` は、列ヘッダーのクリックで行を昇順・降順�
 
 並べ替えの要件ごとに使う仕組みは次のとおりで、本記事は表の上から順に扱う。
 
-| シナリオ               | 推奨アプローチ                             |
+| シナリオ               | 使う仕組み                                 |
 | ---------------------- | ------------------------------------------ |
 | 単純な列ソート         | `CanUserSortColumns="True"`(デフォルト)  |
 | コードからのソート     | `SortDescriptions` ＋ `SortDirection` 更新 |
 | カスタムソートロジック | `ListCollectionView.CustomSort`            |
 
-業務アプリの多くはデフォルト機能で対応できる。
-`CustomSort` は `SortDescription` では表現できない特殊な並び替えが必要なときだけ使用するのが運用上の目安である。
+`CustomSort` を使うのは、`SortDescription` で表せない比較規則が要るときである。
 
 以降の例では、`Name` と `Price` プロパティを持つ `Product` 型のコレクションに `DataGrid` がバインドされていることを前提とする。
 

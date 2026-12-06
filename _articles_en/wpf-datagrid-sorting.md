@@ -7,7 +7,7 @@ excerpt: "Covers built-in column-header sorting in the WPF DataGrid, sorting fro
 image: /images/articles/wpf-datagrid-sorting/datagrid-sort-glyph-sync.png
 ---
 
-The WPF `DataGrid` sorts its rows ascending or descending when a column header is clicked, and a column whose `SortMemberPath` resolves needs no extra code.
+The WPF `DataGrid` sorts its rows ascending or descending when a column header is clicked, and with the default settings a column whose `SortMemberPath` resolves needs no extra code.
 Sorting from code must update each column's `SortDirection` as well as `Items.SortDescriptions`; otherwise the header arrow disagrees with the row order.
 Comparison rules that a `SortDescription` cannot express go through `ListCollectionView.CustomSort`, but `CustomSort` and `SortDescriptions` do not stack: only the one set last remains.
 This applies to WPF on .NET 6 or later (C# 10 or later).
@@ -18,14 +18,13 @@ This applies to WPF on .NET 6 or later (C# 10 or later).
 
 Each sorting requirement maps to one mechanism, and this article covers them in the order of the table.
 
-| Scenario              | Recommended approach                        |
+| Scenario              | Mechanism                                   |
 | --------------------- | ------------------------------------------- |
 | Simple column sorting | `CanUserSortColumns="True"` (default)       |
 | Programmatic sort     | `SortDescriptions` + update `SortDirection` |
 | Custom sort logic     | `ListCollectionView.CustomSort`             |
 
-For most line-of-business apps the default mechanism covers the common cases.
-Reach for `CustomSort` only when the data requires special ordering that `SortDescription` cannot express.
+`CustomSort` is for comparison rules that a `SortDescription` cannot express.
 
 The examples assume the grid is bound to an observable collection of a `Product` type that exposes `Name` and `Price` properties.
 
@@ -59,7 +58,7 @@ It stays out of sorting even with `CanUserSortColumns` set to `True`. Making a t
 
 ---
 
-## Sorting via Code-Behind
+## Controlling Sorting from Code
 
 Sorting can be triggered programmatically by manipulating `DataGrid.Items.SortDescriptions`:
 

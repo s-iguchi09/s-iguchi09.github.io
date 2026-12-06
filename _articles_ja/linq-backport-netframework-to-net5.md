@@ -10,7 +10,7 @@ image: /images/articles/linq-backport-netframework-to-net5/linq-append-prepend-t
 
 .NET Framework 4.8 には `TakeLast`・`SkipLast` が無く、最後の版である 4.8（2019 年）と 4.8.1（2022 年）にも新しい LINQ の演算子は加わっていないため、拡張メソッド（ポリフィル）で補うことになるが、標準 LINQ と同じ使用感を再現するにはシグネチャを揃えるだけでは足りない。
 **ただし .NET Core で追加されたメソッドがすべて .NET Framework に無いわけではなく、実測すると `Append` と `Prepend` は .NET Framework 4.7.1 以降で使える。**
-本記事は、.NET Core 1.0〜2.0 期に追加されたこの 4 メソッドの実装から、引数検証とイテレータの分離・バッファリングの最小化・条件付きコンパイルによる移行ガードの 3 原則を導く。
+本記事は、.NET Core 1.0〜2.0 期に追加されたこの 4 メソッド（`Append`・`Prepend`・`TakeLast`・`SkipLast`）の実装から、引数検証とイテレータの分離・バッファリングの最小化・条件付きコンパイルによる移行ガードの 3 原則を導く。
 この 3 原則は、.NET 6 以降で追加されたメソッド群のバックポート（文末の関連記事）にも共通する。
 対象は .NET Framework 4.8 で、.NET 5 以降へ移行すると、コードを書き換えずに本家の実装へ切り替わる。
 
