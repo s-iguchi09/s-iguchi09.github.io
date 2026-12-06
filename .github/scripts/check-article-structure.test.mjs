@@ -180,6 +180,9 @@ test("HTML コメントの中の見出しを見出しとみなさない", () => 
   assert.equal(isTarget(old, "_articles_ja/a.md"), false);
   const text = GOOD_JA.replace("本文。", "<!-- メモ\n## まとめ\n-->");
   assert.deepEqual(checkArticle(text, "_articles_ja/a.md"), []);
+  // 4 個以上の字下げはコードブロックなので、コメントの開きとみなさない。
+  const indented = GOOD_JA.replace("本文。", "    <!--\n\n## まとめ");
+  assert.ok(checkArticle(indented, "_articles_ja/a.md").some((e) => /汎用の見出し「まとめ」/.test(e.message)));
 });
 
 test("行頭のインラインコードをフェンスと取り違えない", () => {

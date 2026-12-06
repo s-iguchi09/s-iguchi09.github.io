@@ -74,6 +74,7 @@ const LANG = {
 const EN_ABBREVIATIONS = ["e.g.", "i.e.", "vs.", "Fig.", "No.", "approx."];
 // 英語の次の文の頭。強調・括弧・引用符の記号を飛ばした先が、大文字・数字・インラインコード・.NET であること。
 // 一覧に無い略語（approx. 以外の単位の略記など）の後ろに次の文の頭が続く書き方は、区切りと数える（このスクリプトでは見分けない）。
+// 小文字で始まる次の文（iOS など）は、文の途中と見分けられないので数えない。
 const EN_SENTENCE_START = String.raw`(?:[*_(\[“"]*(?:[A-Z0-9\x60]|\.NET\b))`;
 
 // `## ` の見出しの行なら見出しの名前を返す（閉じの # は除く）。見出しでなければ null。
@@ -112,7 +113,7 @@ export function parse(text) {
   // HTML コメントの中の行も同じ印を付ける（kramdown はコメントの中の Markdown を見出しにしない）。
   let inComment = false;
   for (let i = bodyStart; i < lines.length; i++) {
-    if (!fence && (inComment || lines[i].trimStart().startsWith("<!--"))) {
+    if (!fence && (inComment || /^ {0,3}<!--/.test(lines[i]))) {
       inCode[i] = true;
       const from = inComment ? 0 : lines[i].indexOf("<!--") + 4;
       inComment = !lines[i].slice(from).includes("-->");
