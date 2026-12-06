@@ -382,7 +382,7 @@ The compiler defines the `NETCOREAPP` symbol automatically when building for .NE
 | .NET 5 / .NET 6+ | Condition fails | The file is treated as empty; built-in LINQ is used |
 
 When the framework is upgraded, the switch to the built-in implementation happens automatically — no file deletion, no code edits.
-This is the migration guard that pairs with the namespace strategy described earlier.
+This is the migration guard that pairs with placing the polyfill in the `System.Linq` namespace, described at the start of Implementation.
 
 Note that `!NETCOREAPP` is only correct because the methods here were added in .NET Core 1.0–2.0.
 Guarding methods added in .NET 6 or later with this condition would disable the polyfill on .NET 5 and break the build.
@@ -395,7 +395,7 @@ The choice of version-specific symbols (`NET6_0_OR_GREATER` and friends) is cove
 - **`TakeLast` / `SkipLast` hold up to `count` elements**: the sliding window holds no more elements than the smaller of `count` and the number of source elements. A long source with a large `count` uses memory accordingly. The approach brings no benefit when the window effectively spans the whole sequence.
 - **Behavior for `count <= 0`**: `TakeLast` returns an empty sequence and `SkipLast` returns every element. No exception is thrown, matching the built-in behavior. For a non-empty array, `SkipLast(0)` returns a new iterator rather than the source object, as the built-in does (the `SkipLast(0) is source` row of the table, measured on a five-element array). An empty source was not measured for this.
 - **Re-execution on every enumeration**: all four methods are lazy, so enumerating the same query twice walks the source twice. Materialize with `.ToList()` when the result is reused.
-- **Performance optimizations are simpler than the originals**: the built-in implementations special-case `IList<T>` sources and more. This polyfill is generic-only; results and exceptions match, but certain collection types may run slower than on modern .NET.
+- **Performance optimizations are simpler than the originals**: the built-in implementations special-case `IList<T>` sources and more. This polyfill is generic-only; results match, but certain collection types may run slower than on modern .NET.
 
 ---
 

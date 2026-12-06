@@ -146,7 +146,7 @@ WPF の既定ではこのカルチャが `en-US` になるため、日本語環�
 
 {% include tables/articles/wpf-binding-stringformat-number-currency-date/stringformat-culture-matrix.ja.md %}
 
-.NET 10 / 日本語環境の Windows 11 で、実際に描画された文字列を visual ツリーから読み取った結果。「表示される文字列」の列は、表示された文字列そのものである。
+.NET 10 / 日本語環境の Windows 11 で、実際に描画された文字列を、`TextBlock` は `Text` から、`Label` は visual ツリーから読み取った結果。「表示される文字列」の列は、表示された文字列そのものである。
 {: .table-caption}
 
 **1 行目と 2 行目の食い違いが、この問題の原因である。**
@@ -258,7 +258,7 @@ FrameworkElement.LanguageProperty.OverrideMetadata(
 
 ## 検証した環境
 
-- 検証環境: .NET 10 / Windows 11（日本語の地域設定。`CultureInfo.CurrentCulture` は `ja-JP`）
+- 検証環境: .NET 10 / Windows 11（日本語の地域設定で、`CultureInfo.CurrentCulture` は `ja-JP`）
 - 対象コントロール・機能: `Binding.StringFormat` と `ContentStringFormat`（`TextBlock` と `Label` で確かめた）
 - アーキテクチャ: 値を持つオブジェクトを、表では `Binding.Source` に、図では `DataContext` に設定した
 - 計測の方法: カルチャとターゲットの型の表と 2 つの図は `tools/screenshot-capture` の `BindingStringFormatScene` で取得した。

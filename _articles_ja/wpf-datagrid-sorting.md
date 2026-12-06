@@ -3,7 +3,7 @@ layout: article-ja
 title: "WPF DataGrid の並び替えを実装する方法"
 date: 2026-04-20
 category: WPF
-excerpt: "WPF DataGrid の列ヘッダーによる標準のソートに加え、コードからのソート制御と ListCollectionView.CustomSort による独自ロジックの並び替えを実装例とともに解説し、用途ごとの推奨アプローチを表で整理する。"
+excerpt: "WPF DataGrid の列ヘッダーによる標準のソートに加え、コードからのソート制御と ListCollectionView.CustomSort による独自ロジックの並び替えを実装例とともに解説し、用途ごとに使う仕組みを一覧にまとめる。"
 image: /images/articles/wpf-datagrid-sorting/datagrid-sort-glyph-sync.png
 ---
 
@@ -54,7 +54,7 @@ WPF の `DataGrid` は、列ヘッダーのクリックで行を昇順・降順�
 
 **`SortMemberPath` を書かなくても、`Binding` のパスが自動で入る。** 上の XAML で `SortMemberPath` を明示しているのは意図を明確にするためであり、省いても同じ結果になる。
 
-注目すべきは最終行である。`Binding` を持たない `DataGridTemplateColumn` では `SortMemberPath` が空になり、**`CanUserSort` も `False` になる**。
+注目すべきは 4 行目である。`Binding` を持たない `DataGridTemplateColumn` では `SortMemberPath` が空になり、**`CanUserSort` も `False` になる**。
 `CanUserSortColumns` を `True` にしていても、並び替えの対象にならない。テンプレート列を並び替え可能にするには `SortMemberPath` を明示する。最終行の、`SortMemberPath="Name"` を明示したテンプレート列は名前順に並んだ。
 
 ---
@@ -62,6 +62,7 @@ WPF の `DataGrid` は、列ヘッダーのクリックで行を昇順・降順�
 ## コードでソートを制御する
 
 `DataGrid.Items.SortDescriptions` を直接操作することで、ユーザー操作を介さずプログラムからソートをかけられる。
+この節は `DataGrid` の並べ替えの API そのものを示すため、例のコードは `DataGrid` を直接操作する。
 
 ```csharp
 using System.ComponentModel;
@@ -120,7 +121,7 @@ if (CollectionViewSource.GetDefaultView(dataGrid.ItemsSource) is ListCollectionV
 
 ## 制約と境界
 
-- `SortMemberPath` が必須になるのは、列の `Binding` パスと並び替えキーが異なる場合のみである。単純なプロパティにバインドした `DataGridTextColumn` では省略してもソートは機能するが、バインドパスが複雑な場合は明示しておくと予期しない挙動を避けられる。
+- `SortMemberPath` が必須になるのは、列の `Binding` パスと並び替えキーが異なる場合と、`Binding` を持たないテンプレート列の場合である。単純なプロパティにバインドした `DataGridTextColumn` では省略してもソートは機能するが、バインドパスが複雑な場合は明示しておくと予期しない挙動を避けられる。
 - `Items.Refresh()` はビューを再構築するが、`SortDescriptions` を変えた後に呼ぶ必要はない。上の計測では、行を選択した状態で `Refresh` を呼んでも `SelectedItem` と `CurrentCell` は残った。
 - `CustomSort` は `ListCollectionView` のプロパティである。`DataView` に対して返される `BindingListCollectionView` などは `ListCollectionView` ではなく `CustomSort` を持たないため、上記のパターンマッチはこれをスキップする。この種のソースでは、`SortDescriptions` やデータソース側での並び替えなど別の手段で順序を決める。
 - ソートが変えるのは表示上の順序だけであり、元のコレクションの並びは変わらない。バインド先のコレクションを直接反復するコードは元の順序のままを見る。

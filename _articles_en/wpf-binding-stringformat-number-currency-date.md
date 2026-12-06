@@ -147,7 +147,7 @@ The outcome can be confirmed by displaying the elements and reading the text tha
 
 {% include tables/articles/wpf-binding-stringformat-number-currency-date/stringformat-culture-matrix.en.md %}
 
-Measured on .NET 10 / Windows 11 with Japanese regional settings, reading the rendered string out of the visual tree. <code>rendered text</code> is the string as displayed.
+Measured on .NET 10 / Windows 11 with Japanese regional settings, reading the rendered string from <code>Text</code> for a <code>TextBlock</code> and out of the visual tree for a <code>Label</code>. <code>rendered text</code> is the string as displayed.
 {: .table-caption}
 
 **The mismatch between the first two rows is the cause of this problem.**
