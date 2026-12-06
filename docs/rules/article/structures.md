@@ -192,7 +192,7 @@ AdSense の公式動画「[AdSense Site Approvals series | Quality Content](http
 - `制約と境界` には、動かない条件・カルチャ依存・エスケープ規則など、リファレンスとして引かれる情報を集める。
 - `（結論）` は置かなくてよい。結論が 1 つに収束しないため。落とし穴は `制約と境界` に集める。
 
-**例:** `wpf-binding-stringformat-number-currency-date`、`wpf-datagrid-sorting`（既存の記事。見出しは別の PR でこの骨格に合わせる）
+**例:** `wpf-binding-stringformat-number-currency-date`、`wpf-datagrid-sorting`（どちらも既存の記事。見出しは別の PR でこの骨格に合わせる）
 
 ---
 
