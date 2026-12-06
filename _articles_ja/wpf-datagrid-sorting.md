@@ -102,7 +102,7 @@ priceCol.SortDirection = ListSortDirection.Descending;
 なお、複数キーによる多段ソートは `SortDescriptions` に複数の `SortDescription` を追加すれば表現できるため、`CustomSort` は不要である。
 ここで注意が必要なのは戻り値の型である。
 `CollectionViewSource.GetDefaultView` が返すのは `ICollectionView` であり、この型は `CustomSort` を公開していない。
-`IBindingList` を実装せず `IList` を実装するコレクション（`List<T>` や `ObservableCollection<T>`）では具象型が `ListCollectionView` になるが、`IBindingList` を実装する `DataView` や、`IList` を実装しない `HashSet<T>` などをソースとするビューはそうではない（[`CollectionView` のリファレンス](https://learn.microsoft.com/dotnet/api/system.windows.data.collectionview)の備考）。
+`IBindingList` を実装せず `IList` を実装するコレクション（`List<T>` や `ObservableCollection<T>`）では具象型が `ListCollectionView` になるが、`DataView` などそれ以外のソースのビューはそうではない（[`CollectionView` のリファレンス](https://learn.microsoft.com/dotnet/api/system.windows.data.collectionview)の備考）。
 そのため、例外を投げうる無条件のキャストではなく、パターンマッチで型を絞り込む。
 この節も `DataGrid` が並べ替えに使うビューそのものを示すため、例のコードは `dataGrid.ItemsSource` から既定のビューを取り出す。
 
@@ -128,7 +128,9 @@ if (CollectionViewSource.GetDefaultView(dataGrid.ItemsSource) is ListCollectionV
 - `SortMemberPath` が必須になるのは、列の `Binding` パスと並び替えキーが異なる場合と、テンプレート列（`DataGridTemplateColumn` は `Binding` を持たないため、`SortMemberPath` が自動では入らない）の場合である。
   単純なプロパティにバインドした `DataGridTextColumn` では省略してもソートは機能するが、バインドパスが複雑な場合は明示しておくと予期しない挙動を避けられる。
 - `Items.Refresh()` はビューを再構築するが、`SortDescriptions` を変えた後に呼ぶ必要はない。上の計測では、行を選択した状態で `Refresh` を呼んでも `SelectedItem` と `CurrentCell` は残った。
-- `CustomSort` は `ListCollectionView` のプロパティである。`DataView` に対して返される `BindingListCollectionView` などは `ListCollectionView` ではなく `CustomSort` を持たないため、上記のパターンマッチはこれをスキップする。この種のソースでは、`SortDescriptions` やデータソース側での並び替えなど別の手段で順序を決める。
+- `CustomSort` は、`IBindingList` を実装せず `IList` を実装するコレクションの既定のビュー（`ListCollectionView`）のプロパティである。
+  `DataView` に対して返される `BindingListCollectionView` などは `ListCollectionView` ではなく `CustomSort` を持たないため、上記のパターンマッチはこれをスキップする。
+  この種のソースでは、`SortDescriptions` やデータソース側での並び替えなど別の手段で順序を決める。
 - ソートが変えるのは表示上の順序だけであり、元のコレクションの並びは変わらない。バインド先のコレクションを直接反復するコードは元の順序のままを見る。
 
 ---
