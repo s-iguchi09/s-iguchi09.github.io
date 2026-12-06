@@ -54,7 +54,7 @@ WPF の `DataGrid` は、列ヘッダーのクリックで行を昇順・降順�
 **`SortMemberPath` を書かなくても、`Binding` のパスが自動で入る。** 上の XAML で `SortMemberPath` を明示しているのは意図を明確にするためであり、省いても同じ結果になる。
 
 注目すべきは 4 行目である。
-`Binding` を持たない `DataGridTemplateColumn` では `SortMemberPath` が空になり、**`CanUserSort` も `False` になる**。
+`Binding` を持たず `SortMemberPath` も指定しない `DataGridTemplateColumn` では `SortMemberPath` が空になり、**`CanUserSort` も `False` になる**。
 `CanUserSortColumns` を `True` にしていても、並び替えの対象にならない。
 テンプレート列を並び替え可能にするには `SortMemberPath` を明示する。
 最終行の、`SortMemberPath="Name"` を明示したテンプレート列は名前順に並んだ。
@@ -100,7 +100,10 @@ priceCol.SortDirection = ListSortDirection.Descending;
 なお、複数キーによる多段ソートは `SortDescriptions` に複数の `SortDescription` を追加すれば表現できるため、`CustomSort` は不要である。
 ここで注意が必要なのは戻り値の型である。
 `CollectionViewSource.GetDefaultView` が返すのは `ICollectionView` であり、この型は `CustomSort` を公開していない。
-`List<T>` や `ObservableCollection<T>` のように、`IList` を実装し `IBindingList` も `ICollectionViewFactory` も実装しないソースでは具象型が `ListCollectionView` になるが、`DataView` のように `IBindingList` を実装するソースでは `BindingListCollectionView` に、`CompositeCollection` のように `ICollectionViewFactory` を実装するソースではそのソースが作るビューになる（[`CollectionView` のリファレンス](https://learn.microsoft.com/dotnet/api/system.windows.data.collectionview)の備考）。
+ソースがビューそのものでなければ、既定のビューの型はソースの型で次の順に決まる（.NET 10 の WPF の [`ViewManager`](https://github.com/dotnet/wpf/blob/v10.0.0/src/Microsoft.DotNet.Wpf/src/PresentationFramework/MS/Internal/Data/ViewManager.cs) による）。
+ソースが `ICollectionViewFactory` を実装していれば、そのソースが作るビュー（`CompositeCollection` など）になる。
+そうでなければ、ソース（`IListSource` なら `GetList()` が返すリスト）が `IBindingList` を実装していれば `BindingListCollectionView`、`IList` を実装していれば `ListCollectionView` になる。
+`List<T>` と `ObservableCollection<T>` は `ListCollectionView` に、`DataView` は `BindingListCollectionView` になる。
 そのため、例外を投げうる無条件のキャストではなく、パターンマッチで型を絞り込む。
 
 ```csharp
