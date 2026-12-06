@@ -3,34 +3,30 @@ layout: article-ja
 title: "WPF DataGrid の並び替えを実装する方法"
 date: 2026-04-20
 category: WPF
-excerpt: "WPF DataGrid の列ヘッダーによる標準のソートに加え、コードからのソート制御と ListCollectionView.CustomSort による独自ロジックの並び替えを実装例とともに解説し、用途ごとの推奨アプローチを表で整理する。"
+excerpt: "WPF DataGrid の列ヘッダーによる標準のソートに加え、コードからのソート制御と ListCollectionView.CustomSort による独自ロジックの並び替えを実装例とともに解説し、用途ごとに使う仕組みを一覧にまとめる。"
 image: /images/articles/wpf-datagrid-sorting/datagrid-sort-glyph-sync.png
 ---
 
-## 概要
+WPF の `DataGrid` は、列ヘッダーのクリックで行を昇順・降順に並べ替える機能を標準で備えており、既定の設定のままなら、`SortMemberPath` を解決できる列に追加のコードは要らない。
+コードから `Items.SortDescriptions` で並べ替えるときは、列の `SortDirection` も更新しないと、ヘッダーの矢印が行の並びと食い違う。
+`SortDescription` で表せない比較規則には `ListCollectionView.CustomSort` を使うが、`CustomSort` と `SortDescriptions` は後から設定したほうだけが残る。
+対象は .NET 6 以降（C# 10 以降）の WPF である。
 
-WPF の `DataGrid` コントロールは、列ヘッダーをクリックするだけで行を昇順・降順に並び替える機能を標準で備えている。
-`CanUserSortColumns` が `true`(デフォルト)の状態で `SortMemberPath` を解決できれば、追加コードなしにソートを操作できる。
-一方、実務では標準機能だけでは足りず、プログラムからのソート、独自の比較ロジック、未ソート状態への復帰などが必要になる場面が多い。
-本記事では基本の使い方に加えて、これらの要件それぞれに対する実装パターンを解説する。
+---
 
-## 前提・対象環境
+## 基本の使い方: 列ヘッダーのクリックで並べ替える
 
-- フレームワーク / 言語: .NET 6 以降 / C# 10
-- 対象コントロール: WPF `DataGrid`(`System.Windows.Controls`)
-- アーキテクチャ: コードビハインド・MVVM のいずれにも適用可能
-- 検証環境: .NET 10 / Windows 11
+並べ替えの要件ごとに使う仕組みは次のとおりで、本記事は表の上から順に扱う。
 
-以降の例では、`Name` と `Price` プロパティを持つ `Product` 型のコレクションに `DataGrid` がバインドされていることを前提とする。
+| シナリオ               | 使う仕組み                                 |
+| ---------------------- | ------------------------------------------ |
+| 単純な列ソート         | `CanUserSortColumns="True"`(デフォルト)  |
+| コードからのソート     | `SortDescriptions` ＋ `SortDirection` 更新 |
+| カスタムソートロジック | `ListCollectionView.CustomSort`            |
 
-本記事の表は、上記の環境で実際に計測したものである。
-計測の条件は、それぞれの表の説明に書いた。
-この環境で確認しているのは次の点である。
+`CustomSort` を使うのは、`SortDescription` で表せない比較規則が要るときである。
 
-- `SortMemberPath` を明示しない `DataGridTextColumn` では、`Binding` のパスが入る。
-- `Binding` を持たないテンプレート列では `SortMemberPath` が空になり、並び替えられない。
-
-## デフォルトのソート設定
+以降の例では、`Name` と `Price` プロパティを持つ `Product` 型を要素とする `ObservableCollection<Product>` に `DataGrid` がバインドされていることを前提とする。
 
 `DataGrid` の各列は、`SortMemberPath` がバインド先のデータソースに対して解決できる限り、標準で並び替え可能になる。
 
@@ -58,14 +54,18 @@ WPF の `DataGrid` コントロールは、列ヘッダーをクリックする�
 
 **`SortMemberPath` を書かなくても、`Binding` のパスが自動で入る。** 上の XAML で `SortMemberPath` を明示しているのは意図を明確にするためであり、省いても同じ結果になる。
 
-注目すべきは最終行である。`Binding` を持たない `DataGridTemplateColumn` では `SortMemberPath` が空になり、**`CanUserSort` も `False` になる**。
-`CanUserSortColumns` を `True` にしていても、並び替えの対象にならない。テンプレート列を並び替え可能にするには `SortMemberPath` を明示する。最終行の、`SortMemberPath="Name"` を明示したテンプレート列は名前順に並んだ。
+注目すべきは 4 行目である。
+`Binding` を持たない `DataGridTemplateColumn` では `SortMemberPath` が空になり、**`CanUserSort` も `False` になる**。
+`CanUserSortColumns` を `True` にしていても、並び替えの対象にならない。
+テンプレート列を並び替え可能にするには `SortMemberPath` を明示する。
+最終行の、`SortMemberPath="Name"` を明示したテンプレート列は名前順に並んだ。
 
 ---
 
 ## コードでソートを制御する
 
 `DataGrid.Items.SortDescriptions` を直接操作することで、ユーザー操作を介さずプログラムからソートをかけられる。
+この節は `DataGrid` の並べ替えの API そのものを示すため、例のコードは `DataGrid` を直接操作する。
 
 ```csharp
 using System.ComponentModel;
@@ -94,14 +94,17 @@ priceCol.SortDirection = ListSortDirection.Descending;
   <figcaption>いずれも <code>Name</code> の昇順で表示していた状態から、<code>SortDescriptions</code> を <code>Price</code> の降順へ差し替えた直後。左は <code>SortDescriptions</code> だけを更新したため、行は <code>Price</code> の降順になっているのに矢印が <code>Name</code> 列に残る。右は <code>SortDirection</code> も更新しており、矢印が <code>Price</code> 列の降順を指している。</figcaption>
 </figure>
 
+---
+
 ## ListCollectionView によるカスタムソート
 
 カルチャに依存しない序数比較の文字列ソート（`SortDescription` はカルチャの規則で文字列を比べる）や、public プロパティとして公開されていない式による並び替えなど、標準の `SortDescription` では表現できない比較規則が必要なケースでは `ListCollectionView.CustomSort` を使う（`SortDescription` は getter が値を計算する public プロパティなら並び替えできるが、プロパティとして公開されていない比較には対応できない）。
 なお、複数キーによる多段ソートは `SortDescriptions` に複数の `SortDescription` を追加すれば表現できるため、`CustomSort` は不要である。
 ここで注意が必要なのは戻り値の型である。
 `CollectionViewSource.GetDefaultView` が返すのは `ICollectionView` であり、この型は `CustomSort` を公開していない。
-インメモリのコレクションでは具象型が `ListCollectionView` になるが、`DataView` などをソースとするビューはそうではない。
+`IBindingList` を実装せず `IList` を実装するコレクション（`List<T>` や `ObservableCollection<T>`）では具象型が `ListCollectionView` になるが、`DataView` などそれ以外のソースのビューはそうではない（[`CollectionView` のリファレンス](https://learn.microsoft.com/dotnet/api/system.windows.data.collectionview)の備考）。
 そのため、例外を投げうる無条件のキャストではなく、パターンマッチで型を絞り込む。
+この節も `DataGrid` が並べ替えに使うビューそのものを示すため、例のコードは `dataGrid.ItemsSource` から既定のビューを取り出す。
 
 ```csharp
 if (CollectionViewSource.GetDefaultView(dataGrid.ItemsSource) is ListCollectionView view)
@@ -118,23 +121,29 @@ if (CollectionViewSource.GetDefaultView(dataGrid.ItemsSource) is ListCollectionV
 .NET 10 / Windows 11 で、3 件のコレクションの既定のビューと、それにバインドした <code>DataGrid</code>（最終行）で測った結果。
 {: .table-caption}
 
-## 注意点
+---
 
-- `SortMemberPath` が必須になるのは、列の `Binding` パスと並び替えキーが異なる場合のみである。単純なプロパティにバインドした `DataGridTextColumn` では省略してもソートは機能するが、バインドパスが複雑な場合は明示しておくと予期しない挙動を避けられる。
+## 制約と境界
+
+- `SortMemberPath` が必須になるのは、列の `Binding` パスと並び替えキーが異なる場合と、テンプレート列（`DataGridTemplateColumn` は `Binding` を持たないため、`SortMemberPath` が自動では入らない）の場合である。
+  単純なプロパティにバインドした `DataGridTextColumn` では省略してもソートは機能するが、バインドパスが複雑な場合は明示しておくと予期しない挙動を避けられる。
 - `Items.Refresh()` はビューを再構築するが、`SortDescriptions` を変えた後に呼ぶ必要はない。上の計測では、行を選択した状態で `Refresh` を呼んでも `SelectedItem` と `CurrentCell` は残った。
-- `CustomSort` は `ListCollectionView` のプロパティである。`DataView` に対して返される `BindingListCollectionView` などは `ListCollectionView` ではなく `CustomSort` を持たないため、上記のパターンマッチはこれをスキップする。この種のソースでは、`SortDescriptions` やデータソース側での並び替えなど別の手段で順序を決める。
+- `CustomSort` は `ListCollectionView` のプロパティで、`ListCollectionView` は `IBindingList` を実装せず `IList` を実装するコレクションの既定のビューである。
+  `DataView` に対して返される `BindingListCollectionView` などは `ListCollectionView` ではなく `CustomSort` を持たないため、上記のパターンマッチはこれをスキップする。
+  この種のソースでは、`SortDescriptions` やデータソース側での並び替えなど別の手段で順序を決める。
 - ソートが変えるのは表示上の順序だけであり、元のコレクションの並びは変わらない。バインド先のコレクションを直接反復するコードは元の順序のままを見る。
 
-## まとめ
+---
 
-| シナリオ               | 推奨アプローチ                             |
-| ---------------------- | ------------------------------------------ |
-| 単純な列ソート         | `CanUserSortColumns="True"`(デフォルト)  |
-| コードからのソート     | `SortDescriptions` ＋ `SortDirection` 更新 |
-| カスタムソートロジック | `ListCollectionView.CustomSort`            |
+## 検証した環境
 
-業務アプリの多くはデフォルト機能で対応できる。
-`CustomSort` は `SortDescription` では表現できない特殊な並び替えが必要なときだけ使用するのが運用上の目安である。
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: WPF `DataGrid`（`System.Windows.Controls`）
+- アーキテクチャ: コードビハインド（例のコードは `DataGrid` を直接操作する）
+- 計測の方法: 2 つの計測の表と図は `tools/screenshot-capture` の `DataGridSortingScene` で取得した。
+  列の宣言だけを変えた `DataGrid` で、`SortMemberPath`・`CanUserSort`・並べ替えた後の順序を読み取った。
+  `ListCollectionView` で、操作ごとに `SortDescriptions` の件数と並び順を読み取り、`CustomSort` を設定した後に `SortDescription` を足すと `CustomSort` が `null` に戻るかを読み取った。
+  同じコレクションにバインドした `DataGrid` で行を選び、現在のセルを設定してから `Items.Refresh()` を呼び、`SelectedItem` と `CurrentCell` を読み取った。
 
 ---
 
