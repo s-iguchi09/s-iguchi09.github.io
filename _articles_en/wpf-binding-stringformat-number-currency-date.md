@@ -8,37 +8,18 @@ excerpt: "A practical guide to formatting numbers, currency, and dates with Bind
 image: /images/articles/wpf-binding-stringformat-number-currency-date/stringformat-converterculture.png
 ---
 
-## Overview
-
-In WPF data binding, a `double`, `decimal`, or `DateTime` is displayed using the result of its default `ToString()`.
-As a result, a price appears as "1234.5" rather than "$1,235", and a date appears as "7/17/2026 12:00:00 AM" rather than "July 17, 2026", so some formatting step is required.
-`Binding.StringFormat` provides a display-only format in a single line of XAML, without implementing an `IValueConverter`.
-This article shows how to format numbers, currency, and dates with implementation examples, and clarifies the pitfalls such as culture dependency and the constraint on `ContentControl`.
+In WPF data binding, a `double`, `decimal`, or `DateTime` is displayed as the result of its default `ToString()`; `Binding.StringFormat` turns it into a display format such as "$1,235" or "July 17, 2026" in a single line of XAML, without implementing an `IValueConverter`.
+The culture used for that formatting, however, is not the OS regional setting but the element's `Language`, which defaults to `en-US`, so an app running with Japanese regional settings still shows a dollar sign and `M/d/yyyy` until `ConverterCulture` is set or the `Language` default is overridden.
+On `ContentControl`-derived controls such as `Label` and `Button`, `StringFormat` has no effect and `ContentStringFormat` is used instead.
+`StringFormat` is available from .NET Framework 3.5 SP1, and the examples in this article are written for .NET 8 / C# 12.
 
 ---
 
-## Prerequisites / Environment
-
-- Framework / Language: .NET 8 / C# 12 (`StringFormat` is also available from .NET Framework 3.5 SP1)
-- Target control / feature: bindings on `TextBlock`, `TextBox`, `Label`, `Button`, and similar controls
-- Architecture: MVVM (numeric and date properties on a ViewModel displayed in the View)
-- Assumed knowledge: composite format strings and standard/custom format specifiers of `System.String.Format`
-- Verification environment: .NET 10 / Windows 11 (Japanese regional settings)
+## Basic usage: a bare specifier or a composite format string
 
 The format supplied to `Binding.StringFormat` is the same format string passed to `string.Format`.
 Therefore, standard specifiers such as `C` (currency), `N` (number), and `P` (percent), as well as custom specifiers such as `#,0.##`, are used directly.
 That concerns what the format means; writing it in XAML carries separate syntax constraints. In the `{Binding ...}` shorthand a comma separates arguments, so `#,0.##` has to be quoted, and a format that begins with `{` needs a leading `{}` escape. Both are covered below.
-
-The table in this article comes from reading the default value of `FrameworkElement.Language` and `CultureInfo.CurrentCulture` in the environment above and comparing them against the formatted output.
-The following points were confirmed in that environment:
-
-- While the target element's `Language` keeps its default, formatting without `ConverterCulture` uses `en-US` rather than the regional settings of the OS.
-- Specifying `ConverterCulture` changes the formatting.
-- `StringFormat` has no effect on `Label.Content`; `ContentStringFormat` is required.
-
----
-
-## Basic Syntax and Two Forms
 
 `StringFormat` accepts two forms: a bare format specifier and a composite format string.
 To format only the value, a standard specifier is supplied on its own.
@@ -104,7 +85,7 @@ Appending a digit, as in `C0`, makes the number of decimals explicit.
 An important constraint applies here.
 The currency symbol used by `C` follows not the OS locale but the **culture in which the binding is evaluated**.
 Because that culture defaults to `en-US` in WPF, the symbol may be `$` rather than `¥` even in a Japanese environment.
-This behavior and its remedy are covered in "Culture Dependency Constraint" below.
+This behavior and its remedy are covered in "The formatting culture is not the OS regional setting" below.
 
 ---
 
@@ -156,7 +137,11 @@ The value of each child `Binding` is assigned in order to the placeholder with t
 
 ---
 
-## Measured: The Culture Used, and the Target Property Type
+## Constraints and boundaries
+
+The constraints shared by numbers, currency, and dates are collected here.
+
+### Measured: The Culture Used, and the Target Property Type
 
 The outcome can be confirmed by displaying the elements and reading the text that was actually rendered.
 
@@ -172,9 +157,7 @@ A binding without `ConverterCulture` uses the latter, so it renders `$` and `M/d
 The last two rows cover `Label.Content`. With `StringFormat` the value renders as `1234.5`, unformatted.
 Switching to `ContentStringFormat` applies the format.
 
----
-
-## Culture Dependency Constraint
+### The formatting culture is not the OS regional setting
 
 The biggest pitfall of `Binding.StringFormat` is that the culture used for formatting is not the OS regional setting.
 The binding uses `Binding.ConverterCulture`, and when this is unset (the default `null`), it refers to the `Language` property of the binding target element.
@@ -209,9 +192,7 @@ FrameworkElement.LanguageProperty.OverrideMetadata(
 The second approach suits displaying the entire application with a consistent culture.
 When only some values must use a different culture, the first approach using `ConverterCulture` is combined with it.
 
----
-
-## Constraint on ContentControl
+### StringFormat has no effect on ContentControl
 
 On `ContentControl`-derived controls such as `Label` and `Button`, the `Content` property is typed as `object`.
 Because `Binding.StringFormat` works only when the target property is of type `string`, `StringFormat` is ignored when binding to `Content`.
@@ -234,9 +215,7 @@ For these controls, the `ContentStringFormat` property is used instead.
 However, when `ContentTemplate` or `ContentTemplateSelector` is set, `ContentStringFormat` is ignored.
 Because `TextBlock.Text` and `TextBox.Text` are of type `string`, `StringFormat` applies directly on them.
 
----
-
-## Escaping Curly Braces
+### Escaping Curly Braces
 
 When a format string begins with `{`, the XAML parser mistakes it for the start of a markup extension.
 To avoid this, the string is prefixed with an empty pair of curly braces `{}`.
@@ -255,19 +234,12 @@ In a case with leading literal text, such as `StringFormat='Price: {0:C}'`, no `
 Single quotes are a separate mechanism for including markup-extension delimiters such as commas and spaces in the format, distinct from escaping a leading `{`.
 When the format both begins with `{` and contains a comma or space, both the `{}` escape and single quotes are used together.
 
----
+### Two-way bindings and converters
 
-## Notes
-
-- `StringFormat` works only when the target property is of type `string`. `ContentStringFormat` is used for the `Content` (object type) of a `ContentControl`.
 - Even on a two-way binding, `StringFormat` applies only in the source-to-target direction. It does not affect parsing of user input (target to source).
 - When `Converter` and `StringFormat` are combined, the `Converter` is applied first and `StringFormat` is applied to its result.
-- The culture used for formatting defaults to `en-US`, not the OS regional setting. When the currency symbol or date order differs from what is expected, the culture is the likely cause.
-- A composite format on a single `Binding` supports only the `{0}` placeholder. `MultiBinding` is used for multiple values.
 
----
-
-## Summary
+### What each approach applies to
 
 `Binding.StringFormat` is the lightest way to format a number, currency, or date for display without writing a converter.
 It is the first choice when the target is of type `string` and only a single value needs formatting.
@@ -283,6 +255,15 @@ The following table summarizes the selection criteria by use case.
 
 Across all approaches, the shared caveat is that the culture used for formatting defaults to `en-US`.
 To display currency and dates for a region, the culture is made explicit with `ConverterCulture` or by overriding the application-wide `Language` metadata.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11 (Japanese regional settings)
+- Target control / feature: `Binding.StringFormat` and `ContentStringFormat` (checked on `TextBlock` and `Label`)
+- Architecture: MVVM (numeric and date properties on a ViewModel displayed in the View)
+- How it was measured: the table and the figures come from `BindingStringFormatScene` in `tools/screenshot-capture`. It reads the default value of `FrameworkElement.Language` and `CultureInfo.CurrentCulture`, and compares them against the strings actually rendered, read out of the visual tree
 
 ---
 

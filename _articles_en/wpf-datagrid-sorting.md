@@ -7,30 +7,27 @@ excerpt: "Covers built-in column-header sorting in the WPF DataGrid, sorting fro
 image: /images/articles/wpf-datagrid-sorting/datagrid-sort-glyph-sync.png
 ---
 
-## Overview
+The WPF `DataGrid` sorts its rows ascending or descending when a column header is clicked, and a column whose `SortMemberPath` resolves needs no extra code.  
+Sorting from code must update each column's `SortDirection` as well as `Items.SortDescriptions`; otherwise the header arrow disagrees with the row order.  
+Comparison rules that a `SortDescription` cannot express go through `ListCollectionView.CustomSort`, but `CustomSort` and `SortDescriptions` do not stack: only the one set last remains.  
+This applies to WPF on .NET 6 or later (C# 10 or later).  
 
-The WPF `DataGrid` control provides built-in column sorting out of the box.  
-When `CanUserSortColumns` is set to `true` (the default), clicking a column header sorts the rows by that column.  
-Built-in sorting covers the common cases, but real applications frequently need programmatic sorting, custom comparison rules, or a way to reset the grid to its unsorted state.  
-This article covers the essentials and explores patterns for each of those requirements.  
+---
 
-## Prerequisites / Environment
+## Basic usage: sorting by clicking a column header
 
-- Framework / Language: .NET 6 or later / C# 10  
-- Target control: WPF `DataGrid` (`System.Windows.Controls`)  
-- Architecture: applicable to both code-behind and MVVM  
-- Verification environment: .NET 10 / Windows 11
+Each sorting requirement maps to one mechanism, and this article covers them in the order of the table.
+
+| Scenario              | Recommended approach                        |
+| --------------------- | ------------------------------------------- |
+| Simple column sorting | `CanUserSortColumns="True"` (default)       |
+| Programmatic sort     | `SortDescriptions` + update `SortDirection` |
+| Custom sort logic     | `ListCollectionView.CustomSort`             |
+
+For most line-of-business apps the default mechanism covers the common cases.  
+Reach for `CustomSort` only when the data requires special ordering that `SortDescription` cannot express.
 
 The examples assume the grid is bound to an observable collection of a `Product` type that exposes `Name` and `Price` properties.  
-
-The tables in this article were measured in the environment above.
-Each caption states how its table was measured.
-The following points were confirmed in that environment:
-
-- A `DataGridTextColumn` without an explicit `SortMemberPath` picks up the path from its `Binding`.
-- A template column with no `Binding` ends up with an empty `SortMemberPath` and cannot be sorted.
-
-## Enabling Default Sorting
 
 By default, every column in a `DataGrid` is sortable as long as its `SortMemberPath` can be resolved against the bound data source:
 
@@ -93,6 +90,8 @@ Without this glyph update the header arrow still points at the previous column, 
   <figcaption>Both grids started from a state sorted by <code>Name</code> ascending, and then had their <code>SortDescriptions</code> replaced with <code>Price</code> descending. The left grid updated only <code>SortDescriptions</code>, so the rows follow <code>Price</code> descending while the arrow stays on the <code>Name</code> column. The right grid also updated <code>SortDirection</code>, so the arrow points at <code>Price</code> descending.</figcaption>
 </figure>
 
+---
+
 ## Custom Sort Logic with ListCollectionView
 
 For comparison rules that `SortDescriptions` cannot express — such as an ordinal, culture-independent string comparison (a `SortDescription` compares strings with culture-aware rules) or sorting by an expression not exposed as a public property — use `ListCollectionView.CustomSort`. (`SortDescriptions` can still sort by a public property whose getter computes a value; the limit is comparisons not exposed as a property.) Multi-level sorting does not need it: add several `SortDescription` entries instead.  
@@ -113,23 +112,23 @@ if (CollectionViewSource.GetDefaultView(dataGrid.ItemsSource) is ListCollectionV
 Measured on .NET 10 / Windows 11 on the default view of a three-item collection, and on a <code>DataGrid</code> bound to it for the last row.
 {: .table-caption}
 
-## Notes
+---
+
+## Constraints and boundaries
 
 - `SortMemberPath` is required only when it differs from the column's `Binding` path. For a plain `DataGridTextColumn` bound to a simple property, sorting works without it, but specifying it explicitly avoids surprises when the binding path is complex.  
 - `Items.Refresh()` rebuilds the view, but it is not needed after changing `SortDescriptions`. In the measurement above, a `Refresh` with a row selected kept both `SelectedItem` and `CurrentCell`.  
 - `CustomSort` is a property of `ListCollectionView`, the default view returned for in-memory collections. A view over another source — such as the `BindingListCollectionView` returned for a `DataView` — is not a `ListCollectionView` and offers no `CustomSort`, which is why the pattern match above skips it. For those sources the ordering must come from another mechanism, such as `SortDescriptions` or sorting at the data source.  
 - Sorting changes only the display order, not the underlying collection. Code that iterates the bound collection directly still sees the original order.  
 
-## Summary
+---
 
-| Scenario              | Recommended approach                        |
-| --------------------- | ------------------------------------------- |
-| Simple column sorting | `CanUserSortColumns="True"` (default)       |
-| Programmatic sort     | `SortDescriptions` + update `SortDirection` |
-| Custom sort logic     | `ListCollectionView.CustomSort`             |
+## Environment tested
 
-For most line-of-business apps the default mechanism covers the common cases.  
-Reach for `CustomSort` only when the data requires special ordering that `SortDescription` cannot express.
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: WPF `DataGrid` (`System.Windows.Controls`)
+- Architecture: code-behind (the examples operate on the `DataGrid` directly)
+- How it was measured: the tables and the figure come from `DataGridSortingScene` in `tools/screenshot-capture`. It reads `SortMemberPath`, `CanUserSort`, and the order after sorting from `DataGrid` instances that differ only in their column declarations, and reads the `CustomSort` and `SortDescriptions` values and the selection after `Items.Refresh()` from a `ListCollectionView`
 
 ---
 

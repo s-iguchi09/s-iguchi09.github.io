@@ -7,37 +7,18 @@ excerpt: "コンバーターを書かずに Binding.StringFormat で数値・通
 image: /images/articles/wpf-binding-stringformat-number-currency-date/stringformat-converterculture.png
 ---
 
-## 概要
-
-WPF のデータバインディングでは、`double` や `decimal`、`DateTime` を画面へ表示する際に既定の `ToString()` の結果がそのまま出力される。
-このため、価格を「1234.5」ではなく「¥1,235」、日付を「7/17/2026 12:00:00 AM」（日本語の OS でも WPF の既定の言語は en-US のため、この形になる）ではなく「2026年7月17日」と表示したい場合、何らかの整形処理が必要になる。
-`Binding.StringFormat` は `IValueConverter` を実装せずに、XAML の 1 行で表示専用の書式を指定できる仕組みである。
-本記事では、数値・通貨・日付それぞれの書式化手法を実装例とともに示し、カルチャ依存や `ContentControl` での適用制約といった落とし穴を整理する。
+WPF のバインディングで `double`・`decimal`・`DateTime` を表示すると既定の `ToString()` の結果がそのまま出るが、`Binding.StringFormat` を使えば `IValueConverter` を書かずに、XAML の 1 行で価格を「¥1,235」、日付を「2026年7月17日」のような表示用の書式にできる。
+ただし書式化に使うカルチャは OS の地域設定ではなく要素の `Language`（既定は `en-US`）なので、日本語の OS でも通貨は `$`、日付は `M/d/yyyy` になり、`ConverterCulture` か `Language` の既定値の上書きが要る。
+`Label` や `Button` などの `ContentControl` では `StringFormat` が効かず、`ContentStringFormat` を使う。
+`StringFormat` は .NET Framework 3.5 SP1 以降で使え、本記事の例は .NET 8 / C# 12 で書いている。
 
 ---
 
-## 前提・対象環境
-
-- フレームワーク／言語: .NET 8 / C# 12(.NET Framework 3.5 SP1 以降でも `StringFormat` は利用可能)
-- 対象コントロール・機能: `TextBlock` / `TextBox` / `Label` / `Button` などのバインディング
-- アーキテクチャ: MVVM(ViewModel の数値・日付プロパティを View へ表示)
-- 前提知識: `System.String.Format` の複合書式指定文字列と標準／カスタム書式指定子
-- 検証環境: .NET 10 / Windows 11（日本語環境）
+## 基本の使い方: 書式指定子だけか、複合書式指定文字列か
 
 `Binding.StringFormat` に指定する書式は、`string.Format` に渡すものと同じ書式指定文字列である。
 したがって、`C`(通貨)・`N`(数値)・`P`(パーセント)といった標準書式指定子や、`#,0.##` などのカスタム書式指定子がそのまま使える。
 ただしこれは書式の意味の話であり、XAML に書くときは別に構文上の制約がある。`{Binding ...}` のショートハンド構文ではカンマが引数の区切りになるため `#,0.##` は引用符で囲む必要があり、`{` で始まる書式には先頭に `{}` のエスケープが要る。いずれも後述する。
-
-本記事の表は、上記の環境で `FrameworkElement.Language` の既定値と `CultureInfo.CurrentCulture` を読み出し、書式化の結果と突き合わせて得たものである。
-この環境で確認しているのは次の点である。
-
-- 対象要素の `Language` が既定値のままなら、`ConverterCulture` を指定しなくても OS の地域設定ではなく `en-US` で書式化される。
-- `ConverterCulture` を指定すると、書式が変わる。
-- `Label.Content` では `StringFormat` が効かず、`ContentStringFormat` が要る。
-
----
-
-## 基本構文と 2 つの指定方法
 
 `StringFormat` には「書式指定子のみ」と「複合書式指定文字列」の 2 通りの書き方がある。
 値だけを整形する場合は、標準書式指定子を単独で指定できる。
@@ -103,7 +84,7 @@ WPF のデータバインディングでは、`double` や `decimal`、`DateTime
 ここで重要な制約がある。
 `C` が使う通貨記号は OS のロケールではなく、**バインディングが評価するカルチャ**に従う。
 WPF の既定ではこのカルチャが `en-US` になるため、日本語環境でも通貨記号が `¥` ではなく `$` になることがある。
-この挙動と対処は後述の「カルチャ依存の制約」で扱う。
+この挙動と対処は後述の「書式化のカルチャは OS の地域設定ではない」で扱う。
 
 ---
 
@@ -155,7 +136,11 @@ WPF の既定ではこのカルチャが `en-US` になるため、日本語環�
 
 ---
 
-## 実測: 書式化に使われるカルチャとターゲットの型
+## 制約と境界
+
+数値・通貨・日付のどれにも共通する制約を、ここに集める。
+
+### 実測: 書式化に使われるカルチャとターゲットの型
 
 書式化の結果は、実際に表示して描画された文字列を読めば確かめられる。
 
@@ -171,9 +156,7 @@ WPF の既定ではこのカルチャが `en-US` になるため、日本語環�
 最後の 2 行は `Label.Content` の結果である。`StringFormat` を指定しても `1234.5` のままで、書式が適用されていない。
 `ContentStringFormat` に変えると書式化される。
 
----
-
-## カルチャ依存の制約
+### 書式化のカルチャは OS の地域設定ではない
 
 `Binding.StringFormat` の最大の落とし穴は、書式化に使うカルチャが OS の地域設定ではないことである。
 バインディングは `Binding.ConverterCulture` を使い、これが未設定(既定 `null`)の場合はバインディング先要素の `Language` プロパティを参照する。
@@ -208,9 +191,7 @@ FrameworkElement.LanguageProperty.OverrideMetadata(
 アプリ全体を一貫したカルチャで表示するなら 2 つ目が適する。
 一部の値だけ別カルチャで表示する必要がある場合は、1 つ目の `ConverterCulture` を併用する。
 
----
-
-## ContentControl での制約
+### ContentControl では StringFormat が効かない
 
 `Label` や `Button` などの `ContentControl` 派生コントロールでは、`Content` プロパティの型が `object` である。
 `Binding.StringFormat` は表示先プロパティが `string` 型のときにのみ機能するため、`Content` へバインドしても `StringFormat` は無視される。
@@ -233,9 +214,7 @@ FrameworkElement.LanguageProperty.OverrideMetadata(
 ただし `ContentTemplate` または `ContentTemplateSelector` を設定している場合、`ContentStringFormat` は無視される。
 `TextBlock.Text` や `TextBox.Text` は `string` 型のため、これらでは `StringFormat` がそのまま適用できる。
 
----
-
-## 波括弧のエスケープ
+### 波括弧のエスケープ
 
 書式指定文字列が `{` で始まると、XAML パーサーがマークアップ拡張の開始と誤認する。
 これを避けるため、文字列の先頭に空の波括弧 `{}` を付けてエスケープする。
@@ -254,19 +233,12 @@ FrameworkElement.LanguageProperty.OverrideMetadata(
 単一引用符は、カンマや空白などマークアップ拡張の区切り文字を書式へ含めるための仕組みであり、先頭 `{` のエスケープとは役割が異なる。
 書式が `{` で始まり、かつカンマや空白を含む場合は、`{}` と単一引用符の両方を併用する。
 
----
+### 双方向バインディングとコンバーターとの関係
 
-## 注意点
-
-- `StringFormat` は表示先プロパティが `string` 型のときにのみ機能する。`ContentControl` の `Content`(object 型)には `ContentStringFormat` を使う。
 - 双方向バインディングでも `StringFormat` はソース→ターゲット方向にのみ適用される。ユーザー入力(ターゲット→ソース)の解析には影響しない。
 - `Converter` と `StringFormat` を併用した場合、先に `Converter` が適用され、その結果へ `StringFormat` が適用される。
-- 書式化に使うカルチャは既定で `en-US` であり、OS の地域設定ではない。通貨記号・日付並びが想定と異なる場合はカルチャを疑う。
-- 単独の `Binding` の複合書式で使えるプレースホルダーは `{0}` のみである。複数値は `MultiBinding` を使う。
 
----
-
-## まとめ
+### 方法ごとの適用対象
 
 `Binding.StringFormat` は、コンバーターを書かずに数値・通貨・日付を表示用に整形できる最も軽量な手段である。
 表示先が `string` 型で、値を 1 つ整形するだけなら第一候補になる。
@@ -282,6 +254,15 @@ FrameworkElement.LanguageProperty.OverrideMetadata(
 
 いずれの方法でも、書式化に使うカルチャが既定で `en-US` である点は共通の注意事項である。
 通貨・日付を地域に合わせて表示する場合は、`ConverterCulture` またはアプリ全体の `Language` メタデータ上書きでカルチャを明示する。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11（日本語環境）
+- 対象コントロール・機能: `Binding.StringFormat` と `ContentStringFormat`（`TextBlock` と `Label` で確かめた）
+- アーキテクチャ: MVVM（ViewModel の数値・日付プロパティを View へ表示する）
+- 計測の方法: 表と図は `tools/screenshot-capture` の `BindingStringFormatScene` で取得した。`FrameworkElement.Language` の既定値と `CultureInfo.CurrentCulture` を読み出し、実際に描画された文字列を visual ツリーから読み取って突き合わせた
 
 ---
 
