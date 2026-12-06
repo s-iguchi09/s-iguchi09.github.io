@@ -5,15 +5,19 @@
 // 対象の記事: _articles_ja / _articles_en の記事のうち、`## 検証した環境`（英語版は `## Environment tested`）を
 // 持つもの（見出しを新しい規則で書いた記事）と、date が NEW_RULE_DATE 以降のもの（新しい規則で書くべき記事）。
 // 見出しを書き換えていない既存の記事は対象にしない（structures.md の規則の範囲と同じ）。
+// --base を渡したときは、その基準から `##` の見出しの行を消した記事（改名・削除・並べ替え）も対象にする。
+// 節を足すだけの記事は対象にしない。見出しの誤字の訂正は機械では見分けられないので、対象になる。
 //
 // 調べること:
 //   - 汎用の見出し（概要・前提・対象環境・注意点・まとめ、英語版の Overview など）が無いこと
 //   - `検証した環境` の節があり、その後ろの `##` が `関連記事` だけであること
 //   - `検証した環境` の箇条の項目名が template-ja.md / template-en.md と §12.2 の名前であること（検証環境と計測の方法は必須）
+//     英語版の `追検証` は、既存の英語の記事に合わせて `Also tested on` とする。
 //   - 各 `##` の直前の行が `---` であること
 //   - 導入文（front matter の後、最初の `---` か `##` まで）が 2〜5 文であること
 //   - excerpt が日本語 120〜140 字、英語 120〜160 字であること
-//   - --base を渡したときだけ: その基準から追加・変更した行が 1 行 1 文で、行末に空白が無いこと（§9）
+//   - --base を渡したときだけ: その基準から追加・変更した行が 1 行 1 文であること（§9）と、行末に空白が無いこと
+//     （行末の空白はこのスクリプト独自の判定。markdownlint の MD009 の既定より厳しい）
 //     既存の行には 1 行に複数の文がある記事が残っているため、変えた行だけを見る。
 //
 // 使い方:
@@ -78,7 +82,7 @@ export function parse(text) {
     const end = lines.indexOf("---", 1);
     for (let i = 1; i < end; i++) {
       const m = lines[i].match(/^([A-Za-z_]+):\s*(.*)$/);
-      if (m) fm[m[1]] = m[2].replace(/^"(.*)"$/, "$1");
+      if (m) fm[m[1]] = m[2].replace(/^"(.*)"$/, "$1").replace(/\\"/g, '"');
     }
     bodyStart = end + 1;
   }
@@ -86,7 +90,7 @@ export function parse(text) {
   const inCode = new Array(lines.length).fill(false);
   let fence = null;
   for (let i = bodyStart; i < lines.length; i++) {
-    const m = lines[i].match(/^\s*(`{3,}|~{3,})/);
+    const m = lines[i].match(/^ {0,3}(`{3,}|~{3,})/);
     if (fence) {
       inCode[i] = true;
       // 閉じフェンスの後ろに置けるのは空白だけ（CommonMark）。
@@ -118,7 +122,7 @@ export function countSentences(line, lang) {
   return n + 1;
 }
 
-// headingTouched: その PR で `##` の見出しの行を足した・消した記事（見出しを書き換えた既存の記事。structures.md）。
+// headingTouched: その PR で `##` の見出しの行を消した記事（見出しを書き換えた既存の記事。structures.md）。
 export function isTarget(text, path, headingTouched = false) {
   if (headingTouched) return true;
   const lang = langOf(path);
@@ -210,7 +214,7 @@ export function checkArticle(text, path, changedLines = null) {
 }
 
 // git diff から、ファイルごとに追加・変更した行の番号を集める。
-// `##` の見出しの行を足した・消したファイルは result.headings に入れる。
+// `##` の見出しの行を消したファイルは result.headings に入れる（足しただけのファイルは入れない）。
 export function changedLinesFromDiff(diff) {
   const result = new Map();
   result.headings = new Set();
@@ -233,7 +237,6 @@ export function changedLinesFromDiff(diff) {
       continue;
     }
     if (!file) continue;
-    if (line.startsWith("+## ")) result.headings.add(file);
     if (line.startsWith("-## ")) result.headings.add(oldFile ?? file);
     if (line.startsWith("+")) result.get(file).push(next++);
     else if (!line.startsWith("-") && !line.startsWith("\\")) next++;
@@ -263,7 +266,7 @@ function main(argv) {
     // 未コミットの変更も含めるため、基準との merge base と作業ツリーを比べる。未追跡の記事は全行を変えた行とみなす。
     const git = (args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
     const mergeBase = git(["merge-base", base, "HEAD"]).trim();
-    changed = changedLinesFromDiff(git(["diff", "--ignore-cr-at-eol", "-U0", mergeBase, "--", "_articles_ja", "_articles_en"]));
+    changed = changedLinesFromDiff(git(["diff", "--no-ext-diff", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "--ignore-cr-at-eol", "-U0", mergeBase, "--", "_articles_ja", "_articles_en"]));
     for (const f of git(["ls-files", "--others", "--exclude-standard", "--", "_articles_ja", "_articles_en"]).split("\n")) {
       if (!f.endsWith(".md")) continue;
       const n = readFileSync(f, "utf8").split("\n").length;
@@ -288,6 +291,6 @@ function main(argv) {
   return count === 0 ? 0 : 1;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.exitCode = main(process.argv.slice(2));
 }

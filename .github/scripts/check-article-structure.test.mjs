@@ -123,6 +123,13 @@ test("diff から変えた行の番号を集める", () => {
   assert.equal(changedLinesFromDiff(diff).headings.size, 0);
   const renamed = diff.replace("-old\n+new", "-## 概要\n+## 何が起きるか");
   assert.ok(changedLinesFromDiff(renamed).headings.has("_articles_ja/a.md"));
+  const added = diff.replace("-old\n+new", "+## 補足");
+  assert.equal(changedLinesFromDiff(added).headings.size, 0);
+});
+
+test("excerpt の \\\" は 1 字と数える", () => {
+  const text = ja(GOOD_JA.split("---\n").slice(2).join("---\n"), "あ".repeat(139) + '\\"');
+  assert.ok(!checkArticle(text, "_articles_ja/a.md").some((e) => /excerpt/.test(e.message)));
 });
 
 test("閉じフェンスの後ろに文字がある行ではコードブロックを閉じない", () => {

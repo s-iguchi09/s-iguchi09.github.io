@@ -3,7 +3,7 @@ name: Check article structure
 # 記事の構成の規則（docs/rules/article/structures.md の共通の約束、guidelines.md §8.2・§9）のうち、
 # 機械的に判定できるものを調べる。判定の中身は .github/scripts/check-article-structure.mjs の先頭のコメントにある。
 #
-# 必須チェックにしても待機のまま残らないよう、paths で絞らずにすべての PR で実行する。
+# 必須チェックにした場合に待機のまま残らないよう、paths で絞らずにすべての PR で実行する。
 on:
   pull_request:
     branches:
