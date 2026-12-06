@@ -100,7 +100,7 @@ priceCol.SortDirection = ListSortDirection.Descending;
 なお、複数キーによる多段ソートは `SortDescriptions` に複数の `SortDescription` を追加すれば表現できるため、`CustomSort` は不要である。
 ここで注意が必要なのは戻り値の型である。
 `CollectionViewSource.GetDefaultView` が返すのは `ICollectionView` であり、この型は `CustomSort` を公開していない。
-ソースが `IBindingList` を実装しない `IList`（`List<T>` や `ObservableCollection<T>` など）なら具象型は `ListCollectionView` になるが、`DataView` のように `IBindingList` を実装するソースでは `BindingListCollectionView` になる（[`CollectionView` のリファレンス](https://learn.microsoft.com/dotnet/api/system.windows.data.collectionview)の備考）。
+`List<T>` や `ObservableCollection<T>` のように、`IList` を実装し `IBindingList` も `ICollectionViewFactory` も実装しないソースでは具象型が `ListCollectionView` になるが、`DataView` のように `IBindingList` を実装するソースでは `BindingListCollectionView` に、`CompositeCollection` のように `ICollectionViewFactory` を実装するソースではそのソースが作るビューになる（[`CollectionView` のリファレンス](https://learn.microsoft.com/dotnet/api/system.windows.data.collectionview)の備考）。
 そのため、例外を投げうる無条件のキャストではなく、パターンマッチで型を絞り込む。
 
 ```csharp

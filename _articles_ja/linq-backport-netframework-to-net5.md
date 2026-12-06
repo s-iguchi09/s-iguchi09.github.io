@@ -84,7 +84,7 @@ image: /images/articles/linq-backport-netframework-to-net5/linq-append-prepend-t
 既存のソースファイルには `using System.Linq;` がすでに書かれているため、独自名前空間を追加で `using` する必要がなく、コードを 1 行も書き換えずに不足メソッドが使えるようになる。
 
 この配置は「将来フレームワークを更新したとき、呼び出し側を修正せずに本家実装へ切り替える」という後述の移行ガード（設計原則 3）とセットで機能する。
-独自名前空間に置いた場合、移行してポリフィルが除かれるとその名前空間も無くなるので、その名前空間の `using` をすべて洗い出して削除する作業が発生し（残すと [`CS0246`](https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/assembly-references) になる）、透過的な切り替えが成立しない。
+ポリフィルだけを置いた独自名前空間にした場合、移行してポリフィルが除かれるとその名前空間も無くなるので、その名前空間の `using` をすべて洗い出して削除する作業が発生し（残すと [`CS0246`](https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/assembly-references) になる）、透過的な切り替えが成立しない。
 
 以下は 4 メソッドを .NET Framework 環境でも同一の使用感で利用できるようにするポリフィルの全体である。
 `LinqExtensions.Net5.cs` などの名前でプロジェクトにそのままコピーして利用できる。ただし、対象が .NET Framework だけのプロジェクトを前提にしており、`#if` の条件もその場合に合わせてある。
@@ -374,14 +374,14 @@ namespace System.Linq
 ```
 
 `NETCOREAPP` シンボルは、SDK 形式のプロジェクトで .NET Core と .NET 5 以降を対象にビルドするとき、SDK が暗黙に定義する（[プリプロセッサ シンボル](https://learn.microsoft.com/dotnet/standard/frameworks#preprocessor-symbols)）。
-`NET471_OR_GREATER` と同じく、`DisableImplicitFrameworkDefines` で暗黙定義を切ると定義されず、移行後もポリフィルが残って本家と衝突する。
+`NET471_OR_GREATER` と同じく、`DisableImplicitFrameworkDefines` で暗黙定義を切ると定義されず、移行後もポリフィルが残る。
 
 | ビルド環境 | `#if !NETCOREAPP` の結果 | 動作 |
 | --- | --- | --- |
 | .NET Framework | 条件成立 | ポリフィルがコンパイルされ、不足が補われる |
 | .NET 5 / .NET 6 以降 | 条件不成立 | ファイルの中身は空として扱われ、本家 LINQ が使われる |
 
-フレームワークを更新した際、ファイルの削除もコードの修正も行うことなく、自動的に本家実装へ切り替わる。
+暗黙定義が有効なら、フレームワークを更新した際、ファイルの削除もコードの修正も行うことなく、自動的に本家実装へ切り替わる。
 これが、`実装コード` の冒頭で述べた `System.Linq` 名前空間への配置と対になる移行ガードである。
 
 なお、`!NETCOREAPP` が使えるのは「バックポート対象が .NET Core 1.0〜2.0 で追加されたメソッド」だからである。
@@ -399,7 +399,7 @@ namespace System.Linq
   コレクション型によっては本家より遅くなる余地がある。
   返す結果は、表で突き合わせた入力では一致した。
   ただし、列挙の途中でソースを書き換えると結果が異なる。
-  `{ 1, 2, 3 }` の配列の `TakeLast(2)` で 1 件目を読んだ後に末尾を `9` にすると、本家は配列を読み直して `2, 9` を、ポリフィルは先に読み終えた `2, 3` を返した。
+  `{ 1, 2, 3 }` の配列の `TakeLast(2)` で 1 件目を読んだ後に末尾を `9` にすると、本家は次の要素を取得するときに配列から読むので `2, 9` を、ポリフィルは先に読み終えた `2, 3` を返した。
 
 ---
 

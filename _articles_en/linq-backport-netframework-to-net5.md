@@ -85,7 +85,7 @@ The hand-rolled extension methods are deliberately defined in the same `System.L
 Existing source files already contain `using System.Linq;`, so no additional `using` directive is needed and the missing methods become available without changing a single line of calling code.
 
 This placement works in tandem with the migration guard described later (principle 3): when the project is eventually upgraded, the built-in implementation takes over without any edits at call sites.
-Had the methods lived in a custom namespace, that namespace would disappear along with the polyfill after migration, so every `using` directive for it would have to be hunted down and deleted (leaving one causes [`CS0246`](https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/assembly-references)), and the transparent switch would not hold.
+Had the methods lived in a custom namespace holding only the polyfill, that namespace would disappear along with the polyfill after migration, so every `using` directive for it would have to be hunted down and deleted (leaving one causes [`CS0246`](https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/assembly-references)), and the transparent switch would not hold.
 
 The following code makes all four methods available in a .NET Framework project with the same call syntax as the originals. It assumes a project that targets .NET Framework only; the `#if` guards are written for that case.
 Copy it into a file such as `LinqExtensions.Net5.cs`.
@@ -375,14 +375,14 @@ namespace System.Linq
 ```
 
 In an SDK-style project, the SDK defines the `NETCOREAPP` symbol implicitly when building for .NET Core or .NET 5+ ([preprocessor symbols](https://learn.microsoft.com/dotnet/standard/frameworks#preprocessor-symbols)).
-As with `NET471_OR_GREATER`, turning the implicit definitions off with `DisableImplicitFrameworkDefines` leaves it undefined, so the polyfill stays after migration and collides with the built-in methods.
+As with `NET471_OR_GREATER`, turning the implicit definitions off with `DisableImplicitFrameworkDefines` leaves it undefined, so the polyfill stays after migration.
 
 | Build environment | Result of `#if !NETCOREAPP` | Behavior |
 | --- | --- | --- |
 | .NET Framework | Condition holds | The polyfill compiles and fills the gap |
 | .NET 5 / .NET 6+ | Condition fails | The file is treated as empty; built-in LINQ is used |
 
-When the framework is upgraded, the switch to the built-in implementation happens automatically — no file deletion, no code edits.
+With the implicit definitions left on, when the framework is upgraded, the switch to the built-in implementation happens automatically — no file deletion, no code edits.
 This is the migration guard that pairs with placing the polyfill in the `System.Linq` namespace, described at the start of Implementation.
 
 Note that `!NETCOREAPP` is only correct because the methods here were added in .NET Core 1.0–2.0.
@@ -401,7 +401,7 @@ The choice of version-specific symbols (`NET6_0_OR_GREATER` and friends) is cove
   Certain collection types may run slower than on modern .NET.
   The results matched for the inputs compared in the table.
   Rewriting the source in the middle of enumeration, however, gives different results.
-  With `TakeLast(2)` on the array `{ 1, 2, 3 }`, setting the last element to `9` after reading the first item made the built-in method re-read the array and return `2, 9`, while the polyfill returned the `2, 3` it had already read.
+  With `TakeLast(2)` on the array `{ 1, 2, 3 }`, setting the last element to `9` after reading the first item made the built-in method, which reads each element from the array when it fetches it, return `2, 9`, while the polyfill returned the `2, 3` it had already read.
 
 ---
 
