@@ -208,7 +208,7 @@ PR の説明の見送りの一覧に書き、記事の内容を見直す別の P
 - `制約と境界` には、動かない条件・カルチャ依存・エスケープ規則など、リファレンスとして引かれる情報を集める。
 - `（結論）` は置かなくてよい。結論が 1 つに収束しないため。落とし穴は `制約と境界` に集める。
 
-**例:** `wpf-binding-stringformat-number-currency-date`、`wpf-datagrid-sorting`（どちらも既存の記事。見出しは別の PR でこの骨格に合わせる）
+**例:** `wpf-binding-stringformat-number-currency-date`、`wpf-datagrid-sorting`
 
 ---
 
@@ -223,7 +223,7 @@ PR の説明の見送りの一覧に書き、記事の内容を見直す別の P
 - **実装コード全体を先に出し、そこから原則を抽出する**順序にする。原則を先に並べると抽象論になる。
 - 原則の見出しには内容を書く（`設計原則 1: 引数検証とイテレータの分離`）。
 
-**例:** `linq-backport-netframework-to-net5`（既存の記事。見出しは別の PR でこの骨格に合わせる）
+**例:** `linq-backport-netframework-to-net5`
 
 ---
 
