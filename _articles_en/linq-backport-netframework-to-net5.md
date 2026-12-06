@@ -10,8 +10,8 @@ image: /images/articles/linq-backport-netframework-to-net5/linq-append-prepend-t
 
 .NET Framework 4.8 has no `TakeLast` or `SkipLast`, and its last versions, 4.8 (2019) and 4.8.1 (2022), gained no new LINQ operators, so the gap is filled with extension methods (polyfills); reproducing the exact feel of standard LINQ, however, takes more than matching signatures.
 **Not everything added in .NET Core is missing from .NET Framework, though: measured, `Append` and `Prepend` are available from .NET Framework 4.7.1.**
-This article implements these four methods (`Append`, `Prepend`, `TakeLast`, `SkipLast`), added during the .NET Core 1.0–2.0 era, and shows the design decisions that keep lazy evaluation, the point at which exceptions are thrown, the number of elements held, and the switch-over on a framework upgrade the same as the built-in versions.
-Of these, placing the code in the `System.Linq` namespace and guarding migration with conditional compilation are used in the same form in the backports of the methods added in .NET 6 and later (see the related articles at the end).
+This article implements these four methods (`Append`, `Prepend`, `TakeLast`, `SkipLast`), added during the .NET Core 1.0–2.0 era, and shows the design decisions that keep lazy evaluation and the point at which exceptions are thrown the same as the built-in versions, keep `TakeLast` and `SkipLast` holding at most `count` elements, and switch over to the built-in implementations on a framework upgrade.
+Of these, placing the code in the `System.Linq` namespace and guarding migration with conditional compilation follow the same approach in the backports of the methods added in .NET 6 and later (see the related articles at the end); only the symbols used in the guard change from version to version.
 The target is .NET Framework 4.8, and moving to .NET 5 or later switches to the built-in implementation without touching code.
 
 ---
@@ -422,11 +422,10 @@ When methods from .NET 6 and later are also needed, the same principles carry ov
 
 - Tested on: .NET 10 / Windows 11 (.NET SDK 10.0.302)
 - Target control / feature: LINQ `Append`, `Prepend`, `TakeLast`, `SkipLast`
-- Targets tested: `net46`, `net47`, `net471`, `net48`, `net10.0` (whether the BCL has each method), `net48` against `net10.0` (comparing results), and `net48` as an SDK-style and a legacy-format (`v4.8`) project (checking symbol definitions)
 - How it was measured: the BCL availability table, the project format table, the polyfill-versus-built-in table, and the figure come from `LinqBackportNet5Scene` in `tools/screenshot-capture`.
   A `net48` build (the polyfill for `TakeLast` / `SkipLast`, and the BCL versions of `Append` / `Prepend`, which exist from .NET Framework 4.7.1) was run on the same input as a `net10.0` build, and the results compared.
   Edge counts are easy to get wrong in a hand-written `TakeLast` / `SkipLast`, so 0, a count (10) beyond the element count (5), and negative counts were compared in particular.
-  Which targets have the four methods in the BCL, and how the project format affects symbol definitions, were also checked by actually building.
+  Which targets (`net46`, `net47`, `net471`, `net48`, `net10.0`) have the four methods in the BCL, and how the project format (`net48` as an SDK-style project and as a legacy-format `v4.8` project) affects symbol definitions, were also checked by actually building.
 
 ---
 
