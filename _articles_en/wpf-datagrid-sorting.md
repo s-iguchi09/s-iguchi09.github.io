@@ -10,11 +10,11 @@ image: /images/articles/wpf-datagrid-sorting/datagrid-sort-glyph-sync.png
 The WPF `DataGrid` sorts its rows ascending or descending when a column header is clicked, and with the default settings a column whose `SortMemberPath` resolves needs no extra code.
 Sorting from code through `Items.SortDescriptions` must update each column's `SortDirection` as well; otherwise the header arrow disagrees with the row order.
 Comparison rules that a `SortDescription` cannot express go through `ListCollectionView.CustomSort`, but `CustomSort` and `SortDescriptions` do not stack: only the one set last remains.
-This applies to WPF on .NET 6 or later (C# 10 or later).
+This applies to WPF on .NET 6 or later (C# 10 or later), and to both code-behind and MVVM.
 
 ---
 
-## Basic usage: sorting by clicking a column header
+## Basic usage: column-header sorting, and choosing a mechanism per use case
 
 | Scenario              | Recommended approach                        |
 | --------------------- | ------------------------------------------- |
@@ -125,7 +125,6 @@ Measured on .NET 10 / Windows 11 on the default view of a three-item collection,
 
 - Tested on: .NET 10 / Windows 11
 - Target control / feature: WPF `DataGrid` (`System.Windows.Controls`)
-- Architecture: code-behind (the examples operate on the `DataGrid` directly)
 - How it was measured: the two measured tables and the figure come from `DataGridSortingScene` in `tools/screenshot-capture`.
   It reads `SortMemberPath`, `CanUserSort`, and the order after sorting from `DataGrid` instances that differ only in their column declarations.
   From a `ListCollectionView` it reads the number of `SortDescriptions` and the order after each operation, and whether `CustomSort` goes back to `null` when a `SortDescription` is added after setting `CustomSort`.

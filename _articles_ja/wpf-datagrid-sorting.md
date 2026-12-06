@@ -10,11 +10,11 @@ image: /images/articles/wpf-datagrid-sorting/datagrid-sort-glyph-sync.png
 WPF の `DataGrid` は、列ヘッダーのクリックで行を昇順・降順に並べ替える機能を標準で備えており、既定の設定のままなら、`SortMemberPath` を解決できる列に追加のコードは要らない。
 コードから `Items.SortDescriptions` で並べ替えるときは、列の `SortDirection` も更新しないと、ヘッダーの矢印が行の並びと食い違う。
 `SortDescription` で表せない比較規則には `ListCollectionView.CustomSort` を使うが、`CustomSort` と `SortDescriptions` は後から設定したほうだけが残る。
-対象は .NET 6 以降（C# 10 以降）の WPF である。
+対象は .NET 6 以降（C# 10 以降）の WPF で、コードビハインド・MVVM のいずれにも適用可能である。
 
 ---
 
-## 基本の使い方: 列ヘッダーのクリックで並べ替える
+## 基本の使い方: 列ヘッダーのクリックでの並べ替えと、用途ごとの仕組みの選び方
 
 | シナリオ               | 推奨アプローチ                             |
 | ---------------------- | ------------------------------------------ |
@@ -130,7 +130,6 @@ if (CollectionViewSource.GetDefaultView(dataGrid.ItemsSource) is ListCollectionV
 
 - 検証環境: .NET 10 / Windows 11
 - 対象コントロール・機能: WPF `DataGrid`（`System.Windows.Controls`）
-- アーキテクチャ: コードビハインド（例のコードは `DataGrid` を直接操作する）
 - 計測の方法: 2 つの計測の表と図は `tools/screenshot-capture` の `DataGridSortingScene` で取得した。
   列の宣言だけを変えた `DataGrid` で、`SortMemberPath`・`CanUserSort`・並べ替えた後の順序を読み取った。
   `ListCollectionView` で、操作ごとに `SortDescriptions` の件数と並び順を読み取り、`CustomSort` を設定した後に `SortDescription` を足すと `CustomSort` が `null` に戻るかを読み取った。
