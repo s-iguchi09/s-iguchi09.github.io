@@ -90,6 +90,7 @@ test("英語の文の数え方（略語・コード・.NET を区切りにしな
   assert.equal(countSentences("Use `a.B` on .NET 10, e.g. here.", "en"), 1);
   assert.equal(countSentences("First one. Second one.", "en"), 2);
   assert.equal(countSentences("Use this API. .NET 10 supports it.", "en"), 2);
+  assert.equal(countSentences('He said, "Done." Next, restart the app.', "en"), 2);
   assert.equal(countSentences("一文。**二文目。**", "ja"), 2);
   assert.equal(countSentences("「引用。」と書く。", "ja"), 1);
 });
@@ -125,11 +126,30 @@ test("diff から変えた行の番号を集める", () => {
   assert.ok(changedLinesFromDiff(renamed).headings.has("_articles_ja/a.md"));
   const added = diff.replace("-old\n+new", "+## 補足");
   assert.equal(changedLinesFromDiff(added).headings.size, 0);
+  // 変更前のコードブロックの中の `## ` を消しただけなら、見出しの書き換えではない（変更前の 10 行目）。
+  assert.equal(changedLinesFromDiff(renamed, (_, line) => line === 10).headings.size, 0);
+  assert.equal(changedLinesFromDiff(renamed, (_, line) => line === 11).headings.size, 1);
+  // 名前を変えた記事は変更後のパスで記録する。
+  const moved = renamed.replace("--- a/_articles_ja/a.md", "--- a/_articles_ja/old.md");
+  assert.ok(changedLinesFromDiff(moved).headings.has("_articles_ja/a.md"));
 });
 
 test("excerpt の \\\" は 1 字と数える", () => {
   const text = ja(GOOD_JA.split("---\n").slice(2).join("---\n"), "あ".repeat(139) + '\\"');
   assert.ok(!checkArticle(text, "_articles_ja/a.md").some((e) => /excerpt/.test(e.message)));
+});
+
+test("excerpt と date の単一引用符を外す", () => {
+  const body = GOOD_JA.split("---\n").slice(2).join("---\n");
+  const text = `---\ntitle: "t"\ndate: '2026-12-07'\nexcerpt: '${"あ".repeat(140)}'\n---\n${body}`;
+  assert.deepEqual(checkArticle(text, "_articles_ja/a.md"), []);
+  const old = "---\ndate: '2026-12-07'\n---\n\n## 概要\n\nx\n";
+  assert.equal(isTarget(old, "_articles_ja/a.md"), true);
+});
+
+test("行頭のインラインコードをフェンスと取り違えない", () => {
+  const text = GOOD_JA.replace("本文。", "```literal``` を使う。");
+  assert.deepEqual(checkArticle(text, "_articles_ja/a.md"), []);
 });
 
 test("閉じフェンスの後ろに文字がある行ではコードブロックを閉じない", () => {

@@ -26,6 +26,10 @@
 //   node .github/scripts/check-article-structure.mjs _articles_ja/a.md ...   # 指定した記事だけ（対象の判定は同じ）
 //   node --test .github/scripts/check-article-structure.test.mjs             # 判定のテスト
 //
+// 前提とする書き方: front matter は 1 行に 1 つの `key: value`（複数行の値は扱わない）、
+// コードブロックはフェンス（リストの中の字下げは数えない）、記事の場所は _articles_ja / _articles_en の直下。
+// Markdown・YAML の完全な解析はせず、このリポジトリの記事の書き方で判定が変わる範囲だけを扱う。
+//
 // 違反が 1 件でもあれば終了コード 1 を返す。外部パッケージは使わない。
 
 import { execFileSync } from "node:child_process";
@@ -82,7 +86,12 @@ export function parse(text) {
     const end = lines.indexOf("---", 1);
     for (let i = 1; i < end; i++) {
       const m = lines[i].match(/^([A-Za-z_]+):\s*(.*)$/);
-      if (m) fm[m[1]] = m[2].replace(/^"(.*)"$/, "$1").replace(/\\"/g, '"');
+      if (!m) continue;
+      const v = m[2];
+      // YAML の引用符を外して値に戻す（二重引用符は \" を、単一引用符は '' をほどく）。
+      if (/^".*"$/.test(v)) fm[m[1]] = v.slice(1, -1).replace(/\\"/g, '"');
+      else if (/^'.*'$/.test(v)) fm[m[1]] = v.slice(1, -1).replace(/''/g, "'");
+      else fm[m[1]] = v;
     }
     bodyStart = end + 1;
   }
@@ -96,7 +105,8 @@ export function parse(text) {
       // 閉じフェンスの後ろに置けるのは空白だけ（CommonMark）。
       const rest = m ? lines[i].slice(lines[i].indexOf(m[1]) + m[1].length) : "";
       if (m && m[1][0] === fence[0] && m[1].length >= fence.length && rest.trim() === "") fence = null;
-    } else if (m) {
+    } else if (m && !(m[1][0] === "`" && lines[i].slice(lines[i].indexOf(m[1]) + m[1].length).includes("`"))) {
+      // バッククォートのフェンスの info string にはバッククォートを置けない（CommonMark）。置いてある行はインラインコード。
       inCode[i] = true;
       fence = m[1];
     }
@@ -118,7 +128,7 @@ export function countSentences(line, lang) {
   }
   let t = s;
   for (const a of EN_ABBREVIATIONS) t = t.split(a).join(a.replace(/\./g, ""));
-  const n = (t.match(/[.!?](\*\*|_|\))?\s+(?=[A-Z`*(\[“"]|\.NET\b)/g) || []).length;
+  const n = (t.match(/[.!?](\*\*|_|\)|"|”)?\s+(?=[A-Z`*(\[“"]|\.NET\b)/g) || []).length;
   return n + 1;
 }
 
@@ -215,12 +225,14 @@ export function checkArticle(text, path, changedLines = null) {
 
 // git diff から、ファイルごとに追加・変更した行の番号を集める。
 // `##` の見出しの行を消したファイルは result.headings に入れる（足しただけのファイルは入れない）。
-export function changedLinesFromDiff(diff) {
+// isOldCode(oldPath, oldLine) が true を返す消した行（変更前の記事のコードブロックの中の行）は、見出しとみなさない。
+export function changedLinesFromDiff(diff, isOldCode = () => false) {
   const result = new Map();
   result.headings = new Set();
   let oldFile = null;
   let file = null;
   let next = 0;
+  let oldNext = 0;
   for (const line of diff.split("\n")) {
     if (line.startsWith("--- ")) {
       oldFile = line.startsWith("--- a/") ? line.slice(6).trim() : null;
@@ -231,15 +243,21 @@ export function changedLinesFromDiff(diff) {
       if (file && !result.has(file)) result.set(file, []);
       continue;
     }
-    const h = line.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+    const h = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
     if (h) {
-      next = Number(h[1]);
+      oldNext = Number(h[1]);
+      next = Number(h[2]);
       continue;
     }
     if (!file) continue;
-    if (line.startsWith("-## ")) result.headings.add(oldFile ?? file);
+    // 名前を変えた記事でも、変更後のパスで記録する（対象の判定は変更後のパスで引くため）。
+    if (line.startsWith("-## ") && !isOldCode(oldFile ?? file, oldNext)) result.headings.add(file);
     if (line.startsWith("+")) result.get(file).push(next++);
-    else if (!line.startsWith("-") && !line.startsWith("\\")) next++;
+    else if (line.startsWith("-")) oldNext++;
+    else if (!line.startsWith("\\")) {
+      next++;
+      oldNext++;
+    }
   }
   return result;
 }
@@ -266,7 +284,12 @@ function main(argv) {
     // 未コミットの変更も含めるため、基準との merge base と作業ツリーを比べる。未追跡の記事は全行を変えた行とみなす。
     const git = (args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
     const mergeBase = git(["merge-base", base, "HEAD"]).trim();
-    changed = changedLinesFromDiff(git(["diff", "--no-ext-diff", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "--ignore-cr-at-eol", "-U0", mergeBase, "--", "_articles_ja", "_articles_en"]));
+    const oldCode = new Map();
+    const isOldCode = (oldPath, oldLine) => {
+      if (!oldCode.has(oldPath)) oldCode.set(oldPath, parse(git(["show", `${mergeBase}:${oldPath}`])).inCode);
+      return oldCode.get(oldPath)[oldLine - 1] === true;
+    };
+    changed = changedLinesFromDiff(git(["diff", "--no-ext-diff", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "--ignore-cr-at-eol", "-U0", mergeBase, "--", "_articles_ja", "_articles_en"]), isOldCode);
     for (const f of git(["ls-files", "--others", "--exclude-standard", "--", "_articles_ja", "_articles_en"]).split("\n")) {
       if (!f.endsWith(".md")) continue;
       const n = readFileSync(f, "utf8").split("\n").length;
