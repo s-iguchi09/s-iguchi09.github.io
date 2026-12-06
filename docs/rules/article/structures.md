@@ -30,7 +30,8 @@
 そこで、導入には見出しを付けず、注意点と結論は中身を表す見出しにし、検証した環境は末尾に置く（[共通の約束](#共通の約束)）。
 AdSense の公式動画「[AdSense Site Approvals series | Quality Content](https://www.youtube.com/watch?v=poU80MgSvrY)」は同じ文章や内容の繰り返しを避けるよう求めているが、見出しの語の一致がそれに当たるかは公表されていない。
 この変更の目的も、審査対策ではなく、見出しを拾い読みすれば記事の中身が分かるようにすることである。
-この規則は 2026-12-06 以降に書く記事と、既存の記事の見出しを書き換えるときに当てはめる。既存の記事の見出しは、この規則の変更とは別の PR で書き換える。
+この規則は 2026-12-06 以降に書く記事と、既存の記事の見出しを書き換えるときに当てはめる。見出しを書き換えるとは、既存の汎用の見出し（日本語版の `概要`・`前提・対象環境`・`注意点`・`まとめ`、英語版の `Overview`・`Prerequisites / Environment`・`Prerequisites and Environment` など）のどれかを書き換えることをいい、そのときは残りの汎用の見出しも同じ PR で書き換える。節を足すだけの補強は含まない。
+既存の記事の見出しは、この規則の変更とは別の PR で書き換える。
 
 ---
 
@@ -191,7 +192,7 @@ AdSense の公式動画「[AdSense Site Approvals series | Quality Content](http
 - `制約と境界` には、動かない条件・カルチャ依存・エスケープ規則など、リファレンスとして引かれる情報を集める。
 - `（結論）` は置かなくてよい。結論が 1 つに収束しないため。落とし穴は `制約と境界` に集める。
 
-**例:** `wpf-binding-stringformat-number-currency-date`（既にこの形）、`wpf-datagrid-sorting`
+**例:** `wpf-binding-stringformat-number-currency-date`（汎用の見出しの節を除いて既にこの形）、`wpf-datagrid-sorting`
 
 ---
 
@@ -206,7 +207,7 @@ AdSense の公式動画「[AdSense Site Approvals series | Quality Content](http
 - **実装コード全体を先に出し、そこから原則を抽出する**順序にする。原則を先に並べると抽象論になる。
 - 原則の見出しには内容を書く（`設計原則 1: 引数検証とイテレータの分離`）。
 
-**例:** `linq-backport-netframework-to-net5`（既にこの形）
+**例:** `linq-backport-netframework-to-net5`（汎用の見出しの節を除いて既にこの形）
 
 ---
 
