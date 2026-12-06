@@ -8,10 +8,10 @@ excerpt: "A practical guide to formatting numbers, currency, and dates with Bind
 image: /images/articles/wpf-binding-stringformat-number-currency-date/stringformat-converterculture.png
 ---
 
-In WPF data binding, a `double`, `decimal`, or `DateTime` is displayed as the result of its default `ToString()`; `Binding.StringFormat` turns it into a display format such as "$1,235" or "July 17, 2026" in a single line of XAML, without implementing an `IValueConverter`.
-The culture used for that formatting, however, is not the OS regional setting but the element's `Language`, which defaults to `en-US`, so an app running with Japanese regional settings still shows a dollar sign and `M/d/yyyy` until `ConverterCulture` is set or the `Language` default is overridden.
+In WPF data binding, a `double`, `decimal`, or `DateTime` is displayed as the result of its default `ToString()`; `Binding.StringFormat` turns numbers, currency, and dates into a display format in a single line of XAML, without implementing an `IValueConverter`.
+The culture used for that formatting, however, is not the OS regional setting but the element's `Language`, which defaults to `en-US`, so an app running with Japanese regional settings still shows a dollar sign, and the short date (`d`) as `M/d/yyyy`, until `ConverterCulture` is set or the `Language` default is overridden.
 On `ContentControl`-derived controls such as `Label` and `Button`, `StringFormat` has no effect and `ContentStringFormat` is used instead.
-`StringFormat` is available from .NET Framework 3.5 SP1, and the examples in this article are written for .NET 8 / C# 12.
+`StringFormat` is available in WPF on .NET Framework 3.5 SP1 and later and on .NET Core 3.0 and later.
 
 ---
 
@@ -139,7 +139,7 @@ The value of each child `Binding` is assigned in order to the placeholder with t
 
 ## Constraints and boundaries
 
-The constraints shared by numbers, currency, and dates are collected here.
+The constraints shared by numbers, currency, and dates, and what each approach applies to, are collected here.
 
 ### Measured: The Culture Used, and the Target Property Type
 
@@ -263,7 +263,9 @@ To display currency and dates for a region, the culture is made explicit with `C
 - Tested on: .NET 10 / Windows 11 (Japanese regional settings)
 - Target control / feature: `Binding.StringFormat` and `ContentStringFormat` (checked on `TextBlock` and `Label`)
 - Architecture: MVVM (numeric and date properties on a ViewModel displayed in the View)
-- How it was measured: the table and the figures come from `BindingStringFormatScene` in `tools/screenshot-capture`. It reads the default value of `FrameworkElement.Language` and `CultureInfo.CurrentCulture`, and compares them against the strings actually rendered, read out of the visual tree
+- How it was measured: the table and the figures come from `BindingStringFormatScene` in `tools/screenshot-capture`.
+  It reads the default value of `FrameworkElement.Language` and `CultureInfo.CurrentCulture`, and compares them against the displayed strings.
+  For a `TextBlock` it reads `Text`; for a `Label` it reads the text of the `TextBlock` generated in its visual tree.
 
 ---
 

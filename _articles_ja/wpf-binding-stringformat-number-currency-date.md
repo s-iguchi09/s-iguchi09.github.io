@@ -7,14 +7,14 @@ excerpt: "コンバーターを書かずに Binding.StringFormat で数値・通
 image: /images/articles/wpf-binding-stringformat-number-currency-date/stringformat-converterculture.png
 ---
 
-WPF のバインディングで `double`・`decimal`・`DateTime` を表示すると既定の `ToString()` の結果がそのまま出るが、`Binding.StringFormat` を使えば `IValueConverter` を書かずに、XAML の 1 行で価格を「¥1,235」、日付を「2026年7月17日」のような表示用の書式にできる。
-ただし書式化に使うカルチャは OS の地域設定ではなく要素の `Language`（既定は `en-US`）なので、日本語の OS でも通貨は `$`、日付は `M/d/yyyy` になり、`ConverterCulture` か `Language` の既定値の上書きが要る。
+WPF のバインディングで `double`・`decimal`・`DateTime` を表示すると既定の `ToString()` の結果がそのまま出るが、`Binding.StringFormat` を使えば `IValueConverter` を書かずに、XAML の 1 行で数値・通貨・日付を表示用の書式にできる。
+ただし書式化に使うカルチャは OS の地域設定ではなく要素の `Language`（既定は `en-US`）なので、日本語の OS でも通貨は `$`、短い日付（`d`）は `M/d/yyyy` になり、`ConverterCulture` か `Language` の既定値の上書きが要る。
 `Label` や `Button` などの `ContentControl` では `StringFormat` が効かず、`ContentStringFormat` を使う。
-`StringFormat` は .NET Framework 3.5 SP1 以降で使え、本記事の例は .NET 8 / C# 12 で書いている。
+`StringFormat` は .NET Framework 3.5 SP1 以降と .NET Core 3.0 以降の WPF で使える。
 
 ---
 
-## 基本の使い方: 書式指定子だけか、複合書式指定文字列か
+## 基本の使い方: 書式指定子と複合書式指定文字列
 
 `Binding.StringFormat` に指定する書式は、`string.Format` に渡すものと同じ書式指定文字列である。
 したがって、`C`(通貨)・`N`(数値)・`P`(パーセント)といった標準書式指定子や、`#,0.##` などのカスタム書式指定子がそのまま使える。
@@ -138,7 +138,7 @@ WPF の既定ではこのカルチャが `en-US` になるため、日本語環�
 
 ## 制約と境界
 
-数値・通貨・日付のどれにも共通する制約を、ここに集める。
+数値・通貨・日付のどれにも共通する制約と、方法ごとの適用対象を、ここに集める。
 
 ### 実測: 書式化に使われるカルチャとターゲットの型
 
@@ -262,7 +262,9 @@ FrameworkElement.LanguageProperty.OverrideMetadata(
 - 検証環境: .NET 10 / Windows 11（日本語環境）
 - 対象コントロール・機能: `Binding.StringFormat` と `ContentStringFormat`（`TextBlock` と `Label` で確かめた）
 - アーキテクチャ: MVVM（ViewModel の数値・日付プロパティを View へ表示する）
-- 計測の方法: 表と図は `tools/screenshot-capture` の `BindingStringFormatScene` で取得した。`FrameworkElement.Language` の既定値と `CultureInfo.CurrentCulture` を読み出し、実際に描画された文字列を visual ツリーから読み取って突き合わせた
+- 計測の方法: 表と図は `tools/screenshot-capture` の `BindingStringFormatScene` で取得した。
+  `FrameworkElement.Language` の既定値と `CultureInfo.CurrentCulture` を読み出し、表示された文字列と突き合わせた。
+  表示された文字列は、`TextBlock` では `Text` を、`Label` では visual ツリー上に生成された `TextBlock` の文字列を読み取った。
 
 ---
 

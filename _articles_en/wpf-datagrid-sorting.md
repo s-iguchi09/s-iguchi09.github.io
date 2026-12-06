@@ -128,7 +128,10 @@ Measured on .NET 10 / Windows 11 on the default view of a three-item collection,
 - Tested on: .NET 10 / Windows 11
 - Target control / feature: WPF `DataGrid` (`System.Windows.Controls`)
 - Architecture: code-behind (the examples operate on the `DataGrid` directly)
-- How it was measured: the tables and the figure come from `DataGridSortingScene` in `tools/screenshot-capture`. It reads `SortMemberPath`, `CanUserSort`, and the order after sorting from `DataGrid` instances that differ only in their column declarations, and reads the `CustomSort` and `SortDescriptions` values and the selection after `Items.Refresh()` from a `ListCollectionView`
+- How it was measured: the tables and the figure come from `DataGridSortingScene` in `tools/screenshot-capture`.
+  It reads `SortMemberPath`, `CanUserSort`, and the order after sorting from `DataGrid` instances that differ only in their column declarations.
+  It reads the `CustomSort` and `SortDescriptions` values from a `ListCollectionView`.
+  It selects a row in a `DataGrid` bound to the same collection, calls `Items.Refresh()`, and then reads `SelectedItem` and `CurrentCell`.
 
 ---
 

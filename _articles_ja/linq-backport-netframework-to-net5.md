@@ -9,8 +9,9 @@ image: /images/articles/linq-backport-netframework-to-net5/linq-append-prepend-t
 ---
 
 .NET Framework 4.8 には `TakeLast`・`SkipLast` が無く、最後の版である 4.8（2019 年）と 4.8.1（2022 年）にも新しい LINQ の演算子は加わっていないため、拡張メソッド（ポリフィル）で補うことになるが、標準 LINQ と同じ使用感を再現するにはシグネチャを揃えるだけでは足りない。
-**ただし「.NET Core で追加されたから .NET Framework には無い」と一括りにはできない。** 実測すると `Append` と `Prepend` は .NET Framework 4.7.1 以降で使える。
-本記事は .NET Core 1.0〜2.0 期に追加されたこの 4 メソッドの実装から、引数検証とイテレータの分離・バッファリングの最小化・条件付きコンパイルによる移行ガードの 3 原則を導き、この 3 原則は .NET 6 以降で追加されたメソッド群のバックポート（文末の関連記事）にも共通する。
+**ただし .NET Core で追加されたメソッドがすべて .NET Framework に無いわけではなく、実測すると `Append` と `Prepend` は .NET Framework 4.7.1 以降で使える。**
+本記事は、.NET Core 1.0〜2.0 期に追加されたこの 4 メソッドの実装から、引数検証とイテレータの分離・バッファリングの最小化・条件付きコンパイルによる移行ガードの 3 原則を導く。
+この 3 原則は、.NET 6 以降で追加されたメソッド群のバックポート（文末の関連記事）にも共通する。
 対象は .NET Framework 4.8 で、.NET 5 以降へ移行すると、コードを書き換えずに本家の実装へ切り替わる。
 
 ---
@@ -418,19 +419,13 @@ namespace System.Linq
 ## 検証した環境
 
 - 検証環境: .NET 10 / Windows 11（.NET SDK 10.0.302）
-- 対象フレームワーク: .NET Framework 4.8（バックポート先）/ .NET 5 以降（将来の移行先）
-- 対象: LINQ の 4 メソッド（`Append` / `Prepend` / `TakeLast` / `SkipLast`）
-- 計測の方法: 表と図は `tools/screenshot-capture` の `LinqBackportNet5Scene` で取得した。条件は次のとおり
+- 対象コントロール・機能: LINQ の 4 メソッド（`Append` / `Prepend` / `TakeLast` / `SkipLast`）
+- 検証したターゲット: `net46`・`net47`・`net471`・`net48`（BCL にメソッドがあるかの確認）、`net48` と `net10.0`（結果の突き合わせ）
+- 計測の方法: 表と図は `tools/screenshot-capture` の `LinqBackportNet5Scene` で取得した（条件は次のとおり）
 
 `net48` でビルドした結果（`TakeLast` / `SkipLast` はポリフィル、`Append` / `Prepend` は .NET Framework 4.7.1 以降にある BCL 版）を、`net10.0` の本家と同じ入力で突き合わせた。
 `TakeLast` / `SkipLast` は件数指定の端の扱いを自作の実装で誤りやすいため、0・要素数（5）を超える件数（10）・負数を重点的に比べている。
 あわせて、4 メソッドがそれぞれどのターゲットの BCL にあるかと、プロジェクト形式によるシンボル定義の違いも、実際にビルドして調べた。
-分かった点は次のとおり。
-
-- `Append` / `Prepend` は .NET Framework 4.7.1 以降の BCL に存在するため、ポリフィルを足すと衝突する。
-- `TakeLast` / `SkipLast` に 0・要素数（5）を超える件数（10）・負数を渡した場合の結果は、両ターゲットで一致する。
-- 空の並びに対する `TakeLast` の結果も、両ターゲットで一致する。
-- `NET471_OR_GREATER` は SDK 形式の暗黙定義に依存する。暗黙定義を切った場合と従来形式のプロジェクトでは同じソースが `CS0121` になり、`DefineConstants` で明示すれば通る。
 
 ---
 
