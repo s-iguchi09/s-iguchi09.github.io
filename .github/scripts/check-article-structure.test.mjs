@@ -174,6 +174,13 @@ test("画像だけの行は導入文の文数に入れない", () => {
   assert.ok(!checkArticle(text, "_articles_ja/a.md").some((e) => /導入文/.test(e.message)));
 });
 
+test("HTML コメントの中の見出しを見出しとみなさない", () => {
+  const old = "---\ndate: 2026-04-20\n---\n\n<!--\n## 検証した環境\n-->\n\n## 概要\n\nx\n";
+  assert.equal(isTarget(old, "_articles_ja/a.md"), false);
+  const text = GOOD_JA.replace("本文。", "<!-- メモ\n## まとめ\n-->");
+  assert.deepEqual(checkArticle(text, "_articles_ja/a.md"), []);
+});
+
 test("行頭のインラインコードをフェンスと取り違えない", () => {
   const text = GOOD_JA.replace("本文。", "```literal``` を使う。");
   assert.deepEqual(checkArticle(text, "_articles_ja/a.md"), []);

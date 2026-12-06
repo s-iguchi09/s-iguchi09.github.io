@@ -109,7 +109,15 @@ export function parse(text) {
   // コードブロックの中の行に印を付ける（中の `##` や `---` を見出し・区切りと取り違えないため）。
   const inCode = new Array(lines.length).fill(false);
   let fence = null;
+  // HTML コメントの中の行も同じ印を付ける（kramdown はコメントの中の Markdown を見出しにしない）。
+  let inComment = false;
   for (let i = bodyStart; i < lines.length; i++) {
+    if (!fence && (inComment || lines[i].trimStart().startsWith("<!--"))) {
+      inCode[i] = true;
+      const from = inComment ? 0 : lines[i].indexOf("<!--") + 4;
+      inComment = !lines[i].slice(from).includes("-->");
+      continue;
+    }
     const m = lines[i].match(/^ {0,3}(`{3,}|~{3,})/);
     if (fence) {
       inCode[i] = true;
