@@ -148,7 +148,7 @@ The outcome can be confirmed by displaying the elements and reading the text tha
 {% include tables/articles/wpf-binding-stringformat-number-currency-date/stringformat-culture-matrix.en.md %}
 
 Measured on .NET 10 / Windows 11 with Japanese regional settings, reading the rendered string from <code>Text</code> for a <code>TextBlock</code> and out of the visual tree for a <code>Label</code>.
-The first two rows instead hold the values read from the default of <code>FrameworkElement.Language</code> and from <code>CultureInfo.CurrentCulture</code>.
+The first two rows, by contrast, hold the values read from the default of <code>FrameworkElement.Language</code> and from <code>CultureInfo.CurrentCulture</code>.
 <code>rendered text</code> is the string as displayed.
 {: .table-caption}
 

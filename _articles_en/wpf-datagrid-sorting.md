@@ -55,7 +55,8 @@ Measured on .NET 10 / Windows 11, varying only the column declaration. <code>ord
 
 The fourth row is the one to note.
 A `DataGridTemplateColumn` without a `Binding` ends up with an empty `SortMemberPath`, and **`CanUserSort` becomes `False`** as well.
-It stays out of sorting even with `CanUserSortColumns` set to `True`. Making a template column sortable requires stating `SortMemberPath` explicitly; the last row, a template column with `SortMemberPath="Name"`, sorted by name.
+It stays out of sorting even with `CanUserSortColumns` set to `True`.
+Making a template column sortable requires stating `SortMemberPath` explicitly; the last row, a template column with `SortMemberPath="Name"`, sorted by name.
 
 ---
 

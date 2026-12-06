@@ -414,7 +414,7 @@ The choice of version-specific symbols (`NET6_0_OR_GREATER` and friends) is cove
 | `TakeLast` / `SkipLast` | O(count) | Sliding window over a `Queue<T>` |
 
 If these four methods are all that is missing, a hand-rolled polyfill avoids adding an external dependency.
-When methods from .NET 6 and later are also needed, the same principles carry over with version-specific guards layered on top (see the related articles).
+When methods from .NET 6 and later are also needed, the placement in the `System.Linq` namespace and the migration guard carry over unchanged, and guards are layered on top with a symbol that changes from version to version (see the related articles).
 
 ---
 
@@ -426,6 +426,7 @@ When methods from .NET 6 and later are also needed, the same principles carry ov
   A `net48` build (the polyfill for `TakeLast` / `SkipLast`, and the BCL versions of `Append` / `Prepend`, which exist from .NET Framework 4.7.1) was run on the same input as a `net10.0` build, and the results compared.
   Edge counts are easy to get wrong in a hand-written `TakeLast` / `SkipLast`, so 0, a count (10) beyond the element count (5), and negative counts were compared in particular.
   Which targets (`net46`, `net47`, `net471`, `net48`, `net10.0`) have the four methods in the BCL, and how the project format (`net48` as an SDK-style project and as a legacy-format `v4.8` project) affects symbol definitions, were also checked by actually building.
+  The legacy-format configurations were built with the MSBuild that ships with Visual Studio, not with `dotnet build`.
 
 ---
 

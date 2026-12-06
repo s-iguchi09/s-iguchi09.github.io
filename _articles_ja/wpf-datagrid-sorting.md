@@ -56,7 +56,9 @@ WPF の `DataGrid` は、列ヘッダーのクリックで行を昇順・降順�
 
 注目すべきは 4 行目である。
 `Binding` を持たない `DataGridTemplateColumn` では `SortMemberPath` が空になり、**`CanUserSort` も `False` になる**。
-`CanUserSortColumns` を `True` にしていても、並び替えの対象にならない。テンプレート列を並び替え可能にするには `SortMemberPath` を明示する。最終行の、`SortMemberPath="Name"` を明示したテンプレート列は名前順に並んだ。
+`CanUserSortColumns` を `True` にしていても、並び替えの対象にならない。
+テンプレート列を並び替え可能にするには `SortMemberPath` を明示する。
+最終行の、`SortMemberPath="Name"` を明示したテンプレート列は名前順に並んだ。
 
 ---
 
