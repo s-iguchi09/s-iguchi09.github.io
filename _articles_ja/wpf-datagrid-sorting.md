@@ -102,7 +102,7 @@ priceCol.SortDirection = ListSortDirection.Descending;
 なお、複数キーによる多段ソートは `SortDescriptions` に複数の `SortDescription` を追加すれば表現できるため、`CustomSort` は不要である。
 ここで注意が必要なのは戻り値の型である。
 `CollectionViewSource.GetDefaultView` が返すのは `ICollectionView` であり、この型は `CustomSort` を公開していない。
-`IList` を実装するコレクション（`List<T>` や `ObservableCollection<T>`）では具象型が `ListCollectionView` になるが、`IBindingList` を実装する `DataView` や、`IList` を実装しない `HashSet<T>` などをソースとするビューはそうではない（[`CollectionView` のリファレンス](https://learn.microsoft.com/dotnet/api/system.windows.data.collectionview)の備考）。
+`IBindingList` を実装せず `IList` を実装するコレクション（`List<T>` や `ObservableCollection<T>`）では具象型が `ListCollectionView` になるが、`IBindingList` を実装する `DataView` や、`IList` を実装しない `HashSet<T>` などをソースとするビューはそうではない（[`CollectionView` のリファレンス](https://learn.microsoft.com/dotnet/api/system.windows.data.collectionview)の備考）。
 そのため、例外を投げうる無条件のキャストではなく、パターンマッチで型を絞り込む。
 この節も `DataGrid` が並べ替えに使うビューそのものを示すため、例のコードは `dataGrid.ItemsSource` から既定のビューを取り出す。
 
