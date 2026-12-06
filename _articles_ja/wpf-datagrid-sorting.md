@@ -104,6 +104,7 @@ priceCol.SortDirection = ListSortDirection.Descending;
 `CollectionViewSource.GetDefaultView` が返すのは `ICollectionView` であり、この型は `CustomSort` を公開していない。
 インメモリのコレクションでは具象型が `ListCollectionView` になるが、`DataView` などをソースとするビューはそうではない。
 そのため、例外を投げうる無条件のキャストではなく、パターンマッチで型を絞り込む。
+この節も `DataGrid` が並べ替えに使うビューそのものを示すため、例のコードは `dataGrid.ItemsSource` から既定のビューを取り出す。
 
 ```csharp
 if (CollectionViewSource.GetDefaultView(dataGrid.ItemsSource) is ListCollectionView view)

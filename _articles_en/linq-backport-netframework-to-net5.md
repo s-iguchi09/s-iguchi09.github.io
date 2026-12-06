@@ -414,7 +414,7 @@ The choice of version-specific symbols (`NET6_0_OR_GREATER` and friends) is cove
 | `TakeLast` / `SkipLast` | O(count) | Sliding window over a `Queue<T>` |
 
 If these four methods are all that is missing, a hand-rolled polyfill avoids adding an external dependency.
-When methods from .NET 6 and later are also needed, the placement in the `System.Linq` namespace and the migration guard carry over unchanged, and guards are layered on top with a symbol that changes from version to version (see the related articles).
+When methods from .NET 6 and later are also needed, the placement in the `System.Linq` namespace and the migration guard mechanism carry over unchanged, and guards are layered on top with a symbol that changes from version to version (see the related articles).
 
 ---
 
