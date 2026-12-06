@@ -6,6 +6,7 @@
 // 持つもの（見出しを新しい規則で書いた記事）と、date が NEW_RULE_DATE 以降のもの（新しい規則で書くべき記事）。
 // 見出しを書き換えていない既存の記事は対象にしない（structures.md の規則の範囲と同じ）。
 // --base を渡したときは、その基準から `##` の見出しの行を消した記事（改名・削除・並べ替え）も対象にする。
+// 名前を変えた記事は変更後のパスで対象にし、変更前のコードブロックの中で消した `## ` の行は数えない。
 // 節を足すだけの記事は対象にしない。見出しの誤字の訂正は機械では見分けられないので、対象になる。
 //
 // 調べること:
@@ -233,18 +234,26 @@ export function changedLinesFromDiff(diff, isOldCode = () => false) {
   let file = null;
   let next = 0;
   let oldNext = 0;
+  // `--- `・`+++ ` をファイルの見出しとして読むのは、`diff --git` の行から最初の `@@` までだけ
+  // （記事の中の `-- ` や `++ ` で始まる行を消した・足した diff の行と取り違えないため）。
+  let inHeader = false;
   for (const line of diff.split("\n")) {
-    if (line.startsWith("--- ")) {
+    if (line.startsWith("diff --git ")) {
+      inHeader = true;
+      continue;
+    }
+    if (inHeader && line.startsWith("--- ")) {
       oldFile = line.startsWith("--- a/") ? line.slice(6).trim() : null;
       continue;
     }
-    if (line.startsWith("+++ ")) {
+    if (inHeader && line.startsWith("+++ ")) {
       file = line.startsWith("+++ b/") ? line.slice(6).trim() : null;
       if (file && !result.has(file)) result.set(file, []);
       continue;
     }
     const h = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
     if (h) {
+      inHeader = false;
       oldNext = Number(h[1]);
       next = Number(h[2]);
       continue;

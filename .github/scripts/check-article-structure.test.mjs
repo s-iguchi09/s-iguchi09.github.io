@@ -132,6 +132,11 @@ test("diff から変えた行の番号を集める", () => {
   // 名前を変えた記事は変更後のパスで記録する。
   const moved = renamed.replace("--- a/_articles_ja/a.md", "--- a/_articles_ja/old.md");
   assert.ok(changedLinesFromDiff(moved).headings.has("_articles_ja/a.md"));
+  // 記事の中の `-- `・`++ ` で始まる行を消した・足した diff の行を、ファイルの見出しと取り違えない。
+  const dashes = diff.replace("-old\n+new", "--- dashes\n-## 概要\n+++ plus");
+  const r = changedLinesFromDiff(dashes, (_, line) => line === 10);
+  assert.deepEqual(r.get("_articles_ja/a.md"), [4, 5, 12]);
+  assert.equal(r.headings.size, 1);
 });
 
 test("excerpt の \\\" は 1 字と数える", () => {
