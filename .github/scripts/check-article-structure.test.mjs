@@ -160,6 +160,16 @@ test("excerpt と date の単一引用符を外す", () => {
   assert.equal(isTarget(old, "_articles_ja/a.md"), true);
 });
 
+test("excerpt の \\\\ は 1 字と数える", () => {
+  const text = ja(GOOD_JA.split("---\n").slice(2).join("---\n"), "あ".repeat(139) + "\\\\");
+  assert.ok(!checkArticle(text, "_articles_ja/a.md").some((e) => /excerpt/.test(e.message)));
+});
+
+test("画像だけの行は導入文の文数に入れない", () => {
+  const text = GOOD_JA.replace("二文目である。\n", "二。\n三。\n四。\n五。\n![図](figure.png)\n");
+  assert.ok(!checkArticle(text, "_articles_ja/a.md").some((e) => /導入文/.test(e.message)));
+});
+
 test("行頭のインラインコードをフェンスと取り違えない", () => {
   const text = GOOD_JA.replace("本文。", "```literal``` を使う。");
   assert.deepEqual(checkArticle(text, "_articles_ja/a.md"), []);

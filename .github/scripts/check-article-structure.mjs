@@ -98,8 +98,8 @@ export function parse(text) {
       const m = lines[i].match(/^([A-Za-z_]+):\s*(.*)$/);
       if (!m) continue;
       const v = m[2];
-      // YAML の引用符を外して値に戻す（二重引用符は \" を、単一引用符は '' をほどく）。
-      if (/^".*"$/.test(v)) fm[m[1]] = v.slice(1, -1).replace(/\\"/g, '"');
+      // YAML の引用符を外して値に戻す（二重引用符は \" と \\ を、単一引用符は '' をほどく）。
+      if (/^".*"$/.test(v)) fm[m[1]] = v.slice(1, -1).replace(/\\(["\\])/g, "$1");
       else if (/^'.*'$/.test(v)) fm[m[1]] = v.slice(1, -1).replace(/''/g, "'");
       else fm[m[1]] = v;
     }
@@ -211,7 +211,7 @@ export function checkArticle(text, path, changedLines = null) {
   for (let i = bodyStart; i < lines.length; i++) {
     const t = lines[i].trim();
     if (!inCode[i] && (t === "---" || t.startsWith("## "))) break;
-    if (inCode[i] || t === "" || t.startsWith("|") || t.startsWith("<") || t.startsWith("{%")) continue;
+    if (inCode[i] || t === "" || t.startsWith("|") || t.startsWith("<") || t.startsWith("{%") || /^!\[[^\]]*\]\([^)]*\)$/.test(t)) continue;
     introSentences += countSentences(t, lang);
   }
   if (introSentences < 2 || introSentences > 5) add(bodyStart + 1, `導入文が ${introSentences} 文（2〜5 文にする）`);
