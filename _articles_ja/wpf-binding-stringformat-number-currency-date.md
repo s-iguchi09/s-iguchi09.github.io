@@ -147,6 +147,7 @@ WPF の既定ではこのカルチャが `en-US` になるため、日本語環�
 {% include tables/articles/wpf-binding-stringformat-number-currency-date/stringformat-culture-matrix.ja.md %}
 
 .NET 10 / 日本語環境の Windows 11 で、実際に描画された文字列を、`TextBlock` は `Text` から、`Label` は visual ツリーから読み取った結果。
+ただし 1・2 行目は、`FrameworkElement.Language` の既定値と `CultureInfo.CurrentCulture` を読み出した値である。
 「表示される文字列」の列は、表示された文字列そのものである。
 {: .table-caption}
 

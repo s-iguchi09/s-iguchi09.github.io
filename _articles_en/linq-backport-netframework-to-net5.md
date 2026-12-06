@@ -10,8 +10,8 @@ image: /images/articles/linq-backport-netframework-to-net5/linq-append-prepend-t
 
 .NET Framework 4.8 has no `TakeLast` or `SkipLast`, and its last versions, 4.8 (2019) and 4.8.1 (2022), gained no new LINQ operators, so the gap is filled with extension methods (polyfills); reproducing the exact feel of standard LINQ, however, takes more than matching signatures.
 **Not everything added in .NET Core is missing from .NET Framework, though: measured, `Append` and `Prepend` are available from .NET Framework 4.7.1.**
-This article derives three principles from implementing these four methods (`Append`, `Prepend`, `TakeLast`, `SkipLast`), added during the .NET Core 1.0–2.0 era: split argument validation from the iterator, minimize buffering, and guard migration with conditional compilation.
-Every backport of the methods added in .NET 6 and later (see the related articles at the end) builds on the same three.
+This article implements these four methods (`Append`, `Prepend`, `TakeLast`, `SkipLast`), added during the .NET Core 1.0–2.0 era, and shows the design decisions that keep lazy evaluation, the point at which exceptions are thrown, the number of elements held, and the switch-over on a framework upgrade the same as the built-in versions.
+Of these, placing the code in the `System.Linq` namespace and guarding migration with conditional compilation are used in the same form in the backports of the methods added in .NET 6 and later (see the related articles at the end).
 The target is .NET Framework 4.8, and moving to .NET 5 or later switches to the built-in implementation without touching code.
 
 ---
