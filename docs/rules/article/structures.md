@@ -58,7 +58,7 @@ AdSense の公式動画「[AdSense Site Approvals series | Quality Content](http
 型によらず守るもの。
 
 - **導入は見出しを付けずに本文の先頭に置く。** `## 概要` は置かない。導入文は 2〜5 文で、何が起きるか（何を扱うか）と結論の要点、動作対象の範囲（フレームワークとバージョンの範囲）を書く。導入文は記事ごとに書き下ろし（[`guidelines.md`](guidelines.md) §10）、記事ページの見出し部に出る `excerpt` の言い換えにしない。
-- **検証した環境は、末尾の `## 検証した環境` の節に書く**（本文に `関連記事` の節があればその前、無ければ記事の最後）。実際に動かした環境と計測の方法をここに集める（[`guidelines.md`](guidelines.md) §12.2）。`前提・対象環境` の節は置かない。
+- **検証した環境は、末尾の `## 検証した環境` の節に書く**（本文に `関連記事` の節があればその前、無ければ記事の最後）。実際に動かした環境と計測の方法をここに集める（[`guidelines.md`](guidelines.md) §12.2）。`関連記事` の節は各型の骨格に含めない。`前提・対象環境` の節は置かない。
 - **中身を表さない汎用の見出しを使わない。** `注意点` と `まとめ` は見出しの名前として使わず、その節が言っていることを見出しにする（`Shutdown では判定が効かない`、`方法の選び方` など）。
 - 英語版では、`検証した環境` を `Environment tested` とし、`Overview`・`Prerequisites / Environment`・`Prerequisites and Environment`・`Notes`・`Notes and Limitations`・`Caveats`・`Summary`・`Conclusion` のような汎用の見出しを使わない（[`template-en.md`](template-en.md)）。
 - 節の区切りに `---` を入れる。
@@ -133,7 +133,7 @@ AdSense の公式動画「[AdSense Site Approvals series | Quality Content](http
 - 壁の見出しには通し番号だけでなく**何の壁かを書く**。`第一の壁` だけでは見出しから中身が読めない。
 - 壁ごとに、それを越えたことを示す実測を置く。
 
-**例:** `wpf-validation-error-not-displayed`（本文が「3 段階のそれぞれを明示的に成立させる」と書いている）、`wpf-listbox-virtualization-selecteditems`
+**例:** `wpf-validation-error-not-displayed`（本文が「次の 3 段階が独立して成立して初めて画面に現れる」と書いている）、`wpf-listbox-virtualization-selecteditems`
 
 ---
 
