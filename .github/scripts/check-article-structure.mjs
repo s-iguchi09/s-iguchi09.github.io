@@ -71,9 +71,10 @@ const LANG = {
 };
 
 // 英語の文末の判定で、文の区切りと見なさない略語。etc. は文末にも来るので、次の文の頭が続かないときだけ区切りと見なさない。
-const EN_ABBREVIATIONS = ["e.g.", "i.e.", "vs.", "Fig.", "No."];
-// 英語の次の文の頭（大文字・数字・記号・.NET）。
-const EN_SENTENCE_START = String.raw`(?:[A-Z0-9\x60*(\[“"]|\.NET\b)`;
+const EN_ABBREVIATIONS = ["e.g.", "i.e.", "vs.", "Fig.", "No.", "approx."];
+// 英語の次の文の頭。強調・括弧・引用符の記号を飛ばした先が、大文字・数字・インラインコード・.NET であること。
+// 一覧に無い略語（approx. 以外の単位の略記など）の後ろに次の文の頭が続く書き方は、区切りと数える（このスクリプトでは見分けない）。
+const EN_SENTENCE_START = String.raw`(?:[*_(\[“"]*(?:[A-Z0-9\x60]|\.NET\b))`;
 
 // `## ` の見出しの行なら見出しの名前を返す（閉じの # は除く）。見出しでなければ null。
 export function headingText(line) {
