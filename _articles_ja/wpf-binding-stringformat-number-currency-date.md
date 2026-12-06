@@ -7,10 +7,10 @@ excerpt: "コンバーターを書かずに Binding.StringFormat で数値・通
 image: /images/articles/wpf-binding-stringformat-number-currency-date/stringformat-converterculture.png
 ---
 
-WPF のバインディングで `double`・`decimal`・`DateTime` を表示すると既定の `ToString()` の結果がそのまま出るが、`Binding.StringFormat` を使えば `IValueConverter` を書かずに、XAML の 1 行で数値・通貨・日付を表示用の書式にできる。
+WPF のバインディングで `double`・`decimal`・`DateTime` を表示すると既定の `ToString()` の結果がそのまま出るが、`Binding.StringFormat` に `C` や `d` などの書式指定子を渡せば、バインディングの側で表示用の文字列に変わる。
 ただし書式化に使うカルチャは OS の地域設定ではなく要素の `Language`（既定は `en-US`）なので、日本語の地域設定でも通貨は `$`、短い日付（`d`）は `M/d/yyyy` になり、`ConverterCulture` か `Language` の既定値の上書きが要る。
 `Label` や `Button` などの `ContentControl` では `StringFormat` が効かず、`ContentStringFormat` を使う。
-[`StringFormat`](https://learn.microsoft.com/dotnet/api/system.windows.data.bindingbase.stringformat) は .NET Framework 3.5 SP1 以降と .NET Core 3.0 以降の WPF で使える。
+`StringFormat` は .NET Framework 3.5 SP1 以降と、.NET Core 3.0 以降の WPF（[`BindingBase.StringFormat` のリファレンス](https://learn.microsoft.com/dotnet/api/system.windows.data.bindingbase.stringformat)）で使える。
 
 ---
 
@@ -258,10 +258,10 @@ FrameworkElement.LanguageProperty.OverrideMetadata(
 
 ## 検証した環境
 
-- 検証環境: .NET 10 / Windows 11（日本語環境）
+- 検証環境: .NET 10 / Windows 11（日本語の地域設定。`CultureInfo.CurrentCulture` は `ja-JP`）
 - 対象コントロール・機能: `Binding.StringFormat` と `ContentStringFormat`（`TextBlock` と `Label` で確かめた）
 - アーキテクチャ: 値を持つオブジェクトを、表では `Binding.Source` に、図では `DataContext` に直接設定した（ViewModel は使っていない）
-- 計測の方法: 表と図は `tools/screenshot-capture` の `BindingStringFormatScene` で取得した。
+- 計測の方法: カルチャとターゲットの型の表と 2 つの図は `tools/screenshot-capture` の `BindingStringFormatScene` で取得した。
   `FrameworkElement.Language` の既定値と `CultureInfo.CurrentCulture` を読み出し、表示された文字列と突き合わせた。
   表示された文字列は、`TextBlock` では `Text` を、`Label` では visual ツリー上に生成された `TextBlock` の文字列を読み取った。
 

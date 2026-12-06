@@ -133,9 +133,9 @@ if (CollectionViewSource.GetDefaultView(dataGrid.ItemsSource) is ListCollectionV
 - 検証環境: .NET 10 / Windows 11
 - 対象コントロール・機能: WPF `DataGrid`（`System.Windows.Controls`）
 - アーキテクチャ: コードビハインド（例のコードは `DataGrid` を直接操作する）
-- 計測の方法: 表と図は `tools/screenshot-capture` の `DataGridSortingScene` で取得した。
+- 計測の方法: 2 つの計測の表と図は `tools/screenshot-capture` の `DataGridSortingScene` で取得した。
   列の宣言だけを変えた `DataGrid` で、`SortMemberPath`・`CanUserSort`・並べ替えた後の順序を読み取った。
-  `ListCollectionView` で、`SortDescriptions` の件数、`CustomSort` が設定されているか、並び順を読み取った。
+  `ListCollectionView` で、操作ごとに `SortDescriptions` の件数と並び順を読み取り、`CustomSort` を設定した後に `SortDescription` を足すと `CustomSort` が `null` に戻るかを読み取った。
   同じコレクションにバインドした `DataGrid` で行を選んでから `Items.Refresh()` を呼び、`SelectedItem` と `CurrentCell` を読み取った。
 
 ---

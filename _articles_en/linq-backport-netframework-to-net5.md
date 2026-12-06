@@ -421,12 +421,11 @@ When methods from .NET 6 and later are also needed, the same principles carry ov
 
 - Tested on: .NET 10 / Windows 11 (.NET SDK 10.0.302)
 - Target control / feature: LINQ `Append`, `Prepend`, `TakeLast`, `SkipLast`
-- Targets tested: `net46`, `net47`, `net471`, `net48`, `net10.0` (whether the BCL has each method), and `net48` against `net10.0` (comparing results)
-- How it was measured: the tables and the figure come from `LinqBackportNet5Scene` in `tools/screenshot-capture` (the conditions follow)
-
-A `net48` build (the polyfill for `TakeLast` / `SkipLast`, and the BCL versions of `Append` / `Prepend`, which exist from .NET Framework 4.7.1) was run on the same input as a `net10.0` build, and the results compared.
-Edge counts are easy to get wrong in a hand-written `TakeLast` / `SkipLast`, so 0, a count (10) beyond the element count (5), and negative counts were compared in particular.
-Which targets have the four methods in the BCL, and how the project format affects symbol definitions, were also checked by actually building.
+- Targets tested: `net46`, `net47`, `net471`, `net48`, `net10.0` (whether the BCL has each method), `net48` against `net10.0` (comparing results), and `net48` as an SDK-style and a legacy-format (`v4.8`) project (checking symbol definitions)
+- How it was measured: the BCL availability table, the project format table, the polyfill-versus-built-in table, and the figure come from `LinqBackportNet5Scene` in `tools/screenshot-capture`.
+  A `net48` build (the polyfill for `TakeLast` / `SkipLast`, and the BCL versions of `Append` / `Prepend`, which exist from .NET Framework 4.7.1) was run on the same input as a `net10.0` build, and the results compared.
+  Edge counts are easy to get wrong in a hand-written `TakeLast` / `SkipLast`, so 0, a count (10) beyond the element count (5), and negative counts were compared in particular.
+  Which targets have the four methods in the BCL, and how the project format affects symbol definitions, were also checked by actually building.
 
 ---
 

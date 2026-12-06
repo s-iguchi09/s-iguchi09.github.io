@@ -420,12 +420,11 @@ namespace System.Linq
 
 - 検証環境: .NET 10 / Windows 11（.NET SDK 10.0.302）
 - 対象コントロール・機能: LINQ の 4 メソッド（`Append` / `Prepend` / `TakeLast` / `SkipLast`）
-- 検証したターゲット: `net46`・`net47`・`net471`・`net48`・`net10.0`（BCL にメソッドがあるかの確認）、`net48` と `net10.0`（結果の突き合わせ）
-- 計測の方法: 表と図は `tools/screenshot-capture` の `LinqBackportNet5Scene` で取得した（条件は次のとおり）
-
-`net48` でビルドした結果（`TakeLast` / `SkipLast` はポリフィル、`Append` / `Prepend` は .NET Framework 4.7.1 以降にある BCL 版）を、`net10.0` の本家と同じ入力で突き合わせた。
-`TakeLast` / `SkipLast` は件数指定の端の扱いを自作の実装で誤りやすいため、0・要素数（5）を超える件数（10）・負数を重点的に比べている。
-あわせて、4 メソッドがそれぞれどのターゲットの BCL にあるかと、プロジェクト形式によるシンボル定義の違いも、実際にビルドして調べた。
+- 検証したターゲット: `net46`・`net47`・`net471`・`net48`・`net10.0`（BCL にメソッドがあるかの確認）、`net48` と `net10.0`（結果の突き合わせ）、`net48` の SDK 形式と従来形式（`v4.8`）（シンボル定義の確認）
+- 計測の方法: BCL にあるかの表、プロジェクト形式の表、ポリフィルと本家の突き合わせの表、図は `tools/screenshot-capture` の `LinqBackportNet5Scene` で取得した。
+  `net48` でビルドした結果（`TakeLast` / `SkipLast` はポリフィル、`Append` / `Prepend` は .NET Framework 4.7.1 以降にある BCL 版）を、`net10.0` の本家と同じ入力で突き合わせた。
+  `TakeLast` / `SkipLast` は件数指定の端の扱いを自作の実装で誤りやすいため、0・要素数（5）を超える件数（10）・負数を重点的に比べている。
+  あわせて、4 メソッドがそれぞれどのターゲットの BCL にあるかと、プロジェクト形式によるシンボル定義の違いも、実際にビルドして調べた。
 
 ---
 
