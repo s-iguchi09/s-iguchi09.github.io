@@ -1,0 +1,40 @@
+name: Check article structure
+
+# 記事の構成の規則（docs/rules/article/structures.md の共通の約束、guidelines.md §8.2・§9）のうち、
+# 機械的に判定できるものを調べる。判定の中身は .github/scripts/check-article-structure.mjs の先頭のコメントにある。
+#
+# 必須チェックにした場合に待機のまま残らないよう、paths で絞らずにすべての PR で実行する。
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-article-structure:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # 変えた行の §9 を調べるため、基準のブランチとの merge base まで取る。
+          fetch-depth: 0
+
+      - name: Test the checker
+        run: node --test .github/scripts/check-article-structure.test.mjs
+
+      # PR では基準のブランチから変えた行の §9 も調べる。手動で走らせたときは §9 を見ない。
+      - name: Check articles
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            node .github/scripts/check-article-structure.mjs --base "origin/$BASE_REF"
+          else
+            node .github/scripts/check-article-structure.mjs
+          fi
