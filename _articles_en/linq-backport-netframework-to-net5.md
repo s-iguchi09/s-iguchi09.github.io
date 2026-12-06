@@ -85,7 +85,7 @@ The hand-rolled extension methods are deliberately defined in the same `System.L
 Existing source files already contain `using System.Linq;`, so no additional `using` directive is needed and the missing methods become available without changing a single line of calling code.
 
 This placement works in tandem with the migration guard described later (principle 3): when the project is eventually upgraded, the built-in implementation takes over without any edits at call sites.
-Had the methods lived in a custom namespace, every calling file would need its own `using` directive for it.
+Had the methods lived in a custom namespace, the calling code would need its own `using` directive for it.
 
 The following code makes all four methods available in a .NET Framework project with the same call syntax as the originals. It assumes a project that targets .NET Framework only; the `#if` guards are written for that case.
 Copy it into a file such as `LinqExtensions.Net5.cs`.
