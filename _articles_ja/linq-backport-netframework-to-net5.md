@@ -420,7 +420,7 @@ namespace System.Linq
 
 - 検証環境: .NET 10 / Windows 11（.NET SDK 10.0.302）
 - 対象コントロール・機能: LINQ の 4 メソッド（`Append` / `Prepend` / `TakeLast` / `SkipLast`）
-- 検証したターゲット: `net46`・`net47`・`net471`・`net48`（BCL にメソッドがあるかの確認）、`net48` と `net10.0`（結果の突き合わせ）
+- 検証したターゲット: `net46`・`net47`・`net471`・`net48`・`net10.0`（BCL にメソッドがあるかの確認）、`net48` と `net10.0`（結果の突き合わせ）
 - 計測の方法: 表と図は `tools/screenshot-capture` の `LinqBackportNet5Scene` で取得した（条件は次のとおり）
 
 `net48` でビルドした結果（`TakeLast` / `SkipLast` はポリフィル、`Append` / `Prepend` は .NET Framework 4.7.1 以降にある BCL 版）を、`net10.0` の本家と同じ入力で突き合わせた。

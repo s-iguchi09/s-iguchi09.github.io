@@ -11,11 +11,11 @@ image: /images/articles/wpf-binding-stringformat-number-currency-date/stringform
 In WPF data binding, a `double`, `decimal`, or `DateTime` is displayed as the result of its default `ToString()`; `Binding.StringFormat` turns numbers, currency, and dates into a display format in a single line of XAML, without implementing an `IValueConverter`.
 The culture used for that formatting, however, is not the OS regional setting but the element's `Language`, which defaults to `en-US`, so an app running with Japanese regional settings still shows a dollar sign, and the short date (`d`) as `M/d/yyyy`, until `ConverterCulture` is set or the `Language` default is overridden.
 On `ContentControl`-derived controls such as `Label` and `Button`, `StringFormat` has no effect and `ContentStringFormat` is used instead.
-`StringFormat` is available in WPF on .NET Framework 3.5 SP1 and later and on .NET Core 3.0 and later.
+[`StringFormat`](https://learn.microsoft.com/dotnet/api/system.windows.data.bindingbase.stringformat) is available in WPF on .NET Framework 3.5 SP1 and later and on .NET Core 3.0 and later.
 
 ---
 
-## Basic usage: a bare specifier or a composite format string
+## Basic usage: bare specifiers and composite format strings
 
 The format supplied to `Binding.StringFormat` is the same format string passed to `string.Format`.
 Therefore, standard specifiers such as `C` (currency), `N` (number), and `P` (percent), as well as custom specifiers such as `#,0.##`, are used directly.
@@ -241,10 +241,9 @@ When the format both begins with `{` and contains a comma or space, both the `{}
 
 ### What each approach applies to
 
-`Binding.StringFormat` is the lightest way to format a number, currency, or date for display without writing a converter.
-It is the first choice when the target is of type `string` and only a single value needs formatting.
-For `Label` and `Button`, `ContentStringFormat` is the choice; for combining multiple values, `MultiBinding.StringFormat`; and when a value transformation or complex conditional logic is required, `IValueConverter`.
-The following table summarizes the selection criteria by use case.
+`Binding.StringFormat` works only on a target property of type `string`, and only for a single value.
+`Label` and `Button` use `ContentStringFormat`, combining multiple values uses `MultiBinding.StringFormat`, and transforming the value itself or branching on conditions uses `IValueConverter`.
+The following table lists what each approach applies to.
 
 | Approach | Applies to | Multiple values | Best suited for |
 |---|---|---|---|
@@ -262,7 +261,7 @@ To display currency and dates for a region, the culture is made explicit with `C
 
 - Tested on: .NET 10 / Windows 11 (Japanese regional settings)
 - Target control / feature: `Binding.StringFormat` and `ContentStringFormat` (checked on `TextBlock` and `Label`)
-- Architecture: MVVM (numeric and date properties on a ViewModel displayed in the View)
+- Architecture: an object holding the values was set directly, as `Binding.Source` for the table and as `DataContext` for the figures (no ViewModel)
 - How it was measured: the table and the figures come from `BindingStringFormatScene` in `tools/screenshot-capture`.
   It reads the default value of `FrameworkElement.Language` and `CultureInfo.CurrentCulture`, and compares them against the displayed strings.
   For a `TextBlock` it reads `Text`; for a `Label` it reads the text of the `TextBlock` generated in its visual tree.

@@ -7,10 +7,10 @@ excerpt: "Covers built-in column-header sorting in the WPF DataGrid, sorting fro
 image: /images/articles/wpf-datagrid-sorting/datagrid-sort-glyph-sync.png
 ---
 
-The WPF `DataGrid` sorts its rows ascending or descending when a column header is clicked, and a column whose `SortMemberPath` resolves needs no extra code.  
-Sorting from code must update each column's `SortDirection` as well as `Items.SortDescriptions`; otherwise the header arrow disagrees with the row order.  
-Comparison rules that a `SortDescription` cannot express go through `ListCollectionView.CustomSort`, but `CustomSort` and `SortDescriptions` do not stack: only the one set last remains.  
-This applies to WPF on .NET 6 or later (C# 10 or later).  
+The WPF `DataGrid` sorts its rows ascending or descending when a column header is clicked, and a column whose `SortMemberPath` resolves needs no extra code.
+Sorting from code must update each column's `SortDirection` as well as `Items.SortDescriptions`; otherwise the header arrow disagrees with the row order.
+Comparison rules that a `SortDescription` cannot express go through `ListCollectionView.CustomSort`, but `CustomSort` and `SortDescriptions` do not stack: only the one set last remains.
+This applies to WPF on .NET 6 or later (C# 10 or later).
 
 ---
 
@@ -24,10 +24,10 @@ Each sorting requirement maps to one mechanism, and this article covers them in 
 | Programmatic sort     | `SortDescriptions` + update `SortDirection` |
 | Custom sort logic     | `ListCollectionView.CustomSort`             |
 
-For most line-of-business apps the default mechanism covers the common cases.  
+For most line-of-business apps the default mechanism covers the common cases.
 Reach for `CustomSort` only when the data requires special ordering that `SortDescription` cannot express.
 
-The examples assume the grid is bound to an observable collection of a `Product` type that exposes `Name` and `Price` properties.  
+The examples assume the grid is bound to an observable collection of a `Product` type that exposes `Name` and `Price` properties.
 
 By default, every column in a `DataGrid` is sortable as long as its `SortMemberPath` can be resolved against the bound data source:
 
@@ -130,7 +130,7 @@ Measured on .NET 10 / Windows 11 on the default view of a three-item collection,
 - Architecture: code-behind (the examples operate on the `DataGrid` directly)
 - How it was measured: the tables and the figure come from `DataGridSortingScene` in `tools/screenshot-capture`.
   It reads `SortMemberPath`, `CanUserSort`, and the order after sorting from `DataGrid` instances that differ only in their column declarations.
-  It reads the `CustomSort` and `SortDescriptions` values from a `ListCollectionView`.
+  From a `ListCollectionView` it reads the number of `SortDescriptions`, whether `CustomSort` is set, and the order.
   It selects a row in a `DataGrid` bound to the same collection, calls `Items.Refresh()`, and then reads `SelectedItem` and `CurrentCell`.
 
 ---

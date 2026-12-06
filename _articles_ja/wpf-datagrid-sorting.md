@@ -135,7 +135,7 @@ if (CollectionViewSource.GetDefaultView(dataGrid.ItemsSource) is ListCollectionV
 - アーキテクチャ: コードビハインド（例のコードは `DataGrid` を直接操作する）
 - 計測の方法: 表と図は `tools/screenshot-capture` の `DataGridSortingScene` で取得した。
   列の宣言だけを変えた `DataGrid` で、`SortMemberPath`・`CanUserSort`・並べ替えた後の順序を読み取った。
-  `ListCollectionView` で `CustomSort` と `SortDescriptions` の値を読み取った。
+  `ListCollectionView` で、`SortDescriptions` の件数、`CustomSort` が設定されているか、並び順を読み取った。
   同じコレクションにバインドした `DataGrid` で行を選んでから `Items.Refresh()` を呼び、`SelectedItem` と `CurrentCell` を読み取った。
 
 ---

@@ -421,7 +421,7 @@ When methods from .NET 6 and later are also needed, the same principles carry ov
 
 - Tested on: .NET 10 / Windows 11 (.NET SDK 10.0.302)
 - Target control / feature: LINQ `Append`, `Prepend`, `TakeLast`, `SkipLast`
-- Targets tested: `net46`, `net47`, `net471`, `net48` (whether the BCL has each method), and `net48` against `net10.0` (comparing results)
+- Targets tested: `net46`, `net47`, `net471`, `net48`, `net10.0` (whether the BCL has each method), and `net48` against `net10.0` (comparing results)
 - How it was measured: the tables and the figure come from `LinqBackportNet5Scene` in `tools/screenshot-capture` (the conditions follow)
 
 A `net48` build (the polyfill for `TakeLast` / `SkipLast`, and the BCL versions of `Append` / `Prepend`, which exist from .NET Framework 4.7.1) was run on the same input as a `net10.0` build, and the results compared.
