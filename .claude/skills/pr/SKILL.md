@@ -34,7 +34,7 @@ description: PR を作成し、レビュー(CodeRabbit 等)の Webhook 通知を
        (依頼者が一覧を取れなかったときは、レビュアーを起動しない)
        (`git fetch` に失敗すると、最新の `origin/main` を取れたと確かめられず、比べる相手の新しさと正しさを保証できないため。
        下の「未実行(推論)」の扱いは使わない)
-     - **レビュー範囲は PR の差分全体とすること。** 指摘への修正を push する前でも、直した箇所だけに絞らない。
+     - **レビュー範囲は PR の差分全体とすること。** 例外は、下の「止める条件」にある、直した後の 1 体での確認だけとする。
        直した箇所を重点的に見てほしいときは、範囲を狭めずに「特に見てほしい箇所」として添える
      - `.coderabbit.yaml` の `path_instructions` を読み、同じ基準で見ること
      - CodeRabbit がレビュー基準として自動で読むガイドラインを読み、同じ基準で見ること。
@@ -108,9 +108,11 @@ description: PR を作成し、レビュー(CodeRabbit 等)の Webhook 通知を
        PR が既にある場合(PR 作成後の修正 push など)は、PR へのコメントか PR 説明の更新で残す。
        どちらの場合もユーザーへ報告する。判断の原則の「指摘は件数を絞らない」は PR 上のレビュー指摘についてのもので、
        この独立レビューには適用しない(assertive に広く挙げさせるため、軽微なものまで直すと収束しないことがある)。
-   - **CodeRabbit CLI が使える環境では、push の前に `coderabbit review --agent --base main` も実行する。** 上の独立レビューのあとに実行し、
+   - **CodeRabbit CLI が使える環境では、push の前に `coderabbit review --agent --base main --include-untracked` も実行する。** 上の独立レビューのあとに実行し、
      指摘は独立レビューの指摘と同じ基準で直す。CLI の回数は PR の再レビューの上限とは別に数えられる。
      コマンドが無い(`coderabbit --version` が失敗する)環境では省く。
+     Windows では、インストールの直後に開いていたシェルには PATH が通っていないので、`$LOCALAPPDATA/Programs/coderabbit/coderabbit.exe` をフルパスで呼ぶ。
+     レビューは数分かかり、出力は 1 行 1 件の JSON(`type` が `finding` の行が指摘)なので、`run_in_background` で実行してファイルに書き出す。
    - **CodeRabbit の代わりではない。** マージの条件は引き続き Phase 4 のマージ直前チェックリストとする。
    - 経緯:PR #165(既存記事の `seo_title` 修正と、タイトルのレビュー観点の規約への追加)は、この手順を入れずに push した。
      CodeRabbit が規約どうしの表記ゆれや曖昧な期間指定を 1 回に 1〜5 件ずつ指摘し、再レビューのたびに 1 時間待った。

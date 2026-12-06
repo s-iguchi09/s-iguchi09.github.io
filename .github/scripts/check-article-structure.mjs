@@ -18,7 +18,7 @@
 //
 // 使い方:
 //   node .github/scripts/check-article-structure.mjs                         # 対象の記事すべて（§9 は見ない）
-//   node .github/scripts/check-article-structure.mjs --base origin/main      # あわせて、基準から変えた行の §9
+//   node .github/scripts/check-article-structure.mjs --base origin/main      # あわせて、基準から変えた行の §9（未コミット・未追跡を含む）と、見出しを書き換えた既存の記事
 //   node .github/scripts/check-article-structure.mjs _articles_ja/a.md ...   # 指定した記事だけ（対象の判定は同じ）
 //   node --test .github/scripts/check-article-structure.test.mjs             # 判定のテスト
 //
@@ -89,7 +89,9 @@ export function parse(text) {
     const m = lines[i].match(/^\s*(`{3,}|~{3,})/);
     if (fence) {
       inCode[i] = true;
-      if (m && m[1][0] === fence[0] && m[1].length >= fence.length) fence = null;
+      // 閉じフェンスの後ろに置けるのは空白だけ（CommonMark）。
+      const rest = m ? lines[i].slice(lines[i].indexOf(m[1]) + m[1].length) : "";
+      if (m && m[1][0] === fence[0] && m[1].length >= fence.length && rest.trim() === "") fence = null;
     } else if (m) {
       inCode[i] = true;
       fence = m[1];
@@ -112,11 +114,13 @@ export function countSentences(line, lang) {
   }
   let t = s;
   for (const a of EN_ABBREVIATIONS) t = t.split(a).join(a.replace(/\./g, ""));
-  const n = (t.match(/[.!?](\*\*|_|\))?\s+(?=[A-Z`*(\[“"])/g) || []).length;
+  const n = (t.match(/[.!?](\*\*|_|\))?\s+(?=[A-Z`*(\[“"]|\.NET\b)/g) || []).length;
   return n + 1;
 }
 
-export function isTarget(text, path) {
+// headingTouched: その PR で `##` の見出しの行を足した・消した記事（見出しを書き換えた既存の記事。structures.md）。
+export function isTarget(text, path, headingTouched = false) {
+  if (headingTouched) return true;
   const lang = langOf(path);
   const { lines, fm, inCode } = parse(text);
   const hasEnv = lines.some((l, i) => !inCode[i] && l.trim() === `## ${LANG[lang].env}`);
@@ -206,11 +210,18 @@ export function checkArticle(text, path, changedLines = null) {
 }
 
 // git diff から、ファイルごとに追加・変更した行の番号を集める。
+// `##` の見出しの行を足した・消したファイルは result.headings に入れる。
 export function changedLinesFromDiff(diff) {
   const result = new Map();
+  result.headings = new Set();
+  let oldFile = null;
   let file = null;
   let next = 0;
   for (const line of diff.split("\n")) {
+    if (line.startsWith("--- ")) {
+      oldFile = line.startsWith("--- a/") ? line.slice(6).trim() : null;
+      continue;
+    }
     if (line.startsWith("+++ ")) {
       file = line.startsWith("+++ b/") ? line.slice(6).trim() : null;
       if (file && !result.has(file)) result.set(file, []);
@@ -222,6 +233,8 @@ export function changedLinesFromDiff(diff) {
       continue;
     }
     if (!file) continue;
+    if (line.startsWith("+## ")) result.headings.add(file);
+    if (line.startsWith("-## ")) result.headings.add(oldFile ?? file);
     if (line.startsWith("+")) result.get(file).push(next++);
     else if (!line.startsWith("-") && !line.startsWith("\\")) next++;
   }
@@ -247,19 +260,23 @@ function main(argv) {
 
   let changed = new Map();
   if (base) {
-    const diff = execFileSync(
-      "git",
-      ["diff", "--ignore-cr-at-eol", "-U0", `${base}...HEAD`, "--", "_articles_ja", "_articles_en"],
-      { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-    );
-    changed = changedLinesFromDiff(diff);
+    // 未コミットの変更も含めるため、基準との merge base と作業ツリーを比べる。未追跡の記事は全行を変えた行とみなす。
+    const git = (args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    const mergeBase = git(["merge-base", base, "HEAD"]).trim();
+    changed = changedLinesFromDiff(git(["diff", "--ignore-cr-at-eol", "-U0", mergeBase, "--", "_articles_ja", "_articles_en"]));
+    for (const f of git(["ls-files", "--others", "--exclude-standard", "--", "_articles_ja", "_articles_en"]).split("\n")) {
+      if (!f.endsWith(".md")) continue;
+      const n = readFileSync(f, "utf8").split("\n").length;
+      changed.set(f, Array.from({ length: n }, (_, i) => i + 1));
+      changed.headings.add(f);
+    }
   }
 
   let count = 0;
   let checked = 0;
   for (const path of targets) {
     const text = readFileSync(path, "utf8");
-    if (!isTarget(text, path)) continue;
+    if (!isTarget(text, path, base ? changed.headings.has(path) : false)) continue;
     checked++;
     const errors = checkArticle(text, path, base ? changed.get(path) || [] : null);
     for (const e of errors) {

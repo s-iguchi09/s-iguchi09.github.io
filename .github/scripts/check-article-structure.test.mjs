@@ -89,6 +89,7 @@ test("変えた行だけ §9 と行末の空白を見る", () => {
 test("英語の文の数え方（略語・コード・.NET を区切りにしない）", () => {
   assert.equal(countSentences("Use `a.B` on .NET 10, e.g. here.", "en"), 1);
   assert.equal(countSentences("First one. Second one.", "en"), 2);
+  assert.equal(countSentences("Use this API. .NET 10 supports it.", "en"), 2);
   assert.equal(countSentences("一文。**二文目。**", "ja"), 2);
   assert.equal(countSentences("「引用。」と書く。", "ja"), 1);
 });
@@ -103,6 +104,7 @@ test("対象の判定: 検証した環境があるか、新しい規則の日付
   assert.equal(isTarget(GOOD_JA, "_articles_ja/a.md"), true);
   const old = "---\ndate: 2026-04-20\n---\n\n## 概要\n\nx\n";
   assert.equal(isTarget(old, "_articles_ja/a.md"), false);
+  assert.equal(isTarget(old, "_articles_ja/a.md", true), true);
 });
 
 test("diff から変えた行の番号を集める", () => {
@@ -118,4 +120,12 @@ test("diff から変えた行の番号を集める", () => {
     "+new",
   ].join("\n");
   assert.deepEqual(changedLinesFromDiff(diff).get("_articles_ja/a.md"), [4, 5, 12]);
+  assert.equal(changedLinesFromDiff(diff).headings.size, 0);
+  const renamed = diff.replace("-old\n+new", "-## 概要\n+## 何が起きるか");
+  assert.ok(changedLinesFromDiff(renamed).headings.has("_articles_ja/a.md"));
+});
+
+test("閉じフェンスの後ろに文字がある行ではコードブロックを閉じない", () => {
+  const text = GOOD_JA.replace("本文。", "```text\n```text\n## まとめ\n```");
+  assert.deepEqual(checkArticle(text, "_articles_ja/a.md"), []);
 });
