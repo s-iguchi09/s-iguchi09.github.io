@@ -235,7 +235,7 @@ public sealed class MeasurementListViewModel
 | `x:Reference` | 到達可 | 到達可 | ポップアップの境界を越えられる | XAML 2009 の機能でドキュメント上の制約がある |
 | `PlacementTarget` + `Tag` | 該当なし | 到達可 | ポップアップで確実に動く | `Tag` を占有する。開くまで `PlacementTarget` が `null` |
 
-到達可否で選択肢を絞ったうえで、どの条件でどれを採るかは最後の節の選択基準に従う。
+到達可否で選択肢を絞ったうえで、どの条件でどれを採るかは「通常は RelativeSource、ポップアップの中では PlacementTarget.Tag で親へ届く」の節の選択基準に従う。
 
 `ContextMenu` から親の ViewModel へ到達する場合は、所有要素の `Tag` に親の `DataContext` を退避し、`PlacementTarget` 経由で読み出す。
 

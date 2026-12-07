@@ -235,7 +235,7 @@ The table lists whether each mechanism reaches the parent view model, measured i
 | `x:Reference` | Reachable | Reachable | Crosses the popup boundary | XAML 2009 feature with a documented restriction |
 | `PlacementTarget` + `Tag` | Not applicable | Reachable | Works reliably in popups | Occupies `Tag`. `PlacementTarget` is `null` until the menu opens |
 
-The table narrows the options by reachability; which one to pick under which condition follows the selection criteria in the final section.
+The table narrows the options by reachability; which one to pick under which condition follows the selection criteria in "Use RelativeSource normally, and PlacementTarget.Tag inside popups."
 
 To reach the parent view model from a `ContextMenu`, stash the parent `DataContext` in the owner's `Tag` and read it back through `PlacementTarget`.
 
