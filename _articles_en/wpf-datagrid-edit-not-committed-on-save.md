@@ -8,35 +8,11 @@ excerpt: "Saving from a ToolBar or Menu while a WPF DataGrid cell is in edit mod
 image: /images/articles/wpf-datagrid-edit-not-committed-on-save/datagrid-toolbar-save-while-editing.png
 ---
 
-## Overview
-
 When a value is typed into a `DataGrid` cell and Save in the toolbar is clicked without leaving the cell, the value that gets saved is the one from before the edit.
 The cell on screen still shows the new value, so to the user it looks as if the value reverted after saving.
 No exception is thrown.
-
 The cause is that the `DataGrid` has not committed the edit yet when the save command runs.
-Calling a commit in the save handler looks like an easy fix, but a single call to the parameterless `CommitEdit()` during a cell edit does not push the value to the source.
-On top of that, the commit itself fails for a row that contains input that cannot be converted to the property type.
-
-This article measures the source value and the editing state when Save is triggered with real mouse and keyboard input while a cell is still being edited.
-It then works through these three obstacles in order and shows a save handler that commits the row before saving.
-
----
-
-## Prerequisites and Environment
-
-- Framework: WPF (.NET Framework 4.0 or later / .NET Core 3.0 or later, where `DataGrid` is part of WPF)
-- Scope: `DataGridTextColumn` in a `DataGrid`, a save command placed in a `ToolBar`, a `Menu`, a `Button` outside the toolbar, and a `KeyBinding` on the `Window`, and `DataGrid.CommitEdit`
-- Architecture: MVVM (the view model implements `INotifyPropertyChanged` and exposes saving as an `ICommand`)
-- Verified on: .NET 10 / Windows 11 (default theme; the Fluent theme was not measured)
-- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
-  A separate MVVM sample that reproduces the article's conditions confirmed eleven rows of the first table, with the same results as on .NET 10: four rows where the save handler calls nothing (excluding the two `IsFocusScope="False"` rows), four rows that call `CommitEdit(DataGridEditingUnit.Row, true)`, two rows that type `"abc"` into `Quantity`, and the row with no cell edited.
-  Only the "source value", "Refresh", and "after saving: cell / row editing" columns were compared; the "where focus went when it left the DataGrid", "keyboard focus when saving", "return value", and "EndEdit" columns were not.
-  The other rows of the first table (parameterless `CommitEdit()`, `IsFocusScope="False"`, items without `IEditableObject`, and `UpdateSourceTrigger=PropertyChanged`), the focus scope table, and the Esc table were not measured on .NET Framework.
-- Method: the cell edit was started with `BeginEdit()`, and text was typed through WPF's `InputManager`.
-  Each save input was performed once per row (twice only in the row that corrects the input and saves again) with OS mouse and keyboard input (`SendInput`).
-  When the save command ran, the scene read the keyboard focus, the return value of `CommitEdit`, the source value, the number of `IEditableObject.EndEdit` calls, the result of `ICollectionView.Refresh` on the default view, and `IsEditing` of the cell and row.
-  The measurement is implemented as a scene in `tools/screenshot-capture`.
+This article works through the three obstacles that block the commit, with measurements taken by triggering Save with real mouse and keyboard input, and shows a save handler that commits the row before saving.
 
 ---
 
@@ -92,6 +68,8 @@ Measured on .NET 10 / Windows 11. Each row used a new window. "source value" and
 {: .table-caption}
 
 Without a commit, "click a Button outside the ToolBar" delivers the typed value, while the toolbar, the menu, and `Ctrl+S` do not.
+Calling a commit in the save handler looks like an easy fix, but a single call to the parameterless `CommitEdit()` during a cell edit does not push the value to the source.
+On top of that, the commit itself fails for a row that contains input that cannot be converted to the property type.
 The following sections fix the failing cases one obstacle at a time.
 
 ---
@@ -228,7 +206,7 @@ Because the commit happens inside the command, the result does not depend on the
 
 ---
 
-## Caveats
+## Limits of the UpdateSourceTrigger and IsFocusScope workarounds, EndEdit call counts, and multiple DataGrids
 
 - **`UpdateSourceTrigger=PropertyChanged` is not a substitute for the commit.**
   Adding it to the column binding updates the source without a commit (the "Name column with UpdateSourceTrigger=PropertyChanged" row).
@@ -256,7 +234,7 @@ Measured on .NET 10 / Windows 11 by typing <code>edited</code> into Name in the 
 
 ---
 
-## Summary
+## Commit the row at the start of the save, and stop if it fails
 
 When a `DataGrid` cell is saved while still being edited, the toolbar, the menu, and `Ctrl+S` do not commit the edit, and the value from before the edit is saved.
 The toolbar and the menu are focus scopes, and the `DataGrid` did not commit when focus moved into them.
@@ -264,6 +242,22 @@ The toolbar and the menu are focus scopes, and the `DataGrid` did not commit whe
 The recommended approach is to call `CommitEdit(DataGridEditingUnit.Row, true)` at the start of the save handler and stop saving when it returns `False`.
 A single call to the parameterless `CommitEdit()` during a cell edit does not commit the row or deliver the value to the source, so it is not suitable for this purpose.
 `UpdateSourceTrigger=PropertyChanged` only delivers the source value early and does not end the row edit, so it should not replace the commit.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11 (default theme; the Fluent theme was not measured)
+- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
+  A separate MVVM sample that reproduces the article's conditions confirmed eleven rows of the first table, with the same results as on .NET 10: four rows where the save handler calls nothing (excluding the two `IsFocusScope="False"` rows), four rows that call `CommitEdit(DataGridEditingUnit.Row, true)`, two rows that type `"abc"` into `Quantity`, and the row with no cell edited.
+  Only the "source value", "Refresh", and "after saving: cell / row editing" columns were compared; the "where focus went when it left the DataGrid", "keyboard focus when saving", "return value", and "EndEdit" columns were not.
+  The other rows of the first table (parameterless `CommitEdit()`, `IsFocusScope="False"`, items without `IEditableObject`, and `UpdateSourceTrigger=PropertyChanged`), the focus scope table, and the Esc table were not measured on .NET Framework.
+- Target control / feature: `DataGridTextColumn` in a `DataGrid`, a save command placed in a `ToolBar`, a `Menu`, a `Button` outside the toolbar, and a `KeyBinding` on the `Window`, and `DataGrid.CommitEdit` (WPF on .NET Framework 4.0 or later / .NET Core 3.0 or later, where `DataGrid` is part of WPF)
+- Architecture: MVVM (the view model implements `INotifyPropertyChanged` and exposes saving as an `ICommand`)
+- How it was measured: the cell edit was started with `BeginEdit()`, and text was typed through WPF's `InputManager`.
+  Each save input was performed once per row (twice only in the row that corrects the input and saves again) with OS mouse and keyboard input (`SendInput`).
+  When the save command ran, the scene read the keyboard focus, the return value of `CommitEdit`, the source value, the number of `IEditableObject.EndEdit` calls, the result of `ICollectionView.Refresh` on the default view, and `IsEditing` of the cell and row.
+  The measurement is implemented as a scene in `tools/screenshot-capture`.
 
 ---
 

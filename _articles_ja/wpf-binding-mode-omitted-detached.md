@@ -7,34 +7,10 @@ excerpt: "Mode を書かずに TreeViewItem の IsExpanded や ColumnDefinition 
 image: /images/articles/wpf-binding-mode-omitted-detached/binding-mode-user-input.svg
 ---
 
-## 概要
-
 `TreeView` のノードの開閉をビューモデルに持たせ、`ItemContainerStyle` で `IsExpanded` をバインドする書き方は、MVVM でよく使われる。
 ところが `Mode` を書かずにバインドすると、ユーザーが展開ボタンで一度開いたノードは、以後ビューモデルから閉じても反映されなくなる。
 例外は出ず、出力ウィンドウにもバインドのエラーは出ない。
-
-原因は 2 つの組み合わせにある。
-1 つは、`Mode` を書かないバインドの向きはプロパティの既定に従い、`TreeViewItem.IsExpanded` の既定は片方向であること。
-もう 1 つは、展開ボタンがテンプレートの中のバインドを通して `IsExpanded` に値を書き込み、その書き込みが片方向のバインドを働かなくすることである。
-
-本記事では、`Mode` を書かずにバインドされやすいプロパティの既定の向きと、実際のマウスとキーボードで操作したときにバインドがどうなるかを実測した。
-そのうえで、バインドが外れる条件と、外さないための書き方を示す。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: WPF（.NET Framework 4.0 以降 / .NET Core 3.0 以降）
-- 対象: `Mode` を省略した `{Binding}`、`TreeViewItem.IsExpanded`、`ColumnDefinition.Width` と `GridSplitter`、`Expander.IsExpanded` など
-- アーキテクチャ: MVVM（ビューモデルは `INotifyPropertyChanged` を実装する）
-- 検証環境: .NET 10 / Windows 11（既定のテーマで、Fluent テーマは測っていない）
-- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
-  記事の条件を再現した MVVM のサンプルで、最初の表のうち、`ItemContainerStyle` で `{Binding IsExpanded}`（`Mode` の省略と `Mode=TwoWay`）を書いたノードを 3 通りの操作で開いた 6 行と、`GridSplitter` で `ColumnDefinition.Width` を動かした 2 行を確かめ、.NET 10 と同じ結果を得た。
-  最初の表の他の行と、既定値の表、テンプレートの中のバインドの表は .NET Framework では測っていない。
-- 計測方法: OS のマウスとキーボードの入力（`SendInput`）で、各条件を 1 回ずつ操作した。
-  操作の後に、`BindingOperations.GetBindingExpressionBase`・`DependencyPropertyHelper.GetValueSource`・ソースの値を読んだ。
-  さらにソースに値を代入して（変更を通知させて）表示を読み、操作の間に出たバインドのエラーと警告を `PresentationTraceSources.DataBindingSource` で数えた。
-  この計測は `tools/screenshot-capture` のシーンとして実装している。
+本記事では、`Mode` を書かずにバインドされやすいプロパティの既定の向きと、実際のマウスとキーボードで操作したときのバインドの変化を実測し、バインドが外れる条件と、外さないための書き方を示す。
 
 ---
 
@@ -75,6 +51,10 @@ image: /images/articles/wpf-binding-mode-omitted-detached/binding-mode-user-inpu
 ---
 
 ## 内部で何が起きているか
+
+原因は 2 つの組み合わせにある。
+1 つは、`Mode` を書かないバインドの向きはプロパティの既定に従い、`TreeViewItem.IsExpanded` の既定は片方向であること。
+もう 1 つは、展開ボタンがテンプレートの中のバインドを通して `IsExpanded` に値を書き込み、その書き込みが片方向のバインドを働かなくすることである。
 
 ### Mode を書かないと、向きはプロパティが決める
 
@@ -243,7 +223,7 @@ BindingReport.Write(item, TreeViewItem.IsExpandedProperty);
 
 ---
 
-## 注意点
+## 片方向の構成の限界、再現する操作、Setter とコードからの代入、既定で双方向のプロパティ
 
 - **片方向のまま「表示だけをビューモデルに従わせる」構成は、ユーザーが開閉できるノードでは成り立たない。**
   展開ボタンではバインドが働かなくなり、右矢印キーではビューモデルの通知で表示が戻された。
@@ -263,7 +243,7 @@ BindingReport.Write(item, TreeViewItem.IsExpandedProperty);
 
 ---
 
-## まとめ
+## ユーザーが変える値には Mode=TwoWay を書く
 
 `Mode` を書かないバインドがユーザー操作で外れるのは、次の 2 つがそろったときである。
 
@@ -274,6 +254,21 @@ BindingReport.Write(item, TreeViewItem.IsExpandedProperty);
 ソースは更新されず、エラーも出ない。
 ユーザーが変える値をビューモデルに持たせるなら、プロパティの既定に頼らず `Mode=TwoWay` を書く。
 外れているかどうかは、`BindingOperations.GetBindingExpressionBase` と `DependencyPropertyHelper.GetValueSource` で確かめられる。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11（既定のテーマで、Fluent テーマは測っていない）
+- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
+  記事の条件を再現した MVVM のサンプルで、最初の表のうち、`ItemContainerStyle` で `{Binding IsExpanded}`（`Mode` の省略と `Mode=TwoWay`）を書いたノードを 3 通りの操作で開いた 6 行と、`GridSplitter` で `ColumnDefinition.Width` を動かした 2 行を確かめ、.NET 10 と同じ結果を得た。
+  最初の表の他の行と、既定値の表、テンプレートの中のバインドの表は .NET Framework では測っていない。
+- 対象コントロール・機能: `Mode` を省略した `{Binding}`、`TreeViewItem.IsExpanded`、`ColumnDefinition.Width` と `GridSplitter`、`Expander.IsExpanded` など（WPF の .NET Framework 4.0 以降 / .NET Core 3.0 以降）
+- アーキテクチャ: MVVM（ビューモデルは `INotifyPropertyChanged` を実装する）
+- 計測の方法: OS のマウスとキーボードの入力（`SendInput`）で、各条件を 1 回ずつ操作した。
+  操作の後に、`BindingOperations.GetBindingExpressionBase`・`DependencyPropertyHelper.GetValueSource`・ソースの値を読んだ。
+  さらにソースに値を代入して（変更を通知させて）表示を読み、操作の間に出たバインドのエラーと警告を `PresentationTraceSources.DataBindingSource` で数えた。
+  この計測は `tools/screenshot-capture` のシーンとして実装している。
 
 ---
 

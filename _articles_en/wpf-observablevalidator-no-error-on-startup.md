@@ -8,30 +8,11 @@ excerpt: "ObservableValidator shows no error on an empty required field at start
 image: /images/articles/wpf-observablevalidator-no-error-on-startup/observablevalidator-startup.png
 ---
 
-## Overview
-
 When a name is marked as required with the `ObservableValidator` of CommunityToolkit.Mvvm (the Toolkit below), the empty field shows neither a red border nor a message right after the window opens.
 Even with the save command's `CanExecute` set to "`HasErrors` is `False`", the Save button is enabled on startup, and clicking it carries the save through with an empty name.
-
 This article shows, by measuring `Validation.HasError` for each way of writing the view model, that `ObservableValidator` validates only when a value is set.
 It then compares calling `ValidateAllProperties()` in the constructor with calling it at the start of the save logic, using measurements of the Save button.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF
-- Libraries: CommunityToolkit.Mvvm 8.4.0 (Prism.Core 8.1.97 for comparison. The package is Prism.Core and the assembly is Prism. 8.1.97 is the last version released under the MIT license; the license changed from 9 onward)
-- Test environment: .NET 10 / Windows 11
-- Additional check: built for .NET Framework 4.8 and run on 4.8.1 (4.8.9363) / Windows 11 (outside the stated target range, but checked because readers include applications still maintained on .NET Framework 4.8)
-- Architecture: MVVM (the view works only through bindings and has no code-behind)
-
-The additional check ran an MVVM sample that reproduces the same rules in a different view on both .NET 10 and .NET Framework 4.8.1 and compared the two.
-It covered the setter that calls `SetProperty(ref _name, value, true)` on startup and after typing 21 characters, and the same setter plus `ValidateAllProperties()` in the constructor on startup and after typing 21 characters; all were the same on both runtimes.
-The source-generated variants, the Prism variants, and the Save button table were not measured on .NET Framework.
-The code in this article uses C# 9 or later syntax such as the lambda discard parameters `(_, _)`.
-The default language version for .NET Framework is C# 7.3, so the sample for the additional check was built with `LangVersion` set to `latest` in the project and with PolySharp, which supplies types for language features missing from .NET Framework.
-Using a language version newer than the default for the target framework is [unsupported by Microsoft](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-versioning).
+It targets WPF on .NET 6 or later, with the CommunityToolkit.Mvvm 8.4.0 `ObservableValidator` driven only through bindings in the view (MVVM).
 
 ---
 
@@ -240,7 +221,7 @@ Along the two criteria, the results are as follows.
 
 ---
 
-## Notes
+## A forgotten [NotifyDataErrorInfo], what ValidateAllProperties covers, resetting, and wiring CanExecute
 
 - **Forgetting `[NotifyDataErrorInfo]` still builds.**
   Validation attributes alone do not make the setter validate (row 2 of the display table).
@@ -258,7 +239,7 @@ Along the two criteria, the results are as follows.
 
 ---
 
-## Summary
+## Call ValidateAllProperties to validate the values present when the screen opens
 
 `ObservableValidator` errors exist only after validation has been called.
 With setter-based validation (`true` in `SetProperty` or `[NotifyDataErrorInfo]`), the field initializer was never validated, and the empty field showed no error on startup.
@@ -268,6 +249,22 @@ Validating only from the setter with Prism's `ErrorsContainer` gave the same res
 Validating the values present when the window opens takes a call to `ValidateAllProperties()`.
 Calling it in the constructor shows the error from startup and disables the Save button; calling it at the start of the save logic shows the error and stops the save when the button is clicked.
 The choice depends on whether the empty-field error should be visible as soon as the window opens and whether the Save button should be disabled.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Also tested on: built for .NET Framework 4.8 and run on 4.8.1 (4.8.9363) / Windows 11 (outside the stated target range, but checked because readers include applications still maintained on .NET Framework 4.8)
+  The additional check ran an MVVM sample that reproduces the same rules in a different view on both .NET 10 and .NET Framework 4.8.1 and compared the two.
+  It covered the setter that calls `SetProperty(ref _name, value, true)` on startup and after typing 21 characters, and the same setter plus `ValidateAllProperties()` in the constructor on startup and after typing 21 characters; all were the same on both runtimes.
+  The source-generated variants, the Prism variants, and the Save button table were not measured on .NET Framework.
+  The code in this article uses C# 9 or later syntax such as the lambda discard parameters `(_, _)`.
+  The default language version for .NET Framework is C# 7.3, so the sample for the additional check was built with `LangVersion` set to `latest` in the project and with PolySharp, which supplies types for language features missing from .NET Framework.
+  Using a language version newer than the default for the target framework is [unsupported by Microsoft](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-versioning).
+- Target control / feature: CommunityToolkit.Mvvm 8.4.0 (Prism.Core 8.1.97 for comparison; the package is Prism.Core and the assembly is Prism; 8.1.97 is the last version released under the MIT license, and the license changed from 9 onward)
+- Architecture: MVVM (the view works only through bindings and has no code-behind)
+- How it was measured: the figure and the two tables were measured by the `ObservableValidatorStartupScene` scene in `tools/screenshot-capture`.
 
 ---
 
