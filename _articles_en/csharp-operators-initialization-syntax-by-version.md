@@ -685,5 +685,5 @@ The compiler names the missing types in `CS0518` / `CS0656`, which can then be d
 - Target control / feature: null-safe operators, index and range operators, type operators, and initialization syntax sugar
 - How it was measured: the two compatibility tables were measured with the `CSharpFrameworkMatrixScene` scene in `tools/screenshot-capture`.
   The tables in this article record **what actually compiled**.
-  Each construct was compiled against `net10.0` with `LangVersion` lowered step by step to find the minimum the compiler accepts, and against `net48` to determine whether the BCL supplies the types it needs.
+  Each construct was compiled against `net48` with `LangVersion` raised step by step from 7.3 to find the minimum the compiler accepts, and with `LangVersion=latest` to determine whether the BCL supplies the types it needs.
   For `^` and `..`, the compiled output was also executed on .NET Framework to confirm the returned values.
