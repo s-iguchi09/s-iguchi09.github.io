@@ -240,7 +240,7 @@ Whether `BasedOn` resolves depends on the combination of where the style lives a
 The following results were measured for `Button` on both .NET 9 and .NET 10.
 The `BasedOn` column shows the key passed to `BasedOn="{StaticResource ...}"`.
 For the row with `x:Key`, the keyed style was applied explicitly through `Style="{StaticResource ...}"`, with no implicit `{x:Type Button}` style placed alongside it.
-The table covers only placements where the custom style actually applies to the control; for placements where the custom style never applies at all, see the notes below.
+The table covers only placements where the custom style actually applies to the control; for placements where the custom style never applies at all, see "What to check when migrating: silent failures, where to set ThemeMode, merge order, and more" below.
 
 | Placement of the style | Source of Fluent | `BasedOn` | Result |
 | --- | --- | --- | --- |

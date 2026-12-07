@@ -10,7 +10,7 @@ excerpt: "ウィンドウを閉じたのにタスクマネージャーにプロ�
 タスクマネージャーを開くと、閉じたはずのアプリケーションのプロセスがウィンドウを持たないまま残っている。
 WPF アプリケーションの開発で頻繁に起きる状況である。
 
-本記事では、この 2 段階を切り分けるための判定基準を示し、代表的なパターンごとにプロセスの寿命を計測した結果を掲載する。
+本記事では、アプリケーションの終了とプロセスの終了という 2 段階を切り分けるための判定基準を示し、代表的なパターンごとにプロセスの寿命を計測した結果を掲載する。
 対象は .NET 6 以降の WPF で、掲載するコードは C# 7.0 以降で動作する構文のみを使う。
 
 ---
@@ -194,9 +194,7 @@ private static void DumpOpenWindows()
 
 この列挙にはいくつか制約がある（詳細は「強制終了・OnExit・モーダル表示・ShutdownMode・IsBackground・Application.Windows の落とし穴」の節で述べる）。
 
-診断には `dotnet-stack` を使う（`dotnet tool install --global dotnet-stack` で別途インストールする）。
-
-第 2 関門で止まっている場合、残っているスレッドの特定には `dotnet-stack` が使える。
+第 2 関門で止まっている場合、残っているスレッドの特定には `dotnet-stack`（`dotnet tool install --global dotnet-stack` で別途インストールする）が使える。
 プロセスの全スレッドのマネージドスタックを出力するため、どのメソッドで止まっているかがそのまま分かる。
 
 ```text
@@ -362,7 +360,7 @@ nullable 参照型を有効にしているプロジェクトでは、`Dispatcher
 - 対象コントロール・機能: `Application.ShutdownMode`、`Application.Windows`、`System.Threading.Thread`、`Dispatcher`
 - アーキテクチャ: 単体で動作するデスクトップアプリケーション（MVVM・コードビハインドのいずれでも同じ）
 - 計測の方法: 明示的な `Main` を持つ検証用アプリケーションで、ウィンドウを一定時間後に自動で閉じ、プロセスの生存時間と各イベントの発生時刻をファイルへ記録した。
-  この計測は `tools/screenshot-capture` の `ShutdownLifetimeScene` として実装しており、図は撮影のたびに測り直している。
+  この計測は `tools/screenshot-capture` の `ShutdownLifetimeScene` として実装しており、表は撮影のたびに測り直している。
 
 ---
 

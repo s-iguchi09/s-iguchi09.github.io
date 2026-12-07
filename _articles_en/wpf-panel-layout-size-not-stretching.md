@@ -12,7 +12,7 @@ When building an input form in WPF, a `TextBox` may not fill the row, a `TextBlo
 As long as the area the parent assigns stays narrow, adding `HorizontalAlignment="Stretch"` changes nothing.
 `Stretch` only fills the area the parent assigned; it does not make that area any larger.
 
-This article measures the configurations that produce these symptoms in a region 320 wide, shows how these two values identify the side that causes the problem, and gives the fix for each cause.
+This article measures the configurations that produce these symptoms in a region 320 wide, shows how the element's `ActualWidth` and the area its parent assigns identify the side that causes the problem, and gives the fix for each cause.
 
 ---
 

@@ -375,8 +375,8 @@ With this configuration, the application ends exactly when the code says it shou
 
 - Tested on: .NET 10 / Windows 11
 - Architecture: MVVM.
-  The view model base class `ObservableObject` (with a `SetProperty` that returns `true` when the value changes) and `RelayCommand` are the minimal hand-written implementations shown in the Implementation Example section, with no external library.
-  The views' code-behind contains only `InitializeComponent`; the code that builds the windows lives in `App.OnStartup`
+  The view model base class `ObservableObject` (with a `SetProperty` that returns `true` when the value changes) and `RelayCommand` are the minimal hand-written implementations shown in the Problem section, with no external library.
+  The views' code-behind contains only `InitializeComponent`; the code that builds the windows lives in `App.OnStartup`.
 - How it was measured: the table was measured with the `LoginStartupExitScene` scene in `tools/screenshot-capture`.
   Each configuration was launched as a separate process, and the test app recorded when `Application.Exit` was raised and whether the process ended.
   The scenario: the user enters a user name in the login window, signs in, and the main window shows the signed-in user.

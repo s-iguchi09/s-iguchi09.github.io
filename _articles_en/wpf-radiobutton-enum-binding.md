@@ -17,6 +17,11 @@ The code samples are in C# / XAML and assume nullable reference types are enable
 
 ## Problem
 
+The code samples use the following namespaces and XAML prefix.
+
+- Namespaces: `System`, `System.ComponentModel`, `System.Globalization`, `System.Windows.Data`
+- The `local` prefix in XAML: the CLR namespace that declares the enums and the converter (for example, `xmlns:local="clr-namespace:PrintSettingsApp"`)
+
 Consider a print settings dialog.
 Two enums back it — `Quality` for print quality and `PageLayout` for imposition — each presented as a set of radio buttons.
 
@@ -135,7 +140,7 @@ The measured run confirmed this: `ConvertBack` ran exactly once with `value: fal
 </figure>
 
 What follows traces the case this article assumes: a converter that returns `Binding.DoNothing`.
-The other three return values are covered individually under Pitfalls: GroupName, ConverterParameter, ConvertBack Return Values, and the Logical Parent.
+The other three return values are covered individually under "Pitfalls: GroupName, ConverterParameter, ConvertBack Return Values, and the Logical Parent."
 
 If `ConvertBack` returns `Binding.DoNothing`, the binding transfers no value and uses neither `FallbackValue` nor the default value ([Binding.DoNothing Field](https://learn.microsoft.com/dotnet/api/system.windows.data.binding.donothing)).
 Since nothing is written to the source, no read-back follows the write either, so the target stays cleared.
@@ -186,17 +191,12 @@ The root cause lies in UI-side grouping, so the fix belongs there as well.
 Because grouping falls back to the logical parent, giving each enum property its own parent panel also resolves the symptom.
 A measured run split the five buttons from Problem into one `StackPanel` for `Quality` and another for `PageLayout`, and both initial selections appeared without a single `GroupName` (the `one StackPanel per enum` row).
 That arrangement depends on the layout structure, however, and merging the panels again in a later change brings the symptom back.
-Nor does it help where the logical parent stays the same despite visual distance, such as a `GroupBox` split between `Header` and `Content`, or separate `Grid` cells (see Notes).
+Nor does it help where the logical parent stays the same despite visual distance, such as a `GroupBox` split between `Header` and `Content`, or separate `Grid` cells (see "Pitfalls: GroupName, ConverterParameter, ConvertBack Return Values, and the Logical Parent").
 Setting `GroupName` makes the group boundary explicit, and that is why it is the recommended fix.
 
 ---
 
 ## Implementation
-
-The code samples use the following namespaces and XAML prefix.
-
-- Namespaces: `System`, `System.ComponentModel`, `System.Globalization`, `System.Windows.Data`
-- The `local` prefix in XAML: the CLR namespace that declares the enums and the converter (for example, `xmlns:local="clr-namespace:PrintSettingsApp"`)
 
 The converter turns an equality check between the enum value and the parameter into a `bool`, and returns the parameter from `ConvertBack` only when the control is checked.
 The `value` argument arrives as a boxed `bool` or as `null`.

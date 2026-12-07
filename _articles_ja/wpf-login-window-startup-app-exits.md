@@ -375,7 +375,7 @@ namespace LoginSample
 
 - 検証環境: .NET 10 / Windows 11
 - アーキテクチャ: MVVM。
-  ビューモデルの基底クラス `ObservableObject`（値が変わったときに `true` を返す `SetProperty` を持つ）と `RelayCommand` は「実装例」の節に載せた自前の最小実装で、外部のライブラリは使わない。
+  ビューモデルの基底クラス `ObservableObject`（値が変わったときに `true` を返す `SetProperty` を持つ）と `RelayCommand` は「問題」の節に載せた自前の最小実装で、外部のライブラリは使わない。
   ビューのコードビハインドは `InitializeComponent` だけにし、ウィンドウを組み立てる処理は `App` の `OnStartup` に置く。
 - 計測の方法: 表は、`tools/screenshot-capture` の `LoginStartupExitScene` で計測した。
   構成ごとに別のプロセスとして検証用アプリを起動し、`Application.Exit` の発生とプロセスの終了を記録した。

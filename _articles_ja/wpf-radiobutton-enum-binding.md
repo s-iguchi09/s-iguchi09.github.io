@@ -16,6 +16,11 @@ WPF で列挙体の値を選ばせる UI は、`RadioButton.IsChecked` をコン
 
 ## 問題
 
+コード例は次の名前空間と XAML の接頭辞を使う。
+
+- 名前空間: `System`、`System.ComponentModel`、`System.Globalization`、`System.Windows.Data`
+- XAML の `local` 接頭辞: 列挙体とコンバーターを定義した CLR 名前空間を指す（例: `xmlns:local="clr-namespace:PrintSettingsApp"`）
+
 印刷設定のダイアログを想定する。
 印刷品質を表す `Quality` と、面付けを表す `PageLayout` の 2 つの列挙体があり、それぞれをラジオボタンで選ばせる。
 
@@ -187,17 +192,12 @@ Windows 11 で、記事の XAML・ViewModel・コンバーターをそのまま 
 グループ化は論理親の単位で行われるため、列挙体のプロパティごとに親のパネルを分けても症状は解消する。
 実測でも、「問題」の 5 つを `Quality` 用と `PageLayout` 用の 2 つの `StackPanel` に分けるだけで、`GroupName` を書かずに初期選択が両方とも表示された（表の「列挙型ごとに StackPanel を 1 つ」）。
 ただしこの方法はレイアウトの構造に依存し、後の変更でパネルをまとめ直すと再発する。
-`GroupBox` の `Header` と `Content`、`Grid` の別セルのように、画面上は離れていても論理親が同じになる配置では、グループが分かれない（「注意点」参照）。
+`GroupBox` の `Header` と `Content`、`Grid` の別セルのように、画面上は離れていても論理親が同じになる配置では、グループが分かれない（「GroupName・ConverterParameter・ConvertBack の戻り値・論理親の落とし穴」参照）。
 グループの境界を意図として明示できる `GroupName` の指定を推奨する。
 
 ---
 
 ## 実装例
-
-コード例は次の名前空間と XAML の接頭辞を使う。
-
-- 名前空間: `System`、`System.ComponentModel`、`System.Globalization`、`System.Windows.Data`
-- XAML の `local` 接頭辞: 列挙体とコンバーターを定義した CLR 名前空間を指す（例: `xmlns:local="clr-namespace:PrintSettingsApp"`）
 
 コンバーターは、`Convert` で列挙体の値とパラメーターの一致を `bool` に変換し、`ConvertBack` では選択された場合にのみパラメーターを返す。
 `value` にはボックス化された `bool`、または `null` が渡る。

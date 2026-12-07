@@ -11,7 +11,7 @@ A rebuild fails because the output file is locked by a debug session that was ne
 Task Manager shows the application still listed as a running process, with no window attached to it.
 This is a routine occurrence in WPF development.
 
-This article establishes a single test that separates the two gates, and reports process lifetimes measured for representative configurations.
+This article establishes a single test that separates the two gates, application shutdown and process exit, and reports process lifetimes measured for representative configurations.
 It targets WPF on .NET 6 or later, and all code shown uses syntax valid from C# 7.0 onward.
 
 ---
@@ -195,9 +195,7 @@ private static void DumpOpenWindows()
 
 Several constraints apply to this enumeration, all covered under "Pitfalls with forced exit, OnExit, modal dialogs, ShutdownMode, IsBackground, and Application.Windows."
 
-Diagnosis uses `dotnet-stack`, installed separately with `dotnet tool install --global dotnet-stack`.
-
-When the stall is at gate 2, `dotnet-stack` identifies the surviving thread.
+When the stall is at gate 2, `dotnet-stack` (installed separately with `dotnet tool install --global dotnet-stack`) identifies the surviving thread.
 It prints the managed stack of every thread in the process, which shows directly where execution is parked.
 
 ```text
@@ -365,7 +363,7 @@ Work passed to `Task.Run` does not obstruct this gate and can be excluded from t
 - Target control / feature: `Application.ShutdownMode`, `Application.Windows`, `System.Threading.Thread`, `Dispatcher`
 - Architecture: standalone desktop application (identical for MVVM and code-behind)
 - How it was measured: a test application with an explicit `Main` closes its window automatically after a fixed delay and records the process lifetime and the timestamp of each event to a file.
-  The measurement is implemented as the `ShutdownLifetimeScene` scene in `tools/screenshot-capture`, so the figure is re-measured every time it is captured.
+  The measurement is implemented as the `ShutdownLifetimeScene` scene in `tools/screenshot-capture`, so the table is re-measured every time it is captured.
 
 ---
 
