@@ -83,7 +83,7 @@ files.Sort();
 
 以下は `StrCmpLogicalW` を包んだ比較クラスである。
 `shlwapi.dll` の関数を Unicode 版として厳密に束縛するため、`CharSet.Unicode` と `ExactSpelling = true` を指定する。
-`StrCmpLogicalW` は比較子として必要な形で `null` を扱わないため（注意点を参照）、比較前に `null` を明示的に処理する。
+`StrCmpLogicalW` は比較子として必要な形で `null` を扱わないため（後述の「Windows 専用・大文字小文字・null などの制約」を参照）、比較前に `null` を明示的に処理する。
 
 ```csharp
 using System;

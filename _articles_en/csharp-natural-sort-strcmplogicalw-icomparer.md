@@ -83,7 +83,7 @@ Implementing the non-generic `IComparer` as well allows older APIs such as `List
 
 The following comparer wraps `StrCmpLogicalW`.
 To bind the Unicode version of the `shlwapi.dll` function exactly, specify `CharSet.Unicode` and `ExactSpelling = true`.
-`null` is handled explicitly before the call, because `StrCmpLogicalW` does not handle it as a comparer must (see Notes).
+`null` is handled explicitly before the call, because `StrCmpLogicalW` does not handle it as a comparer must (see "Constraints: Windows only, case, null, and more" below).
 
 ```csharp
 using System;
