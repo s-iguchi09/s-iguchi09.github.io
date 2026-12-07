@@ -245,7 +245,7 @@ A property with neither a binding nor a value set from the start also appears th
 
 ---
 
-## A binding without Mode detaches when a one-way default meets a user write
+## A binding without Mode detaches when a one-way default meets an ordinary set of a value
 
 A binding written without `Mode` is removed by user input when the following two conditions are both met.
 
@@ -267,10 +267,11 @@ Whether the binding has been removed can be checked with `BindingOperations.GetB
   The other rows of the first table, the table of defaults, and the table of bindings inside templates were not measured on .NET Framework.
 - Target control / feature: `{Binding}` without `Mode`, `TreeViewItem.IsExpanded`, `ColumnDefinition.Width` with `GridSplitter`, `Expander.IsExpanded`, and similar properties
 - Architecture: MVVM (the view model implements `INotifyPropertyChanged`)
-- How it was measured: each condition was operated once with operating system mouse and keyboard input (`SendInput`).
+- How it was measured: on .NET 10, each condition was operated once with operating system mouse and keyboard input (`SendInput`).
+  The exceptions are row 4 of the first table, where `IsChecked` of the expander button was set to `True` from code, and the last row (the check of the error count), where no input was given.
   After each input, `BindingOperations.GetBindingExpressionBase`, `DependencyPropertyHelper.GetValueSource`, and the source value were read.
   A value was then assigned to the source (raising a change notification) and the displayed value was read, and the binding errors and warnings raised during the input were counted through `PresentationTraceSources.DataBindingSource`.
-  The measurement is implemented as the `BindingModeOmittedScene` scene in `tools/screenshot-capture`.
+  The measurement is implemented as the `BindingModeOmittedScene` scene in `tools/screenshot-capture`, and the .NET Framework 4.8.1 check as the `BookACh01BindingModeOmittedScene` scene.
 
 ---
 

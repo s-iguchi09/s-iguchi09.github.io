@@ -244,7 +244,7 @@ BindingReport.Write(item, TreeViewItem.IsExpandedProperty);
 
 ---
 
-## Mode を書かないバインドは、片方向の既定とユーザーの書き込みがそろうと外れる
+## Mode を書かないバインドは、片方向の既定と通常の値の設定による書き込みがそろうと外れる
 
 `Mode` を書かないバインドがユーザー操作で外れるのは、次の 2 つがそろったときである。
 
@@ -266,10 +266,11 @@ BindingReport.Write(item, TreeViewItem.IsExpandedProperty);
   最初の表の他の行と、既定値の表、テンプレートの中のバインドの表は .NET Framework では測っていない。
 - 対象コントロール・機能: `Mode` を省略した `{Binding}`、`TreeViewItem.IsExpanded`、`ColumnDefinition.Width` と `GridSplitter`、`Expander.IsExpanded` など
 - アーキテクチャ: MVVM（ビューモデルは `INotifyPropertyChanged` を実装する）
-- 計測の方法: OS のマウスとキーボードの入力（`SendInput`）で、各条件を 1 回ずつ操作した。
+- 計測の方法: .NET 10 では、OS のマウスとキーボードの入力（`SendInput`）で、各条件を 1 回ずつ操作した。
+  ただし、最初の表の 4 行目は展開ボタンの `IsChecked` にコードで `True` を設定し、最後の行（エラーの数え方の確認）は操作しなかった。
   操作の後に、`BindingOperations.GetBindingExpressionBase`・`DependencyPropertyHelper.GetValueSource`・ソースの値を読んだ。
   さらにソースに値を代入して（変更を通知させて）表示を読み、操作の間に出たバインドのエラーと警告を `PresentationTraceSources.DataBindingSource` で数えた。
-  この計測は `tools/screenshot-capture` の `BindingModeOmittedScene` として実装している。
+  この計測は `tools/screenshot-capture` の `BindingModeOmittedScene` として、.NET Framework 4.8.1 の追検証は `BookACh01BindingModeOmittedScene` として実装している。
 
 ---
 

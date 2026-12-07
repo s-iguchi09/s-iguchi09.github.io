@@ -254,10 +254,11 @@ A single call to the parameterless `CommitEdit()` during a cell edit does not co
   The other rows of the first table (parameterless `CommitEdit()`, `IsFocusScope="False"`, items without `IEditableObject`, and `UpdateSourceTrigger=PropertyChanged`), the focus scope table, and the Esc table were not measured on .NET Framework.
 - Target control / feature: `DataGridTextColumn` in a `DataGrid`, a save command placed in a `ToolBar`, a `Menu`, a `Button` outside the toolbar, and a `KeyBinding` on the `Window`, and `DataGrid.CommitEdit`
 - Architecture: MVVM (the view model implements `INotifyPropertyChanged` and exposes saving as an `ICommand`)
-- How it was measured: the cell edit was started with `BeginEdit()`, and text was typed through WPF's `InputManager`.
+- How it was measured: on .NET 10, the cell edit was started with `BeginEdit()`, and text was typed through WPF's `InputManager`.
   Each save input was performed once per row (twice only in the row that corrects the input and saves again) with OS mouse and keyboard input (`SendInput`).
   When the save command ran, the scene read the keyboard focus, the return value of `CommitEdit`, the source value, the number of `IEditableObject.EndEdit` calls, the result of `ICollectionView.Refresh` on the default view, and `IsEditing` of the cell and row.
   The measurement is implemented as the `DataGridEditNotCommittedScene` scene in `tools/screenshot-capture`.
+  The .NET Framework 4.8.1 check is implemented as the `BookACh03DataGridCommitOnSaveScene` scene, which read the source value, the result of `Refresh`, and `IsEditing` of the cell and row after the save input.
 
 ---
 

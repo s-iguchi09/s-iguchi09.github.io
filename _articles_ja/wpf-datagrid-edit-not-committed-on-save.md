@@ -253,10 +253,11 @@ null 許容参照型を有効にしたプロジェクトでは、`CommitPendingE
   最初の表の他の行（引数の無い `CommitEdit()`、`IsFocusScope="False"`、`IEditableObject` の無いアイテム、`UpdateSourceTrigger=PropertyChanged`）と、フォーカス スコープの表、Esc の表は .NET Framework では測っていない。
 - 対象コントロール・機能: `DataGrid` の `DataGridTextColumn`、`ToolBar`・`Menu`・ツールバーの外の `Button`・`Window` の `KeyBinding` に置いた保存のコマンド、`DataGrid.CommitEdit`
 - アーキテクチャ: MVVM（ビューモデルは `INotifyPropertyChanged` を実装し、保存を `ICommand` で公開する）
-- 計測の方法: セルの編集を `BeginEdit()` で始め、文字を WPF の `InputManager` を通して入力した。
+- 計測の方法: .NET 10 では、セルの編集を `BeginEdit()` で始め、文字を WPF の `InputManager` を通して入力した。
   保存の操作は OS のマウスとキーボードの入力（`SendInput`）で、各行 1 回（入力を直して保存し直す行だけ 2 回）行った。
   保存のコマンドの実行時に、キーボードフォーカス・`CommitEdit` の戻り値・ソースの値・`IEditableObject.EndEdit` の回数・既定のビューの `ICollectionView.Refresh` の結果・セルと行の `IsEditing` を読んだ。
   この計測は `tools/screenshot-capture` の `DataGridEditNotCommittedScene` として実装している。
+  .NET Framework 4.8.1 の追検証は `BookACh03DataGridCommitOnSaveScene` として実装し、保存の操作の後にソースの値・`Refresh` の結果・セルと行の `IsEditing` を読んだ。
 
 ---
 
