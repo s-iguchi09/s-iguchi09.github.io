@@ -9,40 +9,16 @@ image: /images/articles/wpf-datagrid-sort-reset/datagrid-sort-three-states.png
 
 WPF `DataGrid` provides built-in sorting, but some business workflows require an explicit operation to restore the initial unsorted state.  
 This article organizes practical reset strategies for single-column and multi-column sorting scenarios.
+It targets WPF on .NET Framework 4.8 and .NET 6 or later, and requires C# 9 or later.
 
-## Overview
-
-This article covers the following approaches for resetting WPF `DataGrid` sorting.  
-
-- Explicitly clearing sorting in code.
-- Controlling unsorted state through the `Sorting` event.
-- Resetting sorting from ViewModel with `ICollectionView`.
-- Encapsulating tri-state logic into a reusable Behavior.
-
-## Prerequisites / Environment
-
-- Framework: WPF `DataGrid`.
-- Target versions: .NET Framework 4.8 / .NET 6 or later.
-- Language: C# 9 or later.
-- Architecture: MVVM or code-behind.
-- Scope: single-column and multi-column sorting requirements.
-- Verification environment: .NET 10 / Windows 11
-
-The tables in this article were measured in the environment above.
-Each caption states how its table was measured.
-The following points were confirmed in that environment:
-
-- The sort state is held in two places: `SortDescriptions` on the `ICollectionView` and `SortDirection` on the column.
-- Clearing `SortDescriptions` alone leaves `SortDirection` on the column, so the header arrow stays.
-- Adding to `SortDescriptions` alone does not set `SortDirection` on the column.
-- Adding two entries to `SortDescriptions` produces a multi-column sort: rows that tie on the first condition are ordered by the second.
-- During a multi-column sort, clicking a descending column again without Shift removes the other columns' arrows.
-  If the `Sorting` handler then removes only the clicked column's descriptor, the other descriptors remain without an arrow.
+---
 
 ## Problem
 
 In WPF `DataGrid`, production requirements often include a command that resets current sorting back to the initial state.  
 Default user interaction alone may not provide a consistent reset timing across screens.
+
+---
 
 ## Cause / Background
 
@@ -347,6 +323,8 @@ This design reduces duplicated event handlers and centralizes behavior-level cus
 
 XAML usage remains compact, which helps apply identical sorting rules consistently across screens.
 
+---
+
 ## How to Choose
 
 Which approach applies is settled by what triggers the reset and by how many screens share the behavior.
@@ -376,7 +354,7 @@ One line of XAML per screen carries it across, cutting duplicated code. Provide 
 
 ---
 
-## Notes
+## Arrow and Order Mismatch, Columns Without SortMemberPath, and the TriStateSort Branch
 
 - Clearing `SortDescriptions` alone leaves header arrows out of sync with actual data order.
 - A column with an empty `SortMemberPath` is not sorted by the default sorting and gets no arrow ([DefaultSort](https://github.com/dotnet/wpf/blob/v10.0.13/src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/DataGrid.cs#L7145-L7209)).
@@ -387,12 +365,32 @@ One line of XAML per screen carries it across, cutting duplicated code. Provide 
 
 ---
 
-## Summary
+## Reset Both Places and Choose by What Triggers the Reset
 
 Sort state in a WPF `DataGrid` lives in two places — `ICollectionView.SortDescriptions` and `DataGridColumn.SortDirection` — and touching only one of them from code leaves them disagreeing. A reset has to restore both.
 
 The deciding factors are what triggers the reset and how many screens share the behavior.
 Use the explicit clear for a button-driven reset, the `Sorting` event to keep it on the header, `ICollectionView` for strict MVVM, and a Behavior to carry one rule across screens.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: single-column and multi-column sorting in WPF `DataGrid`
+- Architecture: MVVM or code-behind
+- How it was measured: the screenshot and the three tables were measured with the `DataGridSortResetScene` scene in `tools/screenshot-capture`.
+  Each caption states how its table was measured.
+  The following points were confirmed in the environment above:
+
+  - The sort state is held in two places: `SortDescriptions` on the `ICollectionView` and `SortDirection` on the column.
+  - Clearing `SortDescriptions` alone leaves `SortDirection` on the column, so the header arrow stays.
+  - Adding to `SortDescriptions` alone does not set `SortDirection` on the column.
+  - Adding two entries to `SortDescriptions` produces a multi-column sort: rows that tie on the first condition are ordered by the second.
+  - During a multi-column sort, clicking a descending column again without Shift removes the other columns' arrows.
+    If the `Sorting` handler then removes only the clicked column's descriptor, the other descriptors remain without an arrow.
+
+---
 
 ## Related Articles
 

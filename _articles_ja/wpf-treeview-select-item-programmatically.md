@@ -7,24 +7,11 @@ excerpt: "TreeView.SelectedItem は読み取り専用で代入もバインドも
 image: /images/articles/wpf-treeview-select-item-programmatically/treeview-select-from-viewmodel.png
 ---
 
-## 概要
-
 検索でヒットしたフォルダーへのジャンプ、前回終了時の選択位置の復元、追加した項目の選択。
 `TreeView` を使う画面では、こうした「コードから任意のノードを選ぶ」処理が求められる場面が多い。
 ところが `ListBox` や `DataGrid` と同じ要領で `treeView.SelectedItem = node;` と書くとコンパイルエラーになり、XAML でバインドしても通常の構成ではビルドが通らない。
-
 本記事では、この制約が `TreeView` の選択状態の持ち方に由来することを説明し、コードから選択を指示する 2 つの方式と、表示位置・フォーカスの制御を担う添付ビヘイビアを組み合わせた実装を示す。
-表にまとめた挙動と例外の型は、いずれも .NET 10 / Windows 11 で実際に動かして確認した結果である。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF（挙動の確認環境は .NET 10 / Windows 11）
-- 言語: C# 9 以降 / XAML（コード例はコレクション式（C# 12）を使い、nullable 参照型の有効化を前提とする。C# 11 以前では `[]` を target-typed new（`new()`）に読み替える）
-- 対象コントロール: `TreeView` / `TreeViewItem` / `HierarchicalDataTemplate`
-- アーキテクチャ: MVVM（選択状態を ViewModel が持つ構成）およびコードビハインドからコンテナを操作する構成
-- その他制約: `TreeView` は既定で仮想化しない。仮想化を有効にした場合の差異は「注意点」で扱う
+対象は .NET 6 以降の WPF と C# 9 以降で、コード例はコレクション式（C# 12）を使い、nullable 参照型の有効化を前提とする。
 
 ---
 
@@ -149,6 +136,10 @@ error MC3065: 'SelectedItem' property is read-only and cannot be set from markup
 ---
 
 ## 実装例
+
+C# 11 以前では、コレクション式の `[]` を target-typed new（`new()`）に読み替える。
+`TreeView` は既定で仮想化しない。
+仮想化を有効にした場合の差異は「スクロール・祖先の展開・Setter の書き方・排他・仮想化の落とし穴」で扱う。
 
 ノードの ViewModel には、表示用の情報に加えて選択状態・展開状態、および親への参照を持たせる。
 親への参照は、目的のノードを表示するために祖先をすべて展開する処理で使う。
@@ -332,7 +323,7 @@ public static class RevealSelectedItemBehavior
 
 ---
 
-## 注意点
+## スクロール・祖先の展開・Setter の書き方・排他・仮想化の落とし穴
 
 - **選択しただけでは表示範囲へスクロールしない。**
 200 件のノードを持つ `TreeView` で末尾付近のノードを選択しても、`ScrollViewer` の `VerticalOffset` は `0` のまま変化しなかった。
@@ -425,7 +416,7 @@ public static bool SelectByPath(TreeView treeView, IReadOnlyList<object> path)
 
 ---
 
-## まとめ
+## 選択は IsSelected で指示し、画面の構成に合わせて方式を選ぶ
 
 `TreeView.SelectedItem` が読み取り専用なのは実装上の制限ではなく、選択の状態を保持しているのが `TreeViewItem` 側であることの反映である。
 コードから選択するには、目的のノードのコンテナを存在させ、その `IsSelected` を `true` にするという経路をとる。
@@ -444,6 +435,16 @@ public static bool SelectByPath(TreeView treeView, IReadOnlyList<object> path)
 - **仮想化を有効にする場合:**
 画面外のノードはコンテナを持たないため、コンテナへの直接操作を前提とした実装はそのままでは成立しない。
 双方向バインドの方式に統一する。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: `TreeView` / `TreeViewItem` / `HierarchicalDataTemplate`
+- アーキテクチャ: MVVM（選択状態を ViewModel が持つ構成）およびコードビハインドからコンテナを操作する構成
+- 計測の方法: 2 つの表と画面の図は、`tools/screenshot-capture` の `TreeViewSelectItemScene` で計測した。
+  表にまとめた挙動と例外の型は、いずれも .NET 10 / Windows 11 で実際に動かして確認した結果である。
 
 ---
 

@@ -8,49 +8,19 @@ excerpt: "A dependency property gets its value, yet the internal {Binding Title}
 image: /images/articles/wpf-usercontrol-dependencyproperty-binding-not-working/usercontrol-dp-binding.png
 ---
 
-## Overview
-
 A reusable part is extracted into a `UserControl`, and a dependency property is added so callers can pass a value in.
-The caller writes `Title="{Binding HeaderText}"`, the value arrives correctly, and inspecting the `Title` property in the debugger shows the expected string.
-Despite that, the `{Binding Title}` written inside the control renders nothing.
-
-The cause is not the dependency property registration.
-Two separate rules combine to produce the symptom: a `{Binding}` without an explicit source resolves against `DataContext`, and the `DataContext` of the `UserControl` element is inherited from the consuming view.
-The asymmetry between a property that holds the value and a display that stays blank is what makes this hard to diagnose.
-
+The caller writes `Title="{Binding HeaderText}"`, the value arrives correctly, and inspecting the `Title` property in the debugger shows the expected string, yet the `{Binding Title}` written inside the control renders nothing.
 This article breaks down why those two states coexist and compares three ways to reference a control's own dependency property from inside it.
 It also covers why the widely circulated `DataContext = this` workaround succeeds or fails depending on how the caller passes the value.
-Every value reported here as measured was obtained by running the code in the environment described below (collected in the two tables at the end of the notes).
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF
-- Language: C# / XAML (the samples use only syntax available in C# 7.0 and later)
-- Target features: `UserControl`, `DependencyProperty.Register`, `Binding` with `RelativeSource` / `ElementName`
-- Architecture: MVVM, with a view model assigned to the consuming window's `DataContext`
-- Other constraints: the `UserControl` is defined as a XAML file paired with code-behind
-- Verification environment: .NET 10 / Windows 11
-- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
-  A separate MVVM sample that reproduces the article's conditions confirmed three rows of the per-condition table in the Notes section (the caller binds `Title` while the control's inner XAML uses `{Binding Title}`, the `DataContext` is passed to the inner `Grid`, and `BindsTwoWayByDefault`), with the same results as on .NET 10.
-  The remaining rows of that table and the other two measured tables were not measured on .NET Framework.
-
-The tables in this article were measured in the environment above.
-Each caption states how its table was measured.
-The following points were confirmed in that environment:
-
-- The `DataContext` seen from elements inside the `UserControl` is the consuming view model.
-- In a `UserControl` that inherits the consumer's `DataContext`, a plain `Binding` on an inner element does not reach the control's own dependency property.
-- Writing `RelativeSource Self` on an inner element points at that element itself, so it does not reach it either.
-- `RelativeSource AncestorType=UserControl` does reach it.
-
-The `...` in the XAML samples marks omitted attributes that are irrelevant here, such as the standard `xmlns` declarations.
-The samples therefore do not parse as pasted; replace the marker with the usual declarations in a real file.
+It targets WPF on .NET 6 or later, and the samples use only syntax available in C# 7.0 and later.
 
 ---
 
 ## Problem
+
+This article assumes the `UserControl` is defined as a XAML file paired with code-behind.
+The `...` in the XAML samples marks omitted attributes that are irrelevant here, such as the standard `xmlns` declarations.
+The samples therefore do not parse as pasted; replace the marker with the usual declarations in a real file.
 
 An `InfoCard` receives a heading string from outside.
 The code-behind registers `Title` as a dependency property.
@@ -111,6 +81,10 @@ The binding was looking for `PageViewModel.Title`, not `InfoCard.Title`.
 ---
 
 ## Cause / Background
+
+The cause is not the dependency property registration.
+Two separate rules combine to produce the symptom: a `{Binding}` without an explicit source resolves against `DataContext`, and the `DataContext` of the `UserControl` element is inherited from the consuming view.
+The asymmetry between a property that holds the value and a display that stays blank is what makes this hard to diagnose.
 
 A binding written as `{Binding Title}`, with only a `Path`, specifies no source.
 A binding with no source resolves its `Path` against the `DataContext` of the target element.
@@ -176,7 +150,7 @@ Specified per binding.
 Every binding below it can then stay as `{Binding Title}`.
 
 None of these touch the `DataContext` of the `UserControl` element itself.
-Overwriting that breaks the bindings supplied by the caller, as covered under Notes.
+Overwriting that breaks the bindings supplied by the caller, as covered under "Pitfalls: DataContext = this, One-Way Updates, ContextMenu, Popup, and More".
 
 Option 1 suits a small number of reference sites, or cases where the internals also need the consuming `DataContext`.
 Option 2 is near-equivalent to option 1 and is the choice where shorter markup is preferred; the two are compared under Alternatives.
@@ -300,7 +274,7 @@ The symptom stays hidden while the control is used in a single view and surfaces
 
 ---
 
-## Notes
+## Pitfalls: DataContext = this, One-Way Updates, ContextMenu, Popup, and More
 
 Assigning `DataContext = this` in the constructor does make the internal `{Binding Title}` work.
 The `DataContext` of the `UserControl` element is then pinned to the control, so the caller's `Title="{Binding HeaderText}"` searches `InfoCard` for `HeaderText` and fails.
@@ -374,7 +348,7 @@ Measured on .NET 10 / Windows 11. The card owns a name scope and registers itsel
 
 ---
 
-## Summary
+## Diagnosing by Symptom and Choosing a Reference Method
 
 When an internal `{Binding}` renders nothing, start by inspecting `DataContext`.
 Whether the value arrived can be determined by reading the dependency property directly.
@@ -390,3 +364,17 @@ The deciding factor is how many properties the control references internally.
 Three or more call for delegating `DataContext` to the inner root element; one or two call for specifying `RelativeSource` or `ElementName` per binding.
 In every case, never assign to the `DataContext` of the `UserControl` element itself.
 For input controls that write values back from inside, add `FrameworkPropertyMetadataOptions.BindsTwoWayByDefault`.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
+  A separate MVVM sample that reproduces the article's conditions confirmed three rows of the per-condition table in the "Pitfalls: DataContext = this, One-Way Updates, ContextMenu, Popup, and More" section (the caller binds `Title` while the control's inner XAML uses `{Binding Title}`, the `DataContext` is passed to the inner `Grid`, and `BindsTwoWayByDefault`), with the same results as on .NET 10.
+  The remaining rows of that table and the other two measured tables were not measured on .NET Framework.
+- Target control / feature: `UserControl`, `DependencyProperty.Register`, `Binding` with `RelativeSource` / `ElementName`
+- Architecture: MVVM, with a view model assigned to the consuming window's `DataContext`
+- How it was measured: the two screenshots and the three tables were measured with the `UserControlDependencyPropertyScene` scene in `tools/screenshot-capture`.
+  Every value reported here as measured was obtained by running the code in the environment above (collected in the two tables at the end of the "Pitfalls: DataContext = this, One-Way Updates, ContextMenu, Popup, and More" section).
+  Each caption states how its table was measured.

@@ -8,49 +8,19 @@ excerpt: "UserControl に依存関係プロパティを追加したのに、内�
 image: /images/articles/wpf-usercontrol-dependencyproperty-binding-not-working/usercontrol-dp-binding.png
 ---
 
-## 概要
-
 再利用する部品を `UserControl` として切り出し、外から値を受け取るために依存関係プロパティを追加する。
-利用側の `Title="{Binding HeaderText}"` は正しく届いており、デバッガーで `Title` プロパティを見れば期待した文字列が入っている。
-それにもかかわらず、コントロールの内部に書いた `{Binding Title}` だけが空欄のままになる。
-
-原因は依存関係プロパティの登録方法ではない。
-`{Binding}` の既定の起点が `DataContext` であること、そして `UserControl` 要素の `DataContext` が利用側から継承されることの 2 点が重なった結果である。
-プロパティには値が届いているのに画面が空になるという非対称が、この症状の特定を難しくしている。
-
+利用側の `Title="{Binding HeaderText}"` は正しく届いており、デバッガーで `Title` プロパティを見れば期待した文字列が入っているのに、コントロールの内部に書いた `{Binding Title}` だけが空欄のままになる。
 本記事では、値が届いていることと表示されないことが両立する理由を分解し、内部から自身の依存関係プロパティを参照する 3 つの書き方を比較する。
 広く出回る `DataContext = this` という対処が、なぜ利用側の書き方によって効いたり効かなかったりするのかも併せて扱う。
-本記事に「実測」と記した値は、すべて後述の環境で実際に動かして得た結果である（注意点の末尾の 2 つの表にまとめた）。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF
-- 言語: C# / XAML（掲載するコードは C# 7.0 以降で動作する構文のみを使う）
-- 対象機能: `UserControl`、`DependencyProperty.Register`、`Binding` の `RelativeSource` / `ElementName`
-- アーキテクチャ: MVVM（利用側のウィンドウに ViewModel を `DataContext` として設定する構成）
-- その他制約: `UserControl` を XAML ファイルとコードビハインドの組で定義する構成を基準とする
-- 検証環境: .NET 10 / Windows 11
-- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
-  記事の条件を再現した MVVM のサンプルで、「注意点」の節の条件ごとの表のうち、呼び出し側で `Title` をバインドして内側で `{Binding Title}` と書く行、`DataContext` を内側の `Grid` に引き継ぐ行、`BindsTwoWayByDefault` の行の 3 行を確かめ、.NET 10 と同じ結果を得た。
-  この表の残りの行と、ほかの 2 つの実測の表は .NET Framework では測っていない。
-
-掲載する XAML の `...` は、標準の `xmlns` 宣言など本題に関係しない属性の省略を示す。
-そのまま貼り付けても解析できないため、実際のファイルでは通常の宣言に置き換える。
-
-本記事の表は、上記の環境で実際に計測したものである。
-計測の条件は、それぞれの表の説明に書いた。
-この環境で確認しているのは次の点である。
-
-- `UserControl` 内部の要素から見た `DataContext` は、利用側の ViewModel である。
-- 利用側の `DataContext` を継承している `UserControl` では、内部の素の `Binding` が自身の依存関係プロパティに届かない。
-- 内部要素に `RelativeSource Self` を書くとその要素自身を指すため、やはり届かない。
-- `RelativeSource AncestorType=UserControl` では届く。
+対象は .NET 6 以降の WPF で、掲載するコードは C# 7.0 以降で動作する構文のみを使う。
 
 ---
 
 ## 問題
+
+本記事は、`UserControl` を XAML ファイルとコードビハインドの組で定義する構成を基準とする。
+掲載する XAML の `...` は、標準の `xmlns` 宣言など本題に関係しない属性の省略を示す。
+そのまま貼り付けても解析できないため、実際のファイルでは通常の宣言に置き換える。
 
 見出しの文字列を外から受け取る `InfoCard` を作る。
 コードビハインドで `Title` を依存関係プロパティとして登録する。
@@ -111,6 +81,10 @@ target property is 'Text' (type 'String')
 ---
 
 ## 原因・背景
+
+原因は依存関係プロパティの登録方法ではない。
+`{Binding}` の既定の起点が `DataContext` であること、そして `UserControl` 要素の `DataContext` が利用側から継承されることの 2 点が重なった結果である。
+プロパティには値が届いているのに画面が空になるという非対称が、この症状の特定を難しくしている。
 
 `{Binding Title}` のように `Path` だけを書いたバインディングは、ソースを指定していない。
 ソースを省略したバインディングは、ターゲット要素の `DataContext` を起点として `Path` を解決する。
@@ -178,7 +152,7 @@ ViewModel 側にも `Title` という名前のプロパティが存在すると�
 
 いずれも `UserControl` 要素そのものの `DataContext` には手を触れない。
 ここを書き換えると利用側からのバインディングが壊れる。
-その詳細は「注意点」で扱う。
+その詳細は「DataContext = this・片方向の更新・ContextMenu・Popup などの落とし穴」で扱う。
 
 参照箇所が少ない場合や、内部で利用側の `DataContext` も併用したい場合は 1 を採る。
 2 は 1 とほぼ等価であり、記述を短くしたい場合に選ぶ（両者の差は「代替案・比較」で扱う）。
@@ -303,7 +277,7 @@ public static readonly DependencyProperty TitleProperty =
 
 ---
 
-## 注意点
+## DataContext = this・片方向の更新・ContextMenu・Popup などの落とし穴
 
 コンストラクターで `DataContext = this` と書くと、内部の `{Binding Title}` は動くようになる。
 しかし `UserControl` 要素の `DataContext` が自身に固定されるため、今度は利用側の `Title="{Binding HeaderText}"` が `InfoCard` の中に `HeaderText` を探して失敗する。
@@ -377,7 +351,7 @@ XAML の解析とバインディングは、`Title` の setter ではなく `Set
 
 ---
 
-## まとめ
+## 症状ごとの切り分けと参照方法の選び方
 
 内部の `{Binding}` が空欄になったときは、まず `DataContext` の中身を確認する。
 値が届いているかどうかは、依存関係プロパティを直接読めば切り分けられる。
@@ -393,3 +367,17 @@ XAML の解析とバインディングは、`Title` の setter ではなく `Set
 3 つ以上なら内側のルート要素へ `DataContext` を委譲し、1、2 か所なら `RelativeSource` か `ElementName` を個別に指定する。
 いずれの場合も `UserControl` 要素自身の `DataContext` には代入しない。
 内部から値を書き戻す入力用のコントロールでは、`FrameworkPropertyMetadataOptions.BindsTwoWayByDefault` を併せて指定する。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
+  記事の条件を再現した MVVM のサンプルで、「DataContext = this・片方向の更新・ContextMenu・Popup などの落とし穴」の節の条件ごとの表のうち、呼び出し側で `Title` をバインドして内側で `{Binding Title}` と書く行、`DataContext` を内側の `Grid` に引き継ぐ行、`BindsTwoWayByDefault` の行の 3 行を確かめ、.NET 10 と同じ結果を得た。
+  この表の残りの行と、ほかの 2 つの実測の表は .NET Framework では測っていない。
+- 対象コントロール・機能: `UserControl`、`DependencyProperty.Register`、`Binding` の `RelativeSource` / `ElementName`
+- アーキテクチャ: MVVM（利用側のウィンドウに ViewModel を `DataContext` として設定する構成）
+- 計測の方法: 2 つの画面の図と 3 つの表は、`tools/screenshot-capture` の `UserControlDependencyPropertyScene` で計測した。
+  本記事に「実測」と記した値は、すべて上記の検証環境で実際に動かして得た結果である（「DataContext = this・片方向の更新・ContextMenu・Popup などの落とし穴」の節の末尾の 2 つの表にまとめた）。
+  計測の条件は、それぞれの表の説明に書いた。

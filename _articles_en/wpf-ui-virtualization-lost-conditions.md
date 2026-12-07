@@ -7,31 +7,11 @@ excerpt: "WPF list virtualization turns off silently through placement, the item
 image: /images/articles/wpf-ui-virtualization-lost-conditions/virtualization-placement.svg
 ---
 
-## Overview
-
 A `ListBox` virtualizes by default and creates item containers (`ListBoxItem`) only for the items in view and in the cache.
 Depending on how it is placed or configured, however, showing 1,000 items creates all 1,000 containers.
-When virtualization turns off, no exception is raised.
-When the placement is the cause, or when `ItemsPanel` is replaced or the items are grouped with a `GroupStyle`, `IsVirtualizing` also stays `True`, so it tends to go unnoticed.
-
-The main causes fall into three groups.
-The placement does not limit the height, the items panel or the template does not support virtualization, or a setting turns off virtualization or logical scrolling, and each group needs a different fix.
-In addition, when containers such as `ListBoxItem` are passed as the items, the number of containers alone cannot tell the list apart from one given data.
 This article shows which conditions turn virtualization off, measured by counting the item containers realized for 1,000 items in an area 200 units high.
 It also shows how to find the cause in an existing application, and the fix for each cause.
-
----
-
-## Prerequisites / Environment
-
-- Framework: WPF on .NET Framework 4.5 or later / .NET Core 3.0 or later
-- Scope: controls derived from `ItemsControl` (`ListBox`, `ListView`, `DataGrid`, `TreeView`, `ComboBox`, `ItemsControl`)
-- APIs involved: `VirtualizingStackPanel`, `VirtualizingPanel.IsVirtualizing`, `VirtualizingPanel.IsVirtualizingWhenGrouping`, `VirtualizingPanel.ScrollUnit`, `VirtualizingPanel.CacheLength`, `VirtualizingPanel.CacheLengthUnit`, `ScrollViewer.CanContentScroll`, `DataGrid.EnableRowVirtualization`, `ItemsControl.IsGrouping`, `ItemsControl.IsItemItsOwnContainer`
-- Verification environment: .NET 10 / Windows 11 (default theme)
-- Measurement: 1,000 items were shown in an area 300 wide and 200 high, and after layout completed, the positions with a container were counted with `ItemContainerGenerator.ContainerFromIndex`. The measurement is implemented as a scene in `tools/screenshot-capture`.
-
-The number of containers depends on the item height, which changes with the font and display scaling.
-This article reads whether virtualization works as "only the visible range and the cache" or "all 1,000".
+It targets WPF on .NET Framework 4.5 or later and .NET Core 3.0 or later.
 
 ---
 
@@ -50,10 +30,16 @@ With few items, there is no visible difference even when virtualization is off.
 This `ListBox` creates a container for every one of 1,000 items (see the placement table below).
 Yet its items panel is still a `VirtualizingStackPanel`, and `VirtualizingPanel.IsVirtualizing` is still `True`.
 The virtualization settings alone do not explain why it is off.
+When virtualization turns off, no exception is raised.
+When the placement is the cause, or when `ItemsPanel` is replaced or the items are grouped with a `GroupStyle`, `IsVirtualizing` also stays `True`, so it tends to go unnoticed.
 
 ---
 
 ## What the Symptom Narrows Down
+
+The main causes fall into three groups.
+The placement does not limit the height, the items panel or the template does not support virtualization, or a setting turns off virtualization or logical scrolling, and each group needs a different fix.
+In addition, when containers such as `ListBoxItem` are passed as the items, the number of containers alone cannot tell the list apart from one given data.
 
 A `VirtualizingStackPanel` creates containers only for the items in view and in the cache, when the `ScrollViewer` that wraps the `ItemsPresenter` inside the control's template scrolls logically (`CanContentScroll=True`).
 In logical scrolling, the items panel handles the scrolling instead of the `ScrollViewer`.
@@ -385,7 +371,7 @@ The output is read with the diagnosis procedure and the table in "What the Sympt
 
 ---
 
-## Caveats
+## Pitfalls: IsVirtualizing, Containers as Items, ComboBox, and Environment-Dependent Counts
 
 - **It is hard to notice with few items.** When virtualization turns off, the number of containers simply equals the number of items, and no exception is raised. With small sample data during development, the problem appears only with large data. Calling `VirtualizationReport` once with many items catches it early.
 - **`IsVirtualizing` being `True` does not mean the list is virtualized.** It has no effect unless the panel is a `VirtualizingStackPanel` inside a logically scrolling `ScrollViewer` in the template. The number of containers is what decides.
@@ -396,7 +382,7 @@ The output is read with the diagnosis procedure and the table in "What the Sympt
 
 ---
 
-## Summary
+## Find the Cause from the Container Count and Settings, Then Fix It
 
 When virtualization seems off, the first values to read are the number of realized containers and `own containers`, followed by the height, the panel, a `CanContentScroll` of "-", and the values of `IsVirtualizing` and `CanContentScroll`, in that order.
 When more than one matches, all of them need fixing.
@@ -409,6 +395,18 @@ When more than one matches, all of them need fixing.
 
 A `ListBox` in a `StackPanel` shows no visible difference on screens with few items, so it tends to stay unnoticed.
 For a list whose items can grow, counting its containers once when its placement is decided is the reliable check.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11 (default theme)
+- Target control / feature: controls derived from `ItemsControl` (`ListBox`, `ListView`, `DataGrid`, `TreeView`, `ComboBox`, `ItemsControl`)
+  The APIs involved are `VirtualizingStackPanel`, `VirtualizingPanel.IsVirtualizing`, `VirtualizingPanel.IsVirtualizingWhenGrouping`, `VirtualizingPanel.ScrollUnit`, `VirtualizingPanel.CacheLength`, `VirtualizingPanel.CacheLengthUnit`, `ScrollViewer.CanContentScroll`, `DataGrid.EnableRowVirtualization`, `ItemsControl.IsGrouping`, `ItemsControl.IsItemItsOwnContainer`.
+- How it was measured: the four tables were measured with the `VirtualizationLostConditionsScene` scene in `tools/screenshot-capture`.
+  1,000 items were shown in an area 300 wide and 200 high, and after layout completed, the positions with a container were counted with `ItemContainerGenerator.ContainerFromIndex`.
+  The number of containers depends on the item height, which changes with the font and display scaling.
+  This article reads whether virtualization works as "only the visible range and the cache" or "all 1,000".
 
 ---
 
