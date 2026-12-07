@@ -8,30 +8,11 @@ excerpt: "ボタンから実行した AsyncRelayCommand の未捕捉の例外は
 image: /images/articles/wpf-asyncrelaycommand-exception-handling/asyncrelaycommand-after-failure.png
 ---
 
-## 概要
-
 取り込みボタンの処理の例外でアプリが終了するのを避けようとして、コマンドに `FlowExceptionsToTaskScheduler` を付けると、今度は失敗しても何も言わなくなる。
 CommunityToolkit.Mvvm（以下 Toolkit）の `AsyncRelayCommand` では、この設定 1 つで例外の届き先が入れ替わる。
 既定では、`[RelayCommand]` を付けた `async Task` のメソッドの例外は `Application.DispatcherUnhandledException` に届く。
 `FlowExceptionsToTaskScheduler` を付けると、1 回目の実行の後は、公式の解説が届き先として挙げる `TaskScheduler.UnobservedTaskException` にも、GC を呼んだ後でさえ届かなかった。
-画面には何も出ず、失敗の後のボタンは押せる状態である。
-
-例外の行き先を決めているのは、`AsyncRelayCommand.Execute` が呼ぶ 1 つの `async void` のメソッドである。
-その経路を Toolkit のソースで追い、書き方ごとの届き先を実測で比べる。
-比較には、Prism 8 の `DelegateCommand` に `async` のラムダを渡す書き方も加え、最後に例外をコマンドの中で受ける実装を示す。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF
-- ライブラリ: CommunityToolkit.Mvvm 8.4.0、Prism.Core 8.1.97（Prism は MIT ライセンスで提供された最後の版を使った）
-- 検証環境: .NET 10（10.0.13）/ Windows 11
-- アーキテクチャ: MVVM（ビューはバインドだけで動かし、コードビハインドを持たない）
-
-計測では、ツールのプロセスを落とさないために `DispatcherUnhandledException` のハンドラーで `e.Handled = true` にしている。
-`Handled` にしなかったときにアプリが終了することは、本記事では測っていない。
-.NET Framework と、Prism 9 以降にある `AsyncDelegateCommand` も測っていない。
+対象は .NET 6 以降の WPF で、CommunityToolkit.Mvvm 8.4.0 と Prism.Core 8.1.97 のコマンドを、ビューのバインドだけで動かす MVVM の構成である。
 
 ---
 
@@ -94,6 +75,10 @@ private async Task ImportAsync()
 ---
 
 ## 内部で何が起きているか
+
+例外の行き先を決めているのは、`AsyncRelayCommand.Execute` が呼ぶ 1 つの `async void` のメソッドである。
+その経路を Toolkit のソースで追い、書き方ごとの届き先を実測で比べる。
+比較には、Prism 8 の `DelegateCommand` に `async` のラムダを渡す書き方も加え、最後に例外をコマンドの中で受ける実装を示す。
 
 ### Execute は結果の Task を async void で待つ
 
@@ -262,7 +247,7 @@ public sealed partial class ImportViewModel : ObservableObject
 
 ---
 
-## 注意点
+## ExecutionTask の監視、GC の時期、Prism 8 の async ラムダ、計測の範囲
 
 - **`FlowExceptionsToTaskScheduler` を付けたら、`ExecutionTask` を誰かが見る。**
   [RelayCommand 属性の解説](https://learn.microsoft.com/ja-jp/dotnet/communitytoolkit/mvvm/generators/relaycommand#handling-asynchronous-exceptions)は、この設定では想定していない例外も自動では投げ直されなくなるので、場面ごとに扱いを決めるよう注意している。
@@ -282,7 +267,7 @@ public sealed partial class ImportViewModel : ObservableObject
 
 ---
 
-## まとめ
+## 例外はコマンドの中で受け、FlowExceptionsToTaskScheduler は ExecutionTask を読む場合に限る
 
 `AsyncRelayCommand` の `Execute` は、実行の `Task` を `async void` のメソッドで待ち、失敗すれば例外を `Execute` を呼んだ時点の同期コンテキストに投げ直す。
 ボタンから実行した場合は UI スレッドの `Dispatcher` に投げ直されるので、既定では、コマンドの例外は `DispatcherUnhandledException` に届く。
@@ -295,6 +280,18 @@ Prism 8 の `DelegateCommand` に `async` のラムダを渡した場合も、�
 
 起きることが分かっている例外は、既定のままコマンドのメソッドの中で `try` / `catch` し、ビューモデルの状態にして画面に出す。
 `FlowExceptionsToTaskScheduler` は、`ExecutionTask` にバインドして結果を表示するなど、失敗を `ExecutionTask` から読み取る仕組みを用意した場合に限って使う。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10（10.0.13）/ Windows 11
+- 対象コントロール・機能: CommunityToolkit.Mvvm 8.4.0、Prism.Core 8.1.97（Prism は MIT ライセンスで提供された最後の版を使った）
+- アーキテクチャ: MVVM（ビューはバインドだけで動かし、コードビハインドを持たない）
+- 計測の方法: 表と図は、`tools/screenshot-capture` の `AsyncRelayCommandExceptionScene` で計測した。
+  計測では、ツールのプロセスを落とさないために `DispatcherUnhandledException` のハンドラーで `e.Handled = true` にしている。
+  `Handled` にしなかったときにアプリが終了することは、本記事では測っていない。
+  .NET Framework と、Prism 9 以降にある `AsyncDelegateCommand` も測っていない。
 
 ---
 

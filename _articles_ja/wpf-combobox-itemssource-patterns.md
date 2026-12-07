@@ -7,27 +7,10 @@ excerpt: "ItemsSource に渡すデータ構造によって、DisplayMemberPath�
 image: /images/articles/wpf-combobox-itemssource-patterns/combobox-itemssource-patterns.png
 ---
 
-## 概要
-
-WPF の `ComboBox` は `ItemsSource` に渡すデータ構造に応じて、表示内容の制御方法と選択値の取得方法が変わる。具体的には `DisplayMemberPath`、`ItemTemplate`、`SelectedItem`、`SelectedValue`、`SelectedValuePath` の組み合わせが、バインドするコレクションの型によって異なる。  
-本記事では代表的な実装パターンを整理し、それぞれの選択に関するプロパティの使い分けを示す。  
----
-
-## 前提・対象環境
-
-- フレームワーク／言語: .NET 8 / C# 12
-- 対象コントロール: WPF ComboBox
-- アーキテクチャ: MVVM（DataContext 経由のバインド）
-- 前提知識: WPF バインド基礎、`INotifyPropertyChanged`
-- 検証環境: .NET 10 / Windows 11
-
-本記事の表は、上記の環境で実際に計測したものである。
-計測の条件は、それぞれの表の説明に書いた。
-この環境で確認しているのは次の点である。
-
-- `SelectedValuePath` の有無で、`SelectedValue` の中身が変わる。
-- `DisplayMemberPath` の有無で、表示される文字列が変わる。
-- 後述の「注意点」で扱う、失敗すると言われがちな設定の結果。`DisplayMemberPath` と `ItemTemplate` の同時設定、`SelectedValue` と `SelectedValuePath` のプロパティの型の違い、`ItemsSource` より先に `SelectedValue` を設定した場合である。
+WPF の `ComboBox` は `ItemsSource` に渡すデータ構造に応じて、表示内容の制御方法と選択値の取得方法が変わる。
+具体的には `DisplayMemberPath`、`ItemTemplate`、`SelectedItem`、`SelectedValue`、`SelectedValuePath` の組み合わせが、バインドするコレクションの型によって異なる。
+本記事では代表的な実装パターンを整理し、それぞれの選択に関するプロパティの使い分けを示す。
+対象は .NET 8 / C# 12 の WPF の `ComboBox` で、DataContext 経由でバインドする MVVM の構成である。
 
 ---
 
@@ -166,7 +149,10 @@ public int SelectedDepartmentId
 }
 ```
 
-`SelectedValue` の型と `SelectedValuePath` で指定するプロパティの型が違っても、計測では選択は反映された。`Id` が `int` で、ソースが文字列型のプロパティ（値は `"20"`）でも `Id` 20 の項目が選択され、別の項目を選ぶと文字列の `"30"` が書き戻された（後述の「注意点」の表）。ただし、宣言型が `object` のプロパティに `"20"` を入れた場合は、`Int32` の 30 が書き戻され、値の型が変わった。ViewModel のプロパティはパスと同じ型にしておくほうが分かりやすい。  
+`SelectedValue` の型と `SelectedValuePath` で指定するプロパティの型が違っても、計測では選択は反映された。
+`Id` が `int` で、ソースが文字列型のプロパティ（値は `"20"`）でも `Id` 20 の項目が選択され、別の項目を選ぶと文字列の `"30"` が書き戻された（後述の「併用できない設定・初期値・Equals・null の扱い」の表）。
+ただし、宣言型が `object` のプロパティに `"20"` を入れた場合は、`Int32` の 30 が書き戻され、値の型が変わった。
+ViewModel のプロパティはパスと同じ型にしておくほうが分かりやすい。
 また `SelectedItem` と `SelectedValue` は同時に利用できるが、一方を変更するともう一方も自動で更新される。  
 ---
 
@@ -261,7 +247,7 @@ ViewModel 側のプロパティ型と `ComboBox` の設定が対応していれ�
 
 ---
 
-## 注意点
+## 併用できない設定・初期値・Equals・null の扱い
 
 {% include tables/articles/wpf-combobox-itemssource-patterns/combobox-pitfalls.ja.md %}
 
@@ -284,13 +270,28 @@ ViewModel 側で `null` を許容する型（例: `string?`, `int?`）を使う�
 
 ---
 
-## まとめ
+## ItemsSource の型でパターンを選び、初期値は ItemsSource の中から選ぶ
 
 `ComboBox` の実装パターンは `ItemsSource` に渡す型によって決まる。
 単純値なら `SelectedItem`、オブジェクトなら全体が要るか特定フィールドだけで足りるかで `SelectedItem` と `SelectedValue` を選び分ける。
 
 初期値が反映されない問題の多くは、`SelectedItem` に渡した値が `ItemsSource` のどの項目とも `Equals` で一致しないことか、`ItemsSource` に無い値を初期値にしていることに起因する。
 前者は、`SelectedValuePath` で ID などの値を比べるか、`ItemsSource` の項目と同じインスタンスを渡すよう設計することで回避できる。後者は、`SelectedValuePath` を使っても一致する項目が無いため選択されない。初期値は `ItemsSource` にある値から選ぶ。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: WPF ComboBox（前提知識は WPF バインド基礎と `INotifyPropertyChanged`）
+- アーキテクチャ: MVVM（DataContext 経由のバインド）
+- 計測の方法: 図と、表の説明に計測の条件を書いた 2 つの表は、`tools/screenshot-capture` の `ComboBoxItemsSourceScene` で計測した。
+  この環境で確認しているのは次の点である。
+
+  - `SelectedValuePath` の有無で、`SelectedValue` の中身が変わる。
+  - `DisplayMemberPath` の有無で、表示される文字列が変わる。
+  - 「併用できない設定・初期値・Equals・null の扱い」の節で扱う、失敗すると言われがちな設定の結果。
+    `DisplayMemberPath` と `ItemTemplate` の同時設定、`SelectedValue` と `SelectedValuePath` のプロパティの型の違い、`ItemsSource` より先に `SelectedValue` を設定した場合である。
 
 ---
 

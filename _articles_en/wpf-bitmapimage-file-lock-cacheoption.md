@@ -7,27 +7,11 @@ category: WPF
 excerpt: "An image file shown through BitmapImage cannot be deleted or overwritten. This covers the default caching behavior behind it and the OnLoad fix."
 ---
 
-## Overview
-
 A local image file displayed through a `BitmapImage` assigned to an `Image` control cannot be deleted or overwritten while the application is running.
 This article explains that the behavior does not come from an explicit lock taken by `BitmapImage`.
 The actual cause is the default caching policy, which keeps access to the image source open.
 It then covers the fix based on `BitmapCacheOption.OnLoad`, the distinction between `UriSource` and `StreamSource`, a comparison of the `BitmapCacheOption` values, and the pitfalls around `Freeze` and memory usage.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF (`BitmapImage` and `BitmapCacheOption` have shipped since .NET Framework 3.0)
-- Language: C# / XAML
-- Target classes and features: `System.Windows.Controls.Image`, `BitmapImage`, `BitmapCacheOption`, `BitmapCreateOptions`
-- Architecture: applicable to both MVVM and code-behind
-- Assumption: the displayed image is a local file that changes at run time (a file chosen by the user, a downloaded temporary file), not a resource embedded at build time
-- Namespaces: code samples assume `System`, `System.IO`, and `System.Windows.Media.Imaging`
-- Verification environment: .NET 10 / Windows 11
-
-The behavior described here was confirmed by loading an image each way in the environment above and attempting `File.Delete` immediately afterwards.
-The results appear under "Measured Results by Loading Method" below.
+It targets WPF on .NET 6 or later (`BitmapImage` and `BitmapCacheOption` have shipped since .NET Framework 3.0), displaying a local file that changes at run time (a file chosen by the user, a downloaded temporary file) rather than a resource embedded at build time.
 
 ---
 
@@ -244,7 +228,7 @@ With `OnLoad`, release is determined at `EndInit` rather than waiting for a coll
 
 ---
 
-## Notes
+## Memory and decode size, the image cache, Freeze constraints, and why None does not help
 
 - **Trade-off against memory:** `OnLoad` expands the entire image into memory.
   For large images or numerous thumbnails, set `DecodePixelWidth` or `DecodePixelHeight` so the image decodes at roughly its rendered size.
@@ -280,7 +264,7 @@ The criterion for choosing between `UriSource` and `StreamSource` is straightfor
 
 ---
 
-## Summary
+## Load local files with OnLoad set between BeginInit and EndInit
 
 The file lock caused by `BitmapImage` originates in the default caching policy, which keeps the source open to serve later reads.
 The selection criteria are as follows.
@@ -293,6 +277,18 @@ The selection criteria are as follows.
 
 One prerequisite applies to every approach above: the `BitmapImage(Uri)` constructor completes initialization automatically and ignores later property changes.
 Any implementation that relies on `OnLoad` must therefore use the parameterless constructor together with `BeginInit` and `EndInit`.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: `System.Windows.Controls.Image`, `BitmapImage`, `BitmapCacheOption`, `BitmapCreateOptions`
+  The code samples are C# / XAML and assume the `System`, `System.IO`, and `System.Windows.Media.Imaging` namespaces.
+- Architecture: applicable to both MVVM and code-behind
+- How it was measured: an image was loaded each way in the environment above, and `File.Delete` was attempted immediately afterwards.
+  The results appear in the "Measured Results by Loading Method" section.
+  The table in that section and the `UriSource` binding table in the Implementation section were measured by the `BitmapImageFileLockScene` scene in `tools/screenshot-capture`.
 
 ---
 

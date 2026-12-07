@@ -7,22 +7,10 @@ category: WPF
 excerpt: "バインド中の ObservableCollection を別スレッドから変更すると NotSupportedException が発生する。原因のスレッドアフィニティと、EnableCollectionSynchronization・Dispatcher による解決策を整理する。"
 ---
 
-## 概要
-
 WPF で `ItemsControl` にバインドした `ObservableCollection<T>` を、UI スレッド以外のスレッドから変更すると、既定では `NotSupportedException` が発生する（後述の `BindingOperations.EnableCollectionSynchronization` を登録するとこの制約は解除される）。
 メッセージは「この種類の `CollectionView` では、`Dispatcher` スレッドと異なるスレッドからの `SourceCollection` への変更はサポートされていません」といった内容になる（文言は .NET のバージョンやロケールで多少異なる）。
 本記事では、この例外がコレクション自体ではなく `CollectionView` のスレッドアフィニティに起因することを説明し、`BindingOperations.EnableCollectionSynchronization` と `Dispatcher` を使った解決方法、および両者の使い分けの基準を整理する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF（.NET Framework 4.5 以降でも同様）
-- 言語: C# / XAML（本文のコード例は target-typed new（`= new();`、C# 9 以降）を用いており、C# 8 以前では `= new ObservableCollection<string>();` のように明示型で記述する）
-- 対象コントロール・機能: `ObservableCollection<T>`、`ItemsControl`（`ListBox`・`DataGrid`・`ListView` 等を含む）、`CollectionView`
-- アーキテクチャ: MVVM・コードビハインドのいずれにも適用可能
-- 前提: バックグラウンドスレッド（`Task.Run` やワーカースレッド）でコレクションを更新する構成
-- 検証環境: .NET 10 / Windows 11（本文の実測結果はこの環境で取得した）
+対象は .NET 6 以降の WPF（.NET Framework 4.5 以降でも同様）で、バックグラウンドスレッド（`Task.Run` やワーカースレッド）でコレクションを更新する構成である。
 
 ---
 
@@ -271,7 +259,7 @@ public sealed class RangeObservableCollection<T> : ObservableCollection<T>
 
 ---
 
-## 注意点
+## ロックの共有・通知の原子性・登録の場所・UI 要素・ワーカーの終了
 
 - **アプリ側の全アクセスを同じロックで保護する:** `EnableCollectionSynchronization` に渡したロックは、WPF だけでなくアプリのすべての読み書きで使わなければならない。片方でもロックを外すと、`CollectionView` のアクセスと競合し得る。
 - **変更と通知の原子性:** 変更（`Add` 等）とその `CollectionChanged` 通知が原子的である必要がある。`ObservableCollection<T>` は、すべての変更を同じ同期で保護していればこれを保証する。
@@ -281,7 +269,7 @@ public sealed class RangeObservableCollection<T> : ObservableCollection<T>
 
 ---
 
-## まとめ
+## 散発的なら Dispatcher、大量・高頻度なら EnableCollectionSynchronization
 
 バインド中の `ObservableCollection<T>` を別スレッドから変更したときの例外は、コレクションではなく `CollectionView` のスレッドアフィニティに起因する。
 
@@ -289,6 +277,16 @@ public sealed class RangeObservableCollection<T> : ObservableCollection<T>
 一度に大量に届いた分を UI スレッドでまとめて反映するなら、1 件ずつ `Add` せず `Reset` 通知 1 回にまとめる（空のコレクションへ 50,000 件を一度に足した計測では、描画の最長間隔が中央値で 1 件ずつ `Add` の 3 分の 1 以下になった）。
 空でないコレクションに `Reset` 通知で足すと、仮想化した `ListBox` で測った範囲では、足した後のコンテナはすべて新しく生成され、足す前のインスタンスは使われなかったので、項目の状態はデータ側に持たせてバインドで戻す。
 いずれの場合も、UI 要素そのものは UI スレッド専有のままである。緩めるのはコレクションアクセスに限る、という前提で設計する。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11（本文の実測結果はこの環境で取得した）
+- 対象コントロール・機能: `ObservableCollection<T>`、`ItemsControl`（`ListBox`・`DataGrid`・`ListView` 等を含む）、`CollectionView`
+  言語は C# / XAML で、本文のコード例は target-typed new（`= new();`、C# 9 以降）を用いており、C# 8 以前では `= new ObservableCollection<string>();` のように明示型で記述する。
+- アーキテクチャ: MVVM・コードビハインドのいずれにも適用可能
+- 計測の方法: 4 つの実測の表は、`tools/screenshot-capture` の `CollectionCrossThreadScene` で計測した。
 
 ---
 

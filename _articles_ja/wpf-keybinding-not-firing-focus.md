@@ -7,23 +7,11 @@ excerpt: "KeyBinding は、キーボードフォーカスのある要素から W
 image: /images/articles/wpf-keybinding-not-firing-focus/keybinding-focus-position.svg
 ---
 
-## 概要
-
 `Ctrl+S` で保存する `KeyBinding` を書いたのに、画面のある場所では効き、別の場所では効かないことがある。
-このとき、`Command` のバインドより先に、キーボードフォーカスの位置を疑うべき場合がある。
-
 `KeyBinding` が実行されるのは、キーボードフォーカスのある要素から `Window` へ向かう経路に置いたものだけである。
 本記事では、効かない場合を「フォーカスがどこにも無い・別ウィンドウにある」「フォーカスが `KeyBinding` を置いた要素の外にある」「フォーカスのあるコントロールがそのキーを自分で使う」の 3 通りに分け、実際のキー入力で確かめた結果から切り分ける。
 あわせて、フォーカスが経路の上にあっても実行されない場合の見分け方と、`UserControl` に `Focusable="True"` を付けても中の `TextBlock` をクリックしただけではフォーカスが移らないことも示す。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET Framework 4.0 以降・.NET Core 3.0 以降の WPF（`KeyBinding` の `Command` をバインドでき、`Keyboard.ClearFocus` を持つ範囲）
-- 検証環境: .NET 10.0.13 / Windows 11（10.0.26200）
-- アーキテクチャ: MVVM（`KeyBinding` の `Command` をビューモデルの `ICommand` にバインドする）
-- 計測方法: 計測用のウィンドウを前面に出し、OS のキー入力（`SendInput`）で実際にキーを押した。マウスのクリックも OS の入力で行った
+対象は .NET Framework 4.0 以降・.NET Core 3.0 以降の WPF（`KeyBinding` の `Command` をバインドでき、`Keyboard.ClearFocus` を持つ範囲）である。
 
 ---
 
@@ -267,7 +255,7 @@ Owner を指定しても、元の `Window` の `DataContext` は別ウィンド�
 
 ---
 
-## 注意点
+## CanExecute・UserControl の範囲・修飾キーの無いキー・RaiseEvent での計測
 
 - 表 1〜3 は、`CanExecute` が常に `true` のコマンドで測った。`CanExecute` が `false` のときの扱いは測っていない。
 - `UserControl` の `KeyBinding` が `UserControl` の中でだけ効くのは、部品の中に閉じたショートカットとしては正しい動きである。編集パネルの中だけで意味を持つキーなら、`UserControl` に残す。
@@ -282,7 +270,7 @@ Owner を指定しても、元の `Window` の `DataContext` は別ウィンド�
 
 ---
 
-## まとめ
+## 効かないときは Keyboard.FocusedElement から切り分ける
 
 `KeyBinding` は、キーボードフォーカスのある要素から `Window` へ向かう経路に置いたものだけが実行される。
 効かないときは、まず `Keyboard.FocusedElement` を確かめて、フォーカスが無いのか、別ウィンドウなのか、`KeyBinding` を置いた要素の外なのかを切り分ける。
@@ -291,6 +279,16 @@ Owner を指定しても、元の `Window` の `DataContext` は別ウィンド�
 - WPF のコードが `Keyboard.ClearFocus()` を呼んでフォーカスが `null` になったときは、`Keyboard.Focus(window)` で `Window` へ移すことを試み、戻り値が `window` であることで移ったことを確かめる。ホストした Win32 のウィンドウに入力中のときは、この方法の対象外である。別ウィンドウでも効かせたいショートカットは、そのウィンドウにも置き、`DataContext` も設定する。
 - 画面全体で効かせたいショートカットは `Window` の `InputBindings` に置く。`UserControl` に `Focusable="True"` を付けても、中の `TextBlock` をクリックしただけではフォーカスは移らなかった。
 - `TextBox` が使うキーをアプリの操作で置き換えるときは、その `TextBox` の `InputBindings` に置く。置き換える理由が無ければ、`TextBox` と重ならないキーに割り当てる。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10.0.13 / Windows 11（10.0.26200）
+- アーキテクチャ: MVVM（`KeyBinding` の `Command` をビューモデルの `ICommand` にバインドする）
+- 計測の方法: 計測用のウィンドウを前面に出し、OS のキー入力（`SendInput`）で実際にキーを押した。
+  マウスのクリックも OS の入力で行った。
+  表 1〜4 は、`tools/screenshot-capture` の `KeyBindingFocusScene` で計測した。
 
 ---
 

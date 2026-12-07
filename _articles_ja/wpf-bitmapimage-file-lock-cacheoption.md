@@ -6,27 +6,11 @@ category: WPF
 excerpt: "BitmapImage で表示した画像ファイルがロックされ、削除・上書きできなくなる。原因である既定のキャッシュ動作と、BitmapCacheOption.OnLoad・StreamSource による解決方法を、読み込み方ごとの実測結果とともに整理する。"
 ---
 
-## 概要
-
 WPF の `Image` コントロールに `BitmapImage` を与えてローカルの画像ファイルを表示すると、アプリケーションの実行中はそのファイルを削除・上書きできなくなる。
 本記事では、この現象が `BitmapImage` による明示的なロックではない点を説明する。
 実際の原因は、既定のキャッシュ方針が画像ソースへのアクセスを保持し続けることにある。
 そのうえで `BitmapCacheOption.OnLoad` による解決方法、`UriSource` と `StreamSource` の書き分け、`BitmapCacheOption` 各値の比較、`Freeze` とメモリ消費の注意点を整理する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF（`BitmapImage`・`BitmapCacheOption` は .NET Framework 3.0 から提供されている）
-- 言語: C# / XAML
-- 対象クラス・機能: `System.Windows.Controls.Image`、`BitmapImage`、`BitmapCacheOption`、`BitmapCreateOptions`
-- アーキテクチャ: MVVM・コードビハインドのいずれにも適用可能
-- 前提: 表示対象がビルド時に埋め込むアプリケーションリソースではなく、実行時に差し替えられるローカルファイル（ユーザーが選択した画像、ダウンロードした一時ファイルなど）
-- 名前空間: コード例は `System` / `System.IO` / `System.Windows.Media.Imaging` を前提とする
-- 検証環境: .NET 10 / Windows 11
-
-本記事の挙動は、上記の環境で読み込み方を変えながら実際に画像を読み込み、その直後に `File.Delete` を試みて確認した。
-結果は後掲の「読み込み方ごとの実測」に示す。
+対象は .NET 6 以降の WPF（`BitmapImage`・`BitmapCacheOption` は .NET Framework 3.0 から提供されている）で、ビルド時に埋め込むアプリケーションリソースではなく、実行時に差し替えられるローカルファイル（ユーザーが選択した画像、ダウンロードした一時ファイルなど）を表示する場合である。
 
 ---
 
@@ -243,7 +227,7 @@ private static BitmapImage LoadFromStream(string path)
 
 ---
 
-## 注意点
+## メモリとデコードサイズ、画像キャッシュ、Freeze の制約、None が解決にならない理由
 
 - **メモリ消費とのトレードオフ:** `OnLoad` は画像全体をメモリへ展開する。
   大きな画像や多数のサムネイルでは消費量が問題になるため、`DecodePixelWidth` または `DecodePixelHeight` を設定して表示サイズ相当でデコードする。
@@ -279,7 +263,7 @@ private static BitmapImage LoadFromStream(string path)
 
 ---
 
-## まとめ
+## ローカルファイルは BeginInit / EndInit の中で OnLoad を指定して読み込む
 
 `BitmapImage` による画像ファイルのロックは、既定のキャッシュ方針が後続の読み出しに備えてソースを開いたまま保持することに起因する。
 解決策の選択基準は次のとおりである。
@@ -292,6 +276,18 @@ private static BitmapImage LoadFromStream(string path)
 
 いずれの方法にも共通する前提として、`BitmapImage(Uri)` コンストラクタは初期化を自動的に完了させ、以降のプロパティ変更を無視する。
 `OnLoad` を使う実装では、必ず引数なしコンストラクタと `BeginInit` / `EndInit` の組み合わせを用いる。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: `System.Windows.Controls.Image`、`BitmapImage`、`BitmapCacheOption`、`BitmapCreateOptions`
+  コード例は C# / XAML で、名前空間は `System` / `System.IO` / `System.Windows.Media.Imaging` を前提とする。
+- アーキテクチャ: MVVM・コードビハインドのいずれにも適用可能
+- 計測の方法: 上記の環境で読み込み方を変えながら実際に画像を読み込み、その直後に `File.Delete` を試みて確認した。
+  結果は「読み込み方ごとの実測」の節に示した。
+  その節の表と、「実装例」の節の `UriSource` をバインドした表は、`tools/screenshot-capture` の `BitmapImageFileLockScene` で計測した。
 
 ---
 

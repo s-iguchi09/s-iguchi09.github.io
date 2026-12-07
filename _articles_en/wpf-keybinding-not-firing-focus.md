@@ -7,24 +7,11 @@ excerpt: "A KeyBinding runs only if it sits on the path from the focused element
 image: /images/articles/wpf-keybinding-not-firing-focus/keybinding-focus-position.svg
 ---
 
-## Overview
-
 A `KeyBinding` for `Ctrl+S` can work in one part of a window and do nothing in another.
-In that situation, where keyboard focus is may deserve suspicion before the `Command` binding does.
-
 A `KeyBinding` runs only when it sits on the path from the element that has keyboard focus up to the `Window`.
-This article sorts the failures into three cases: focus is nowhere or in another window, focus is outside the element that holds the `KeyBinding`, and the focused control uses the key itself.
-Each case is checked with real key presses.
+This article sorts the failures into three cases: focus is nowhere or in another window, focus is outside the element that holds the `KeyBinding`, and the focused control uses the key itself; each case is checked with real key presses.
 The article also shows how to tell what is wrong when focus is on the path and the binding still does not run, and that adding `Focusable="True"` to a `UserControl` does not move focus to it when a `TextBlock` inside it is clicked.
-
----
-
-## Prerequisites / Environment
-
-- Framework: WPF on .NET Framework 4.0 or later and .NET Core 3.0 or later (the versions in which the `Command` of a `KeyBinding` can be bound and `Keyboard.ClearFocus` exists)
-- Verified on: .NET 10.0.13 / Windows 11 (10.0.26200)
-- Architecture: MVVM (the `Command` of each `KeyBinding` is bound to an `ICommand` on the view model)
-- Measurement: the test window was brought to the foreground and keys were pressed through OS input (`SendInput`). Mouse clicks also went through OS input.
+It applies to WPF on .NET Framework 4.0 or later and .NET Core 3.0 or later (the versions in which the `Command` of a `KeyBinding` can be bound and `Keyboard.ClearFocus` exists).
 
 ---
 
@@ -268,7 +255,7 @@ That approach puts logic in the code-behind, so this article solves the problem 
 
 ---
 
-## Caveats
+## CanExecute, UserControl scope, keys without modifiers, and RaiseEvent
 
 - Tables 1–3 were measured with commands whose `CanExecute` always returns `true`. Behavior when `CanExecute` returns `false` was not measured.
 - A `KeyBinding` on a `UserControl` that works only inside the `UserControl` is correct behavior for a shortcut scoped to that component. A key that only means something inside the editing panel can stay on the `UserControl`.
@@ -283,7 +270,7 @@ Table 4: How a `KeyBinding` without a modifier key was written, and the result. 
 
 ---
 
-## Summary
+## When a KeyBinding does not fire, start from Keyboard.FocusedElement
 
 A `KeyBinding` runs only when it sits on the path from the element with keyboard focus up to the `Window`.
 When one does not run, checking `Keyboard.FocusedElement` first tells whether focus is nowhere, in another window, or outside the element that holds the `KeyBinding`.
@@ -292,6 +279,16 @@ If focus is on the path, the next checks are whether the pressed key matches `Ke
 - When WPF code has called `Keyboard.ClearFocus()` and focus is `null`, `Keyboard.Focus(window)` attempts to move it to the `Window`, and a return value of `window` confirms the move. This does not cover the case where input is in a hosted Win32 window. A shortcut that must also work in another window has to be placed on that window too, with its `DataContext` set.
 - Window-wide shortcuts belong in the `Window`'s `InputBindings`. Adding `Focusable="True"` to a `UserControl` did not make a click on a `TextBlock` inside it move focus to it.
 - When the application replaces a `TextBox` operation with its own, the `KeyBinding` goes in that `TextBox`'s `InputBindings`. Without such a reason, the command is better assigned to a key the `TextBox` does not use.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10.0.13 / Windows 11 (10.0.26200)
+- Architecture: MVVM (the `Command` of each `KeyBinding` is bound to an `ICommand` on the view model)
+- How it was measured: the test window was brought to the foreground and keys were pressed through OS input (`SendInput`).
+  Mouse clicks also went through OS input.
+  Tables 1 to 4 were measured by the `KeyBindingFocusScene` scene in `tools/screenshot-capture`.
 
 ---
 

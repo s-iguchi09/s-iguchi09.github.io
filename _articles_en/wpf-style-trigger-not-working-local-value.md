@@ -8,33 +8,10 @@ excerpt: "A style trigger that never applies is usually outranked by a local val
 image: /images/articles/wpf-style-trigger-not-working-local-value/style-trigger-local-value.png
 ---
 
-## Overview
-
 A `Trigger` or `DataTrigger` declared in `Style.Triggers` sometimes has no visible effect even though its condition is met.
 The common assumption is a broken binding or a type mismatch in the trigger condition, but a frequent cause is that the trigger fires correctly and its value is simply outranked by a higher-precedence input.
 This article explains the cause in terms of dependency property value precedence, shows how to repair markup that carries a local value, and gives criteria for choosing among the available fixes.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF
-- Language: C#
-- Target feature: `Trigger` / `DataTrigger` / `MultiTrigger` declared in `Style.Triggers`
-- Default theme: Aero2 (the Fluent theme available from .NET 9 differs from what is described below in both the standard control colors and the structure of the default templates)
-- Architecture: applicable to both MVVM and code-behind
-- Verification environment: .NET 10 / Windows 11
-- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
-  A separate MVVM sample that reproduces the article's conditions confirmed three rows of the effective-value table, with the same results as on .NET 10: a local `Background` with a trigger, and a `Setter` default with a trigger (condition met and not met).
-  The `ClearValue` row and the second table, which covers `SetCurrentValue` and bindings, were not measured on .NET Framework.
-
-The tables in this article come from reading the effective value and its `BaseValueSource` in the environment above.
-The following points were confirmed in that environment:
-
-- On an element that carries a local value for a property, a `Style` trigger setting that same property has no effect even when its condition is met.
-- The `BaseValueSource` of the effective value is `Local` in that case.
-- Moving the default into a `Setter` makes the trigger take effect, and `BaseValueSource` changes.
-- Removing the local value with `ClearValue` also makes the trigger take effect.
+It targets WPF on .NET 6 or later and `Trigger` / `DataTrigger` / `MultiTrigger` declared in `Style.Triggers`, and applies to both MVVM and code-behind.
 
 ---
 
@@ -225,7 +202,7 @@ Measured on .NET 10 / Windows 11. The trigger is a style trigger that turns <cod
 
 ---
 
-## Notes
+## Other cases where precedence matters: clearing bindings, theme styles, templates, and more
 
 - **`ClearValue` also removes a binding or a `DynamicResource`.**
 Calling it on a property that carries only a binding, with no literal local value, discards the binding itself.
@@ -270,7 +247,7 @@ The two problems should not be conflated.
 
 ---
 
-## Summary
+## Put defaults in Setters and use SetCurrentValue for runtime changes
 
 A style trigger that appears broken is often not a mistake in the trigger itself; a local value on the target property is a frequent cause.
 Local values sit at rank 3, style triggers at rank 6, and style setters at rank 8, and that ordering alone explains the behavior.
@@ -289,3 +266,21 @@ clear it with `ClearValue`, keeping in mind that any binding goes with it.
 Supply the default from a `Setter` if one is needed.
 
 Confirming that the target property carries no local value, and keeping every default in a `Setter`, removes this class of problem at design time.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
+  A separate MVVM sample that reproduces the article's conditions confirmed three rows of the effective-value table, with the same results as on .NET 10: a local `Background` with a trigger, and a `Setter` default with a trigger (condition met and not met).
+  The `ClearValue` row and the second table, which covers `SetCurrentValue` and bindings, were not measured on .NET Framework.
+- Target control / feature: `Trigger` / `DataTrigger` / `MultiTrigger` declared in `Style.Triggers` (default theme: Aero2; the Fluent theme available from .NET 9 differs from what this article describes in both the standard control colors and the structure of the default templates)
+- Architecture: applicable to both MVVM and code-behind
+- How it was measured: the figure and the two measured tables come from reading the effective value and its `BaseValueSource` in the environment above with the `StyleTriggerLocalValueScene` scene in `tools/screenshot-capture`.
+  The following points were confirmed in that environment:
+
+  - On an element that carries a local value for a property, a `Style` trigger setting that same property has no effect even when its condition is met.
+  - The `BaseValueSource` of the effective value is `Local` in that case.
+  - Moving the default into a `Setter` makes the trigger take effect, and `BaseValueSource` changes.
+  - Removing the local value with `ClearValue` also makes the trigger take effect.
