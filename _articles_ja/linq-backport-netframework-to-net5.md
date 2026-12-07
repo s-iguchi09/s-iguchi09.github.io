@@ -32,7 +32,9 @@ image: /images/articles/linq-backport-netframework-to-net5/linq-append-prepend-t
 
 {% include tables/articles/linq-backport-netframework-to-net5/linq-net5-bcl-availability.ja.md %}
 
-ポリフィルを足さずに各メソッドを呼ぶコードをコンパイルし、通ったかどうかを記録した結果。「使える」はその TFM の BCL にメソッドが存在することを示す。.NET SDK 10.0.302 で測定した。
+ポリフィルを足さずに各メソッドを呼ぶコードをコンパイルし、通ったかどうかを記録した結果。
+「使える」はその TFM の BCL にメソッドが存在することを示す。
+.NET SDK 10.0.402 で測定した。
 {: .table-caption}
 
 **`Append` と `Prepend` は .NET Framework 4.7.1 以降で使える。** [`Enumerable.Append`](https://learn.microsoft.com/dotnet/api/system.linq.enumerable.append) の「適用対象」には .NET Framework 4.7.1 以降が挙がっており、この版からフレームワーク自身に含まれている。
@@ -206,10 +208,10 @@ namespace System.Linq
 
 {% include tables/articles/linq-backport-netframework-to-net5/linq-net5-polyfill-parity.ja.md %}
 
-<code>1..5</code> に 4 メソッドを、空の並びに <code>TakeLast</code> を適用し、<code>net48</code>（<code>TakeLast</code> / <code>SkipLast</code> はポリフィル、<code>Append</code> / <code>Prepend</code> は BCL 版）と <code>net10.0</code> の組み込みの結果を同じドライバーで並べた。<code>SkipLast(0)</code> が元の並びそのもの（同じインスタンス）を返すかも比べている。<code>0</code>・要素数（5）を超える <code>10</code>・負数の指定も含めて一致している。.NET SDK 10.0.302 で測定した。
+<code>1..5</code> に 4 メソッドを、空の並びに <code>TakeLast</code> を適用し、<code>net48</code>（<code>TakeLast</code> / <code>SkipLast</code> はポリフィル、<code>Append</code> / <code>Prepend</code> は BCL 版）と <code>net10.0</code> の組み込みの結果を同じドライバーで並べた。<code>SkipLast(0)</code> が元の並びそのもの（同じインスタンス）を返すかも比べている。<code>0</code>・要素数（5）を超える <code>10</code>・負数の指定も含めて一致している。最終行は、<code>&#123; 1, 2, 3 &#125;</code> の <code>TakeLast(2)</code> で 1 件目を読んだ後に配列の末尾を <code>9</code> に書き換えた場合で、この行だけ結果が異なる。.NET SDK 10.0.402 で測定した。
 {: .table-caption}
 
-境界値を含めて一致することが、この表の要点である。
+列挙の途中でソースを書き換えた最終行を除き、境界値を含めて一致することが、この表の要点である。
 `TakeLast(-1)` が空を返し、`SkipLast(-1)` が全件を返すといった挙動は、シグネチャを揃えるだけでは自動的には揃わない。
 
 すべてのメソッドが「引数検証を行う public メソッド」と「`yield return` を含む private イテレータ」の 2 段構えになっている点、および `TakeLast` / `SkipLast` が `Queue<T>` を使っている点が、以降で説明する設計原則の実体である。
@@ -375,6 +377,17 @@ namespace System.Linq
 
 `NETCOREAPP` シンボルは、SDK 形式のプロジェクトで .NET Core と .NET 5 以降を対象にビルドするとき、SDK が暗黙に定義する（[プリプロセッサ シンボル](https://learn.microsoft.com/dotnet/standard/frameworks#preprocessor-symbols)）。
 `NET471_OR_GREATER` と同じく、`DisableImplicitFrameworkDefines` で暗黙定義を切ると定義されず、移行後もポリフィルが残る。
+移行先の `net10.0` で、ポリフィルの置き場所と暗黙定義の有無を変えてビルドした結果が次の表である。
+
+{% include tables/articles/linq-backport-netframework-to-net5/linq-net5-migration.ja.md %}
+
+ポリフィル（<code>TakeLast</code>）を <code>#if !NETCOREAPP</code> で包み、置く名前空間と <code>DisableImplicitFrameworkDefines</code> の有無を変えた 5 つの構成を、<code>net10.0</code> でビルドした結果。
+「シンボル」の列は、ソースに置いた <code>#warning</code> がどちらの分岐から出たかで判定した。
+.NET SDK 10.0.402 で測定した。
+{: .table-caption}
+
+暗黙定義を切ると、`System.Linq` に置いたポリフィルが本家と衝突して `CS0121` になる（2 行目）。
+独自名前空間に置いた場合は、その `using` を残すと、単一階層なら `CS0246`、親の名前空間が残る入れ子なら `CS0234` になる（3・4 行目）。
 
 | ビルド環境 | `#if !NETCOREAPP` の結果 | 動作 |
 | --- | --- | --- |
@@ -425,14 +438,14 @@ namespace System.Linq
 
 ## 検証した環境
 
-- 検証環境: .NET 10 / Windows 11（.NET SDK 10.0.302）
+- 検証環境: .NET 10 / Windows 11（.NET SDK 10.0.402）
 - 対象コントロール・機能: LINQ の 4 メソッド（`Append` / `Prepend` / `TakeLast` / `SkipLast`）
-- 計測の方法: BCL にあるかの表、プロジェクト形式の表、ポリフィルと本家の突き合わせの表、図は `tools/screenshot-capture` の `LinqBackportNet5Scene` で取得した。
+- 計測の方法: BCL にあるかの表、プロジェクト形式の表、ポリフィルと本家の突き合わせの表、移行先でのビルドの表、図は `tools/screenshot-capture` の `LinqBackportNet5Scene` で取得した。
   `net48` でビルドした結果（`TakeLast` / `SkipLast` はポリフィル、`Append` / `Prepend` は .NET Framework 4.7.1 以降にある BCL 版）を、`net10.0` の本家と同じ入力で突き合わせた。
   `TakeLast` / `SkipLast` は件数指定の端の扱いを自作の実装で誤りやすいため、0・要素数（5）を超える件数（10）・負数を重点的に比べている。
   あわせて、4 メソッドがそれぞれどのターゲット（`net46`・`net47`・`net471`・`net48`・`net10.0`）の BCL にあるかと、プロジェクト形式（`net48` の SDK 形式と従来形式の `v4.8`）によるシンボル定義の違いも、実際にビルドして調べた。
   従来形式の構成は、`dotnet build` ではなく Visual Studio に付属する MSBuild でビルドした。
-  計測シーンの外では、`DisableImplicitFrameworkDefines` を切り替えた `NETCOREAPP` の定義、単一階層の独自名前空間の `using` を残したときの `CS0246`、列挙の途中でソースを書き換えたときの `TakeLast` の結果は、`net10.0` の小さなコンソールアプリを .NET SDK 10.0.402 でビルドして確かめた。
+  移行先でのビルドの表は、`net10.0` を対象に、ポリフィルの置き場所と `DisableImplicitFrameworkDefines` の有無を変えた構成を `dotnet build` でビルドした。
 
 ---
 

@@ -273,7 +273,7 @@ internal static class ProjectFormatProbe
             + "Visual Studio（Microsoft.Component.MSBuild）が必要である。");
     }
 
-    private static async Task<(int ExitCode, string Output)> RunAsync(
+    internal static async Task<(int ExitCode, string Output)> RunAsync(
         string fileName, string arguments, string workingDirectory)
     {
         var startInfo = new ProcessStartInfo(fileName, arguments)
@@ -301,7 +301,7 @@ internal static class ProjectFormatProbe
         return (process.ExitCode, stdout + stderr);
     }
 
-    private static void TryDelete(string directory)
+    internal static void TryDelete(string directory)
     {
         try
         {

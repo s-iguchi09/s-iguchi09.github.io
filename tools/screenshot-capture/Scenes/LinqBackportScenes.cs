@@ -30,6 +30,9 @@ internal sealed class LinqBackportNet5Scene : IScene
         "空の並びに対する TakeLast",
         "SkipLast(0) が元の配列そのものを返すか（本家は別のイテレーターを返す）",
         "NET471_OR_GREATER が SDK 形式の暗黙定義に依存しており、それを切った場合と従来形式では同じソースが CS0121 になること、および DefineConstants で明示すれば通ること",
+        "列挙の途中でソースの配列を書き換えたときの TakeLast の結果が、本家とポリフィルで異なること",
+        "net10.0 で、NETCOREAPP が SDK の暗黙定義であり、DisableImplicitFrameworkDefines で切ると System.Linq に置いたポリフィルが本家と衝突すること",
+        "net10.0 で、ポリフィルだけを置いた独自名前空間の using を残すと、単一階層では CS0246、親の名前空間が残る入れ子では CS0234 になり、using を消せば通ること",
     ];
 
     private static readonly string[] Frameworks = ["net46", "net47", "net471", "net48", "net10.0"];
@@ -46,6 +49,26 @@ internal sealed class LinqBackportNet5Scene : IScene
 
     private const string Sample = """
             private static readonly int[] Numbers = { 1, 2, 3, 4, 5 };
+
+            // 1 件目を読んだ後に配列の末尾を書き換え、残りを読む。
+            // 本家は要素を取得するときに配列から読み、ポリフィルは先に読み終えた値を返す。
+            private static List<int> TakeLastWithMutation()
+            {
+                var array = new[] { 1, 2, 3 };
+                var result = new List<int>();
+                using (var e = array.TakeLast(2).GetEnumerator())
+                {
+                    e.MoveNext();
+                    result.Add(e.Current);
+                    array[2] = 9;
+                    while (e.MoveNext())
+                    {
+                        result.Add(e.Current);
+                    }
+                }
+
+                return result;
+            }
         """;
 
     private static readonly LinqBackportParity.Probe[] Probes =
@@ -64,6 +87,7 @@ internal sealed class LinqBackportNet5Scene : IScene
         // 本家は 0 でも別のイテレーターを返す（入力は空でない Numbers。空の配列はこのプローブの対象外）。
         // 元の配列そのものを返すと、キャストして書き換えられてしまう。
         new(Loc.Of("SkipLast(0) is source", "SkipLast(0) が元のシーケンスそのものか"), "ReferenceEquals(Numbers.SkipLast(0), Numbers)"),
+        new(Loc.Of("{ 1, 2, 3 }.TakeLast(2), last element set to 9 after the first item", "{ 1, 2, 3 }.TakeLast(2)、1 件目の後に末尾を 9 に変更"), "TakeLastWithMutation()"),
     ];
 
     public async Task CaptureAsync(SceneContext context)
@@ -98,6 +122,12 @@ internal sealed class LinqBackportNet5Scene : IScene
             [Loc.Of("project format", "プロジェクトの形式"), Loc.Of("symbol", "シンボル"), Loc.Of("polyfill", "ポリフィル"), Loc.Of("build result", "ビルドの結果")],
             await ProjectFormatProbe.SymbolAvailabilityAsync(),
             "linq-net5-project-format.svg");
+
+        await context.SaveTableAsync(
+            "after migrating to net10.0: the guard symbol and where the polyfill lives",
+            [Loc.Of("configuration", "構成"), Loc.Of("symbol", "シンボル"), Loc.Of("build result", "ビルドの結果")],
+            await MigrationProbe.MeasureAsync(),
+            "linq-net5-migration.svg");
     }
 }
 
