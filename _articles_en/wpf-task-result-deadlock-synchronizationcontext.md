@@ -77,7 +77,7 @@ There were two ways of writing it that froze even though `ConfigureAwait(false)`
 
 ## Why They Do Not Work
 
-The sections below wait for the same work from a Click handler in twelve different ways and tabulate where each one stops and where it gets through.
+The sections below wait for async methods from a Click handler in twelve different ways and tabulate where each one stops and where it gets through.
 The table is then used to work out which `await`s actually need `ConfigureAwait(false)`.
 
 The following table shows the result of waiting for an asynchronous method from a Click handler, changing only how it is waited for.

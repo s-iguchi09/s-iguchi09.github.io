@@ -8,11 +8,11 @@ excerpt: "With a OneWay or TwoWay binding to a non-INotifyPropertyChanged source
 image: /images/articles/wpf-memory-leak-binding-non-inpc-source/binding-non-inpc-retention.svg
 ---
 
-After a report window is opened and closed, the view model of the closed window can remain uncollected by the GC.
-If the remaining object holds large data, repeated opening and closing can look like a memory leak.
+After a report window is opened and closed, the view model of the closed window can remain uncollected by the GC, and if the remaining object holds large data, repeated opening and closing can look like a memory leak.
 In this measurement on .NET 10, one cause was a `OneWay` or `TwoWay` binding to a property of an object that does not implement `INotifyPropertyChanged` (INPC below).
 It targets WPF on .NET, and the code examples use collection expressions and therefore assume C# 12 or later (available by default when targeting .NET 8 or later).
-This article traces the reference path that still leads to the source after the window closes by reading WPF's internal table, then compares by measurement which bindings leave the source behind and which do not, and shows view model implementations that avoid it.
+This article traces the reference path that still leads to the source after the window closes by reading WPF's internal table, then compares by measurement which bindings leave the source behind and which do not.
+The fix is to implement INPC on per-window sources, or to bind values that do not change while displayed with `OneTime`.
 
 ---
 
@@ -312,7 +312,7 @@ This approach is limited to display-only elements.
 
 ---
 
-## Implement INPC on per-window sources and use OneTime for values you cannot change
+## Implement INPC on per-window sources and use OneTime for values that do not change while displayed
 
 In the measurement, when the object owning a property bound with `OneWay` or `TwoWay` did not implement INPC, that object became a key in the registration table of a `PropertyDescriptor` that was reused for that property.
 That object is not necessarily the `DataContext`; it can be an object in the middle of the path, such as the `List<T>` in `{Binding Rows.Count}`.
