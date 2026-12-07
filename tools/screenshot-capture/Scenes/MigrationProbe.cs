@@ -105,7 +105,7 @@ internal static class MigrationProbe
         return defined ? Loc.Of("NETCOREAPP defined", "NETCOREAPP が定義される") : Loc.Of("NETCOREAPP not defined", "NETCOREAPP が定義されない");
     }
 
-    /// <summary>ビルドの結果。想定した診断（CS0121・CS0246・CS0234）以外の失敗は例外にする。</summary>
+    /// <summary>ビルドの結果。想定した診断（CS0121・CS0246・CS0234）のどれも出ない失敗は例外にする。</summary>
     private static Loc BuildResult(int exitCode, string output)
     {
         if (exitCode == 0)

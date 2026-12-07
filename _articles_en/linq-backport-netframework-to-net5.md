@@ -386,7 +386,7 @@ The following table shows the results of building on the target `net10.0` with t
 
 {% include tables/articles/linq-backport-netframework-to-net5/linq-net5-migration.en.md %}
 
-The polyfill (<code>TakeLast</code>) wrapped in <code>#if !NETCOREAPP</code>, built for <code>net10.0</code> in five configurations that vary its namespace and <code>DisableImplicitFrameworkDefines</code>.
+The polyfill (<code>TakeLast</code>) wrapped in <code>#if !NETCOREAPP</code>, built for <code>net10.0</code> in five configurations that vary its namespace, whether the <code>using</code> for it remains, and <code>DisableImplicitFrameworkDefines</code>.
 The "symbol" column is judged from which branch the <code>#warning</code> placed in the source came from.
 Measured with .NET SDK 10.0.402.
 {: .table-caption}
@@ -416,7 +416,7 @@ The choice of version-specific symbols (`NET6_0_OR_GREATER` and friends) is cove
 - **Performance optimizations are simpler than the originals**: the built-in implementations special-case `IList<T>` sources and more.
   This polyfill is generic-only.
   Certain collection types may run slower than on modern .NET.
-  The results matched for the inputs compared in the table.
+  The results matched for the inputs compared in the table, except for the last row.
   Rewriting the source in the middle of enumeration, however, gives different results.
   With `TakeLast(2)` on the array `{ 1, 2, 3 }`, setting the last element to `9` after reading the first item made the built-in method, which reads each element from the array when it fetches it, return `2, 9`, while the polyfill returned the `2, 3` it had already read.
 
@@ -451,7 +451,7 @@ When methods from .NET 6 and later are also needed, the same principles carry ov
   Edge counts are easy to get wrong in a hand-written `TakeLast` / `SkipLast`, so 0, a count (10) beyond the element count (5), and negative counts were compared in particular.
   Which targets (`net46`, `net47`, `net471`, `net48`, `net10.0`) have the four methods in the BCL, and how the project format (`net48` as an SDK-style project and as a legacy-format `v4.8` project) affects symbol definitions, were also checked by actually building.
   The legacy-format configurations were built with the MSBuild that ships with Visual Studio, not with `dotnet build`.
-  The post-migration build table builds configurations targeting `net10.0`, varying the polyfill's namespace and `DisableImplicitFrameworkDefines`, with `dotnet build`.
+  The post-migration build table builds configurations targeting `net10.0`, varying the polyfill's namespace, whether the `using` for it remains, and `DisableImplicitFrameworkDefines`, with `dotnet build`.
 
 ---
 

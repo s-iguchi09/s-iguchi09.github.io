@@ -208,7 +208,11 @@ namespace System.Linq
 
 {% include tables/articles/linq-backport-netframework-to-net5/linq-net5-polyfill-parity.ja.md %}
 
-<code>1..5</code> に 4 メソッドを、空の並びに <code>TakeLast</code> を適用し、<code>net48</code>（<code>TakeLast</code> / <code>SkipLast</code> はポリフィル、<code>Append</code> / <code>Prepend</code> は BCL 版）と <code>net10.0</code> の組み込みの結果を同じドライバーで並べた。<code>SkipLast(0)</code> が元の並びそのもの（同じインスタンス）を返すかも比べている。<code>0</code>・要素数（5）を超える <code>10</code>・負数の指定も含めて一致している。最終行は、<code>&#123; 1, 2, 3 &#125;</code> の <code>TakeLast(2)</code> で 1 件目を読んだ後に配列の末尾を <code>9</code> に書き換えた場合で、この行だけ結果が異なる。.NET SDK 10.0.402 で測定した。
+<code>1..5</code> に 4 メソッドを、空の並びに <code>TakeLast</code> を適用し、<code>net48</code>（<code>TakeLast</code> / <code>SkipLast</code> はポリフィル、<code>Append</code> / <code>Prepend</code> は BCL 版）と <code>net10.0</code> の組み込みの結果を同じドライバーで並べた。
+<code>SkipLast(0)</code> が元の並びそのもの（同じインスタンス）を返すかも比べている。
+<code>0</code>・要素数（5）を超える <code>10</code>・負数の指定も含めて一致している。
+最終行は、<code>&#123; 1, 2, 3 &#125;</code> の <code>TakeLast(2)</code> で 1 件目を読んだ後に配列の末尾を <code>9</code> に書き換えた場合で、この行だけ結果が異なる。
+.NET SDK 10.0.402 で測定した。
 {: .table-caption}
 
 列挙の途中でソースを書き換えた最終行を除き、境界値を含めて一致することが、この表の要点である。
@@ -381,7 +385,7 @@ namespace System.Linq
 
 {% include tables/articles/linq-backport-netframework-to-net5/linq-net5-migration.ja.md %}
 
-ポリフィル（<code>TakeLast</code>）を <code>#if !NETCOREAPP</code> で包み、置く名前空間と <code>DisableImplicitFrameworkDefines</code> の有無を変えた 5 つの構成を、<code>net10.0</code> でビルドした結果。
+ポリフィル（<code>TakeLast</code>）を <code>#if !NETCOREAPP</code> で包み、置く名前空間・その <code>using</code> の有無・<code>DisableImplicitFrameworkDefines</code> の有無を変えた 5 つの構成を、<code>net10.0</code> でビルドした結果。
 「シンボル」の列は、ソースに置いた <code>#warning</code> がどちらの分岐から出たかで判定した。
 .NET SDK 10.0.402 で測定した。
 {: .table-caption}
@@ -410,7 +414,7 @@ namespace System.Linq
 - **列挙のたびに再実行される**: 4 メソッドとも遅延評価であるため、同じクエリを複数回列挙するとソースの走査も毎回やり直される。結果を再利用する場合は `.ToList()` などで実体化する。
 - **性能の最適化は本家より簡素である**: 本家 .NET の実装はソースが `IList<T>` の場合の特殊化などを持つが、本ポリフィルは汎用実装のみである。
   コレクション型によっては本家より遅くなる余地がある。
-  返す結果は、表で突き合わせた入力では一致した。
+  返す結果は、表で突き合わせた入力のうち最終行を除いて一致した。
   ただし、列挙の途中でソースを書き換えると結果が異なる。
   `{ 1, 2, 3 }` の配列の `TakeLast(2)` で 1 件目を読んだ後に末尾を `9` にすると、本家は次の要素を取得するときに配列から読むので `2, 9` を、ポリフィルは先に読み終えた `2, 3` を返した。
 
@@ -445,7 +449,7 @@ namespace System.Linq
   `TakeLast` / `SkipLast` は件数指定の端の扱いを自作の実装で誤りやすいため、0・要素数（5）を超える件数（10）・負数を重点的に比べている。
   あわせて、4 メソッドがそれぞれどのターゲット（`net46`・`net47`・`net471`・`net48`・`net10.0`）の BCL にあるかと、プロジェクト形式（`net48` の SDK 形式と従来形式の `v4.8`）によるシンボル定義の違いも、実際にビルドして調べた。
   従来形式の構成は、`dotnet build` ではなく Visual Studio に付属する MSBuild でビルドした。
-  移行先でのビルドの表は、`net10.0` を対象に、ポリフィルの置き場所と `DisableImplicitFrameworkDefines` の有無を変えた構成を `dotnet build` でビルドした。
+  移行先でのビルドの表は、`net10.0` を対象に、ポリフィルの置き場所・その `using` の有無・`DisableImplicitFrameworkDefines` の有無を変えた構成を `dotnet build` でビルドした。
 
 ---
 
