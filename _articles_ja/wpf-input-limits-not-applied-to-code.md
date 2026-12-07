@@ -353,7 +353,7 @@ XAML は「問題」の節の `Slider` のままでよい。
   `CharacterCasing`・`PasswordBox`・`DatePicker`・`TabItem` の行と、`DisplayDateStart` / `DisplayDateEnd` のバインドの表は .NET Framework では測っていない。
 - 対象コントロール・機能: `TextBox` / `PasswordBox` / `DatePicker` / `Slider` / `TabControl` と `TabItem`
 - アーキテクチャ: 入力値をビューモデルに双方向でバインドする MVVM の構成
-- 計測の方法: 3 つの表は、`tools/screenshot-capture` の `InputLimitsFromCodeScene` で計測した。
+- 計測の方法: 経路ごとの制限の表・ビューモデルで制限する表・受付期間のバインドの表は、`tools/screenshot-capture` の `InputLimitsFromCodeScene` で計測した。
   表の値は、いずれも .NET 10 / Windows 11 で実際に動かして確認した結果である。
 
 ---

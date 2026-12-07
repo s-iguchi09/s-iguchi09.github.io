@@ -11,7 +11,7 @@ To defer committing input until a moment such as a "Submit" button in WPF, set `
 The call itself is a single line, but in practice there are pitfalls specific to the calling side: `GetBindingExpression` returns `null` and throws a `NullReferenceException`, or several input fields fail to commit together and some keep a stale value.
 Centered on calling `UpdateSource()` from the View, this article covers the conditions under which it returns `null`, updating multiple bindings at once, the directional difference from `UpdateTarget()`, and a design that preserves MVVM, based on documented behavior.
 It does not cover choosing among the three `UpdateSourceTrigger` values that decide the *timing* of the update.
-The code examples target .NET 8 / C# 12, and `UpdateSource` is available in WPF since .NET Framework 3.0.
+This article targets .NET 8 / C# 12, and `UpdateSource` is available in WPF since .NET Framework 3.0.
 
 ---
 
@@ -347,7 +347,7 @@ The separate question of *when* the update fires (choosing among `LostFocus` / `
 - Tested on: .NET 10 / Windows 11
 - Target control / feature: two-way binding on `TextBox.Text` (`Mode=TwoWay` / `OneWayToSource`)
 - Architecture: MVVM (a ViewModel property bound to a `TextBox` in the View)
-- How it was measured: the two tables were measured with the `UpdateSourcePitfallScene` scene in `tools/screenshot-capture`.
+- How it was measured: the two tables in the Cause / Background and Implementation sections were measured with the `UpdateSourcePitfallScene` scene in `tools/screenshot-capture`.
 
 ---
 

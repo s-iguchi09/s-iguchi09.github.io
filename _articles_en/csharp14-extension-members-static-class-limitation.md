@@ -353,7 +353,7 @@ Option A matches the standard API's shape, Option B unifies on instance-style ca
 
 - Tested on: .NET SDK 10.0.302 (`LangVersion` set to `14.0`) / Windows 11
 - Target control / feature: extension members (`extension` block syntax), compared with classic extension methods (`this` parameter syntax)
-- How it was measured: the two tables were obtained with the `ExtensionReceiverMatrixScene` scene in `tools/screenshot-capture`, by actually building each combination of receiver form and member kind.
+- How it was measured: the two tables in the Problem and Cause sections were obtained with the `ExtensionReceiverMatrixScene` scene in `tools/screenshot-capture`, by actually building each combination of receiver form and member kind.
 
 ---
 

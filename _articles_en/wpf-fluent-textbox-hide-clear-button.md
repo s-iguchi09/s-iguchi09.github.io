@@ -9,7 +9,7 @@ image: /images/articles/wpf-fluent-textbox-hide-clear-button/fluent-clear-button
 
 A WPF `TextBox` with the Fluent theme applied shows a clear button (×) at the right edge of the text when an editable, single-line box that contains text receives focus.
 This default behavior helps with input, but it is unnecessary for search or filter fields that already provide their own clear action, where two buttons with the same role appear side by side.
-This article explains how to hide only that clear button without effectively changing the template's input behavior, targeting `.NET 10` as the primary version.
+This article explains how to hide only that clear button without effectively changing the template's input behavior, targeting `.NET 10` (C# 13) as the primary version.
 There are two approaches: one hides the button element (a named part) inside the template directly, and the other uses the hide trigger of the `AcceptsReturn` property.
 Because the part name differs on `.NET 9`, that difference and the corresponding code are also documented.
 
@@ -324,9 +324,9 @@ With `.NET 9` in scope, Approach 1 is the only option; consider Approach 2 only 
 - Tested on: .NET 10 / Windows 11
 - Target control / feature: WPF `TextBox` (with the Fluent theme applied through `PresentationFramework.Fluent`, via `ThemeMode` or a merge of `Fluent.xaml`)
 - Architecture: applicable to both MVVM and code-behind
-- How it was measured: the figures and tables were measured with the `FluentClearButtonScene` scene in `tools/screenshot-capture`.
+- How it was measured: the two screenshots, the named-parts table, and the ThemeMode switch table were measured with the `FluentClearButtonScene` scene in `tools/screenshot-capture`.
   Each caption states how its table was measured.
-  The following points were confirmed in that environment:
+  The following points were confirmed in that environment (.NET 10 / Windows 11):
 
   - The part name of the clear button on .NET 10 was read from the template itself.
   - The part is present both when `ThemeMode` is set and when `Fluent.xaml` is merged directly.

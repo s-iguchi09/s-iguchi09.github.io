@@ -10,7 +10,7 @@ excerpt: "DataGrid の MouseDoubleClick を InvokeCommandAction で拾うと、�
 
 一覧の行をダブルクリックして詳細を開く操作は、業務アプリの `DataGrid` でまず求められる。
 MVVM で書く場合によく紹介されるのは、`Microsoft.Xaml.Behaviors.Wpf` の `EventTrigger` で `DataGrid` 自身の `MouseDoubleClick` を拾い、`CommandParameter` に `SelectedItem` を渡す書き方である。
-この書き方は行のダブルクリックでは期待どおりに動くが、列ヘッダー・スクロールバーのつまみやトラック・最後の行より下の空白をダブルクリックしても実行され、直前に選んでいた行が開く。
+この書き方は行のダブルクリックでは期待どおりに動くが、列ヘッダー・スクロールバーのつまみやトラック・最後の行より下の空白（以下、空白）をダブルクリックしても実行され、直前に選んでいた行が開く。
 本記事では、ダブルクリックを拾う 4 つの書き方を、実際のマウスで同じ場所をダブルクリックして比べ、`DataGrid` 全体で拾う 2 つの書き方がどこで誤って動くのか、行だけを拾う 2 つの書き方のうち、編集できるセルのダブルクリックでも動くのはどちらかを示し、4 つの書き方の選び方をまとめる。
 対象は .NET の WPF で、コード例は C# 9 以降の構文（`is not null and not DataGridRow` などのパターン）と、null 許容参照型を有効にしたプロジェクトを前提にする。
 
@@ -326,7 +326,7 @@ public static class RowDoubleClick
 
 ---
 
-## セルの編集・列ヘッダーの並び替え・キーボード・行の中の部品
+## セルの編集・列ヘッダーの並び替え・CanExecute の null・キーボード・行の中の部品
 
 - **編集できるセルでは、ダブルクリックでセルの編集も始まる。** 表の「そのほかの変化」のとおり、編集できるセルをダブルクリックすると、`RowStyle` ＋添付プロパティの書き方で詳細が開くのと同時に、セルが編集状態になった（未選択の行・選択中の行とも）。一覧で直接編集させないなら、`DataGrid` を `IsReadOnly="True"` にする。編集が始まるかは列ごとに決まるため、列だけを読み取り専用にする場合は、ダブルクリックされうるすべての列を `IsReadOnly="True"` にする（表のとおり、`Name` 列だけを読み取り専用にした `DataGrid` でも、`City` のセルでは編集が始まった）。直接の編集と詳細を開く操作を両立させるなら、詳細を開くのを行の先頭のボタンにするなど、ダブルクリックとは別の操作に分ける。
 - **列ヘッダーのダブルクリックでは、並び替えも起きる。** 表のとおり、並び替えていない `Name` の列は、ダブルクリックの後に降順になった。行だけを拾う書き方にしても、この並び替えは変わらない。並び替えの状態を戻す方法は [WPFのDataGridのソートを初期化する方法](/ja/articles/wpf-datagrid-sort-reset/)にある。
@@ -360,11 +360,11 @@ public static class RowDoubleClick
   ビューモデルの基底クラス `ObservableObject` と `RelayCommand<T>` は自前の最小実装である。
   `RelayCommand<T>` の `CanExecute` は、引数が `T` でないとき（`null` を含む）に `false` を返す。
   `CanExecute` の更新については [WPF で RelayCommand の CanExecute がボタンの有効・無効に反映されない問題の記事](/ja/articles/wpf-relaycommand-canexecute-not-updating/)にまとめている。
-- 計測の方法: 表と図は、`tools/screenshot-capture` の `DataGridRowDoubleClickScene` で計測した。
+- 計測の方法: 3 つの表と列ヘッダーの図は、`tools/screenshot-capture` の `DataGridRowDoubleClickScene` で計測した。
   クリックとダブルクリックは OS の実際のマウス入力で行い、ダブルクリックは、1 回目と 2 回目のクリックの間を 100 ms 空けて送った（ダブルクリックの時間の既定値 500 ms より短い）。
   毎回、`DataGrid` に 2 つのマウスダウンが `ClickCount` 1、2 として届いたことを確かめている。
   間を空けずに 4 つの入力を一度に送った試行では、編集できるセルを選択中の行でダブルクリックしたときの結果が変わったため、人の操作に近い、間を空けた送り方にそろえた。
   計測では XAML を `XamlReader` で読み込んだため、`xmlns:b` だけは同じアセンブリを `clr-namespace` 形式で指定した。
   題材は、`Name` と `City` の 2 列を持つ顧客の `DataGrid`（幅 240、高さ 150、20 行）である。
-  最後の行より下の空白（以下、空白）を測るときだけ 3 行にする。
+  最後の行より下の空白を測るときだけ 3 行にする。
   2 行目の `beta` をクリックで選び、ダブルクリックの時間より長く待ってから、各場所をダブルクリックする。

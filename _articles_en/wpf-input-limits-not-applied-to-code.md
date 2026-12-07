@@ -353,7 +353,7 @@ Only input fields where the user of that control is the only writer, no code put
   The `CharacterCasing`, `PasswordBox`, `DatePicker`, and `TabItem` rows, and the table of `DisplayDateStart` / `DisplayDateEnd` bindings, were not measured on .NET Framework.
 - Target control / feature: `TextBox` / `PasswordBox` / `DatePicker` / `Slider` / `TabControl` and `TabItem`
 - Architecture: MVVM, with input values bound two-way to a view model
-- How it was measured: the three tables were measured with the `InputLimitsFromCodeScene` scene in `tools/screenshot-capture`.
+- How it was measured: the per-path table, the view-model table, and the table of `DisplayDateStart` / `DisplayDateEnd` bindings were measured with the `InputLimitsFromCodeScene` scene in `tools/screenshot-capture`.
   All values in the tables were measured by running the code on .NET 10 / Windows 11.
 
 ---

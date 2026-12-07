@@ -354,7 +354,7 @@ C# における外付けメンバー機能は段階的に拡張されてきた�
 
 - 検証環境: .NET SDK 10.0.302（`LangVersion` は `14.0`）/ Windows 11
 - 対象コントロール・機能: 拡張メンバー（`extension` ブロック構文）、比較対象は従来の拡張メソッド（`this` 引数構文）
-- 計測の方法: 2 つの表は、`tools/screenshot-capture` の `ExtensionReceiverMatrixScene` で、レシーバーの書き方とメンバーの種類の組み合わせを実際にビルドして得た。
+- 計測の方法: 「問題」と「原因」の節の 2 つの表は、`tools/screenshot-capture` の `ExtensionReceiverMatrixScene` で、レシーバーの書き方とメンバーの種類の組み合わせを実際にビルドして得た。
 
 ---
 

@@ -171,7 +171,7 @@ Combining them — live filtering for item properties, `Refresh` only when the s
 
 On .NET 6 and .NET 7, whose default language versions are lower than C# 12, raise `LangVersion` or rewrite the collection expressions as collection initializers.
 The live filtering API — `ICollectionViewLiveShaping`, `ListCollectionView.IsLiveFiltering`, and `CollectionViewSource.IsLiveFilteringRequested` — was added in .NET Framework 4.5 and is unavailable on earlier versions.
-The runtime behavior is identical on WPF for .NET Framework, but the samples below do not compile as written on .NET Framework 4.8, for three distinct reasons.
+The runtime behavior is identical on WPF for .NET Framework, but the samples in this article do not compile as written on .NET Framework 4.8, for three distinct reasons.
 `string.Contains(string, StringComparison)` is an API that exists only on .NET Core 2.1 and later, so replace it with `IndexOf(_keyword, StringComparison.OrdinalIgnoreCase) >= 0`.
 The `init` accessor requires `System.Runtime.CompilerServices.IsExternalInit`, a type absent from .NET Framework, so define it manually or fall back to `set`.
 The rest is a language version question, and projects targeting .NET Framework default to C# 7.3.
@@ -352,7 +352,7 @@ Create a `CollectionViewSource` instance per screen.
   The namespaces used are `System.Collections.ObjectModel`, `System.ComponentModel`, and `System.Windows.Data`.
   Item types are assumed to implement `INotifyPropertyChanged`.
 - Architecture: MVVM (the collection lives in the view model and reaches an `ItemsControl` through a view)
-- How it was measured: the figure and the table in the Cause / Background section were measured with the `CollectionViewFilterRefreshScene` scene in `tools/screenshot-capture`.
+- How it was measured: the figure in the Problem section and the table in the Cause / Background section were measured with the `CollectionViewFilterRefreshScene` scene in `tools/screenshot-capture`.
 
 ---
 

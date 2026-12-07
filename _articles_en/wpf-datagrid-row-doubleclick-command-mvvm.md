@@ -10,7 +10,7 @@ excerpt: "InvokeCommandAction on DataGrid.MouseDoubleClick opens the selected ro
 
 Double-clicking a row to open its details is one of the first things users expect from a `DataGrid` in a line-of-business application.
 The approach most often shown for MVVM uses an `EventTrigger` from `Microsoft.Xaml.Behaviors.Wpf` to catch the `MouseDoubleClick` event of the `DataGrid` itself and passes `SelectedItem` as the `CommandParameter`.
-It works as expected when a row is double-clicked, but it also runs when a column header, the scroll bar thumb or track, or the blank area below the last row is double-clicked, and then it opens whichever row was selected before.
+It works as expected when a row is double-clicked, but it also runs when a column header, the scroll bar thumb or track, or the blank area below the last row (hereafter, the blank area) is double-clicked, and then it opens whichever row was selected before.
 This article compares four ways of catching the double-click by double-clicking the same places with a real mouse, and shows where the two grid-level approaches fire by mistake, which of the two row-level approaches still works on an editable cell, and how to choose among the four.
 It targets WPF on .NET, and the code uses C# 9 or later syntax (patterns such as `is not null and not DataGridRow`) and assumes nullable reference types are enabled.
 
@@ -326,7 +326,7 @@ The two approaches that pass `SelectedItem` cannot tell a double-click outside t
 
 ---
 
-## Cell editing, column header sorting, the keyboard, and parts inside the row
+## Cell editing, column header sorting, null in CanExecute, the keyboard, and parts inside the row
 
 - **On an editable cell, a double-click also starts editing the cell.** As "other effects" in the table shows, double-clicking an editable cell put the cell into edit mode at the same time as the `RowStyle` + attached property approach opened the details (on both an unselected row and the selected row). If the list should not be edited in place, set `IsReadOnly="True"` on the `DataGrid`. Because whether editing starts is decided per column, making only columns read-only requires `IsReadOnly="True"` on every column that may be double-clicked (as the table shows, in a `DataGrid` with only the `Name` column read-only, editing still started on the `City` cell). To support both in-place editing and opening details, move opening the details to a separate action, such as a button at the start of each row, instead of the double-click.
 - **A double-click on a column header also sorts.** As the table shows, the `Name` column, which was not sorted before, was in descending order after the double-click. Catching only row double-clicks does not change this sorting. How to reset the sort state is covered in [How to Reset DataGrid Sorting in WPF](/articles/wpf-datagrid-sort-reset/).
@@ -355,16 +355,16 @@ How to make edits in the opened details cancelable is covered in [the article on
 - Target control / feature: opening details with a mouse double-click.
   Opening with the keyboard (such as the Enter key), opening with several rows selected, the arrow buttons of the scroll bar, the row header (`DataGridRowHeader`), `RowDetails`, and nested `DataGrid`s were not measured.
   `EventTrigger` and `InvokeCommandAction` come from the NuGet package `Microsoft.Xaml.Behaviors.Wpf`, and the article uses the `EventArgsConverter` property.
-  Behavior was measured only in the verification environment above, not on .NET Framework 4.8 or with other versions of the package.
+  Behavior was measured only in the environment above, not on .NET Framework 4.8 or with other versions of the package.
 - Architecture: MVVM.
   The view model base class `ObservableObject` and `RelayCommand<T>` are minimal in-house implementations.
   `CanExecute` of `RelayCommand<T>` returns `false` when the argument is not a `T` (including `null`).
   Updating `CanExecute` is covered in [the article on a RelayCommand whose CanExecute does not update the button state](/articles/wpf-relaycommand-canexecute-not-updating/).
-- How it was measured: the tables and the figure were measured with the `DataGridRowDoubleClickScene` scene in `tools/screenshot-capture`.
+- How it was measured: the three tables and the column-header figure were measured with the `DataGridRowDoubleClickScene` scene in `tools/screenshot-capture`.
   Clicks and double-clicks were real OS mouse input; a double-click was sent with 100 ms between the first and second clicks (shorter than the default double-click time of 500 ms).
   Each time, the measurement checked that the two mouse-downs reached the `DataGrid` with `ClickCount` 1 and 2.
   In a trial that sent all four inputs at once with no gap, the result for double-clicking an editable cell of the selected row was different, so all measurements use the gap, which is closer to how a person clicks.
   Because the measurement loaded the XAML with `XamlReader`, only `xmlns:b` was mapped to the same assembly in `clr-namespace` form.
   The subject is a customer `DataGrid` with two columns, `Name` and `City` (width 240, height 150, 20 rows).
-  The blank area below the last row (hereafter, the blank area) is measured with a 3-row `DataGrid`.
+  The blank area below the last row is measured with a 3-row `DataGrid`.
   The second row, `beta`, is selected with a click, and each place is double-clicked after waiting longer than the double-click time.
