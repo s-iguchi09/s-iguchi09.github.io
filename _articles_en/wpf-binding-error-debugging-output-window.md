@@ -11,7 +11,7 @@ When a WPF `Binding` does not work as expected, the control shows nothing or kee
 WPF, however, does not silently ignore a binding failure; it records the details as a trace in the Visual Studio **Output window**.
 Reading that trace reveals which property failed, on which data context, and why the binding could not resolve.
 This article explains how binding errors appear in the Output window, how to read the structure of an error message, how to raise the trace level, and how to handle typical error patterns.
-It targets WPF data binding (`Binding`) on .NET 10 (C# 14), and it applies to .NET Framework 4.x as well.
+It targets WPF data binding (`Binding`) on .NET 10 (C# 14), and it applies to .NET Framework 4.x as well; the Output window steps are those of Visual Studio 2026.
 
 ---
 
@@ -243,6 +243,7 @@ Selecting among these by situation makes it possible to locate a failing binding
 
 - Tested on: .NET 10 / Windows 11 (the trace output shown here was measured in this environment)
 - Target control / feature: WPF data binding (`Binding`)
+- Architecture: MVVM (binding through `DataContext`)
 - How it was measured: the trace numbers recorded for each failure pattern were obtained with the `BindingErrorTraceScene` scene in `tools/screenshot-capture`.
 
 ---

@@ -19,6 +19,7 @@ WPF の MVVM では、ボタンを ViewModel の `ICommand` にバインドし�
 
 `Button.Command` に ViewModel のコマンドをバインドし、`CanExecute` に入力状態を反映する構成を考える。
 以下は、名前の入力有無で保存ボタンの有効・無効を切り替える意図のコードである。
+コード例は `System` と `System.Windows.Input` の名前空間を使う。
 
 ```csharp
 public class RelayCommand : ICommand

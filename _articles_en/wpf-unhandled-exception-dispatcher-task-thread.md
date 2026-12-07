@@ -244,6 +244,7 @@ Subscribe to `AppDomain.UnhandledException` for a final record before terminatio
   On .NET Framework, only this "Also tested on" item was run.
   In particular, the handling of exceptions from unawaited `Task` objects there depends on the [`ThrowUnobservedTaskExceptions`](https://learn.microsoft.com/en-us/dotnet/framework/configure-apps/file-schema/runtime/throwunobservedtaskexceptions-element) element in the configuration file, so the results here should not be applied to it as-is.
 - Target control / feature: `Application.DispatcherUnhandledException`, `Dispatcher.UnhandledException`, `AppDomain.CurrentDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException`
+- Architecture: the same for MVVM and code-behind (the destination of an exception depends on the layer that catches it, not on how the UI is built)
 - How it was measured: a probe application that subscribes to all three handlers in `Startup` was started as a separate process for each route, and each route was run once.
   The kind of thread that threw and every handler call were written to a file, and the process was marked as "keeps running" if the UI thread was still alive two seconds after the route started.
   `Click` was raised asynchronously through `ButtonAutomationPeer`'s `Invoke`, so the `Click` handler runs inside the processing of the UI thread's `Dispatcher`.

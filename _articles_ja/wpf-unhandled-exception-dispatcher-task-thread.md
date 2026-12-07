@@ -243,6 +243,7 @@ private async void SaveButton_Click(object sender, RoutedEventArgs e)
   .NET Framework では、この追検証の範囲しか確かめていない。
   とくに待たれない `Task` の例外の扱いは、.NET Framework では構成ファイルの [`ThrowUnobservedTaskExceptions`](https://learn.microsoft.com/ja-jp/dotnet/framework/configure-apps/file-schema/runtime/throwunobservedtaskexceptions-element) 要素で変わるため、本記事の結果をそのまま当てはめない。
 - 対象コントロール・機能: `Application.DispatcherUnhandledException`、`Dispatcher.UnhandledException`、`AppDomain.CurrentDomain.UnhandledException`、`TaskScheduler.UnobservedTaskException`
+- アーキテクチャ: MVVM・コードビハインドのいずれでも同じ（例外の届き先は例外を受け止める層で決まり、UI の組み立て方には依存しない）
 - 計測の方法: `Startup` で 3 つのハンドラを登録した検証用アプリを、例外の経路ごとに別プロセスとして起動し、各経路を 1 回ずつ実行した。
   例外を投げたスレッドの種類と呼ばれたハンドラをファイルに記録し、経路を始めてから 2 秒後に UI スレッドがまだ動いていれば「動き続ける」とした。
   Click は `ButtonAutomationPeer` の `Invoke` で非同期に発生させ、Click ハンドラが UI スレッドの `Dispatcher` の処理の中で実行されるようにしている。
