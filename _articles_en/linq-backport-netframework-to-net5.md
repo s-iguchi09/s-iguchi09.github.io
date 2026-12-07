@@ -12,7 +12,7 @@ image: /images/articles/linq-backport-netframework-to-net5/linq-append-prepend-t
 **Not everything added in .NET Core is missing from .NET Framework, though: measured, `Append` and `Prepend` are available from .NET Framework 4.7.1.**
 This article implements these four methods (`Append`, `Prepend`, `TakeLast`, `SkipLast`), added during the .NET Core 1.0–2.0 era, and shows the design decisions that keep lazy evaluation and the point at which exceptions are thrown the same as the built-in versions, keep `TakeLast` and `SkipLast` holding at most `count` elements, and switch over to the built-in implementations on a framework upgrade.
 These design decisions apply beyond the four methods covered here: every backport of the methods added in .NET 6 and later (see the related articles at the end) builds on them.
-The target is .NET Framework 4.8, and moving to .NET 5 or later switches to the built-in implementation without touching code.
+The target is .NET Framework 4.8, and moving to .NET 5 or later with the SDK's implicit symbol definitions left on switches to the built-in implementation without touching code.
 
 ---
 
@@ -85,7 +85,7 @@ The hand-rolled extension methods are deliberately defined in the same `System.L
 Existing source files already contain `using System.Linq;`, so no additional `using` directive is needed and the missing methods become available without changing a single line of calling code.
 
 This placement works in tandem with the migration guard described later (principle 3): when the project is eventually upgraded, the built-in implementation takes over without any edits at call sites.
-Had the methods lived in a custom namespace, migration would require hunting down and deleting every `using` directive and call site, and the transparent switch would not hold.
+Had the methods lived in a custom namespace holding only the polyfill, that namespace would disappear along with the polyfill after migration, so every `using` directive for it would have to be hunted down and deleted (leaving one is a compile error, since the namespace no longer resolves), and the transparent switch would not hold.
 
 The following code makes all four methods available in a .NET Framework project with the same call syntax as the originals. It assumes a project that targets .NET Framework only; the `#if` guards are written for that case.
 Copy it into a file such as `LinqExtensions.Net5.cs`.
@@ -374,14 +374,15 @@ namespace System.Linq
 #endif
 ```
 
-The compiler defines the `NETCOREAPP` symbol automatically when building for .NET Core or .NET 5+.
+In an SDK-style project, the SDK defines the `NETCOREAPP` symbol implicitly when building for .NET Core or .NET 5+ ([preprocessor symbols](https://learn.microsoft.com/dotnet/standard/frameworks#preprocessor-symbols)).
+As with `NET471_OR_GREATER`, turning the implicit definitions off with `DisableImplicitFrameworkDefines` leaves it undefined, so the polyfill stays after migration.
 
 | Build environment | Result of `#if !NETCOREAPP` | Behavior |
 | --- | --- | --- |
 | .NET Framework | Condition holds | The polyfill compiles and fills the gap |
 | .NET 5 / .NET 6+ | Condition fails | The file is treated as empty; built-in LINQ is used |
 
-When the framework is upgraded, the switch to the built-in implementation happens automatically — no file deletion, no code edits.
+With the implicit definitions left on, when the framework is upgraded, the switch to the built-in implementation happens automatically — no file deletion, no code edits.
 This is the migration guard that pairs with placing the polyfill in the `System.Linq` namespace, described at the start of Implementation.
 
 Note that `!NETCOREAPP` is only correct because the methods here were added in .NET Core 1.0–2.0.
@@ -395,7 +396,12 @@ The choice of version-specific symbols (`NET6_0_OR_GREATER` and friends) is cove
 - **`TakeLast` / `SkipLast` hold up to `count` elements**: the sliding window holds no more elements than the smaller of `count` and the number of source elements. A long source with a large `count` uses memory accordingly. The approach brings no benefit when the window effectively spans the whole sequence.
 - **Behavior for `count <= 0`**: `TakeLast` returns an empty sequence and `SkipLast` returns every element. No exception is thrown, matching the built-in behavior. For a non-empty array, `SkipLast(0)` returns a new iterator rather than the source object, as the built-in does (the `SkipLast(0) is source` row of the table, measured on a five-element array). An empty source was not measured for this.
 - **Re-execution on every enumeration**: all four methods are lazy, so enumerating the same query twice walks the source twice. Materialize with `.ToList()` when the result is reused.
-- **Performance optimizations are simpler than the originals**: the built-in implementations special-case `IList<T>` sources and more. This polyfill is generic-only; results and exceptions match, but certain collection types may run slower than on modern .NET.
+- **Performance optimizations are simpler than the originals**: the built-in implementations special-case `IList<T>` sources and more.
+  This polyfill is generic-only.
+  Certain collection types may run slower than on modern .NET.
+  The results matched for the inputs compared in the table.
+  Rewriting the source in the middle of enumeration, however, gives different results.
+  With `TakeLast(2)` on the array `{ 1, 2, 3 }`, setting the last element to `9` after reading the first item made the built-in method, which reads each element from the array when it fetches it, return `2, 9`, while the polyfill returned the `2, 3` it had already read.
 
 ---
 
@@ -428,6 +434,7 @@ When methods from .NET 6 and later are also needed, the same principles carry ov
   Edge counts are easy to get wrong in a hand-written `TakeLast` / `SkipLast`, so 0, a count (10) beyond the element count (5), and negative counts were compared in particular.
   Which targets (`net46`, `net47`, `net471`, `net48`, `net10.0`) have the four methods in the BCL, and how the project format (`net48` as an SDK-style project and as a legacy-format `v4.8` project) affects symbol definitions, were also checked by actually building.
   The legacy-format configurations were built with the MSBuild that ships with Visual Studio, not with `dotnet build`.
+  Outside the measurement scene, the definition of `NETCOREAPP` with `DisableImplicitFrameworkDefines` toggled, the `CS0246` from leaving a `using` for a single-level custom namespace, and the result of `TakeLast` when the source is rewritten mid-enumeration were checked by building a small `net10.0` console app with .NET SDK 10.0.402.
 
 ---
 

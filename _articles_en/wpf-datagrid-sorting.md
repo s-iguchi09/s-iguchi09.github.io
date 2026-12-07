@@ -52,8 +52,10 @@ Measured on .NET 10 / Windows 11, varying only the column declaration. <code>ord
 
 **`SortMemberPath` is filled in from the `Binding` path even when it is not written.** Stating it in the XAML above makes the intent explicit; omitting it produces the same result.
 
-The last row is the one to note. A `DataGridTemplateColumn` without a `Binding` ends up with an empty `SortMemberPath`, and **`CanUserSort` becomes `False`** as well.
-It stays out of sorting even with `CanUserSortColumns` set to `True`. Making a template column sortable requires stating `SortMemberPath` explicitly; the last row, a template column with `SortMemberPath="Name"`, sorted by name.
+The fourth row is the one to note.
+A `DataGridTemplateColumn` with neither a `Binding` nor an explicit `SortMemberPath` ends up with an empty `SortMemberPath`, and **`CanUserSort` becomes `False`** as well.
+It stays out of sorting even with `CanUserSortColumns` set to `True`.
+Making a template column sortable requires stating `SortMemberPath` explicitly; the last row, a template column with `SortMemberPath="Name"`, sorted by name.
 
 ---
 
@@ -93,7 +95,9 @@ Without this glyph update the header arrow still points at the previous column, 
 ## Custom Sort Logic with ListCollectionView
 
 For comparison rules that `SortDescriptions` cannot express — such as an ordinal, culture-independent string comparison (a `SortDescription` compares strings with culture-aware rules) or sorting by an expression not exposed as a public property — use `ListCollectionView.CustomSort`. (`SortDescriptions` can still sort by a public property whose getter computes a value; the limit is comparisons not exposed as a property.) Multi-level sorting does not need it: add several `SortDescription` entries instead.  
-`CollectionViewSource.GetDefaultView` returns an `ICollectionView`, which does not expose `CustomSort`. For an in-memory collection the concrete type is `ListCollectionView`, but a view over another source (such as a `DataView`) is not, so narrow the type with a pattern match rather than an unconditional cast that could throw `InvalidCastException`:
+`CollectionViewSource.GetDefaultView` returns an `ICollectionView`, which does not expose `CustomSort`.
+The default view of a `List<T>` or an `ObservableCollection<T>` is a `ListCollectionView`, that of a `DataView` is a `BindingListCollectionView`, and other kinds of source can get other views (per the checks in [`ViewManager`](https://github.com/dotnet/wpf/blob/v10.0.0/src/Microsoft.DotNet.Wpf/src/PresentationFramework/MS/Internal/Data/ViewManager.cs) in WPF for .NET 10).
+So narrow the type with a pattern match rather than an unconditional cast that could throw `InvalidCastException`:
 
 ```csharp
 if (CollectionViewSource.GetDefaultView(dataGrid.ItemsSource) is ListCollectionView view)
@@ -114,9 +118,12 @@ Measured on .NET 10 / Windows 11 on the default view of a three-item collection,
 
 ## Constraints and boundaries
 
-- `SortMemberPath` is required only when it differs from the column's `Binding` path. For a plain `DataGridTextColumn` bound to a simple property, sorting works without it, but specifying it explicitly avoids surprises when the binding path is complex.  
+- `SortMemberPath` is required when it differs from the column's `Binding` path, and for a template column that has no `Binding` (the fourth row of the table above).
+  For a plain `DataGridTextColumn` bound to a simple property, sorting works without it, but specifying it explicitly avoids surprises when the binding path is complex.
 - `Items.Refresh()` rebuilds the view, but it is not needed after changing `SortDescriptions`. In the measurement above, a `Refresh` with a row selected kept both `SelectedItem` and `CurrentCell`.  
-- `CustomSort` is a property of `ListCollectionView`, the default view returned for in-memory collections. A view over another source — such as the `BindingListCollectionView` returned for a `DataView` — is not a `ListCollectionView` and offers no `CustomSort`, which is why the pattern match above skips it. For those sources the ordering must come from another mechanism, such as `SortDescriptions` or sorting at the data source.  
+- `CustomSort` is a property of `ListCollectionView`.
+  A view over another source — such as the `BindingListCollectionView` returned for a `DataView` — is not a `ListCollectionView` and offers no `CustomSort`, which is why the pattern match above skips it.
+  For those sources the ordering must come from another mechanism, such as `SortDescriptions` or sorting at the data source.
 - Sorting changes only the display order, not the underlying collection. Code that iterates the bound collection directly still sees the original order.  
 
 ---

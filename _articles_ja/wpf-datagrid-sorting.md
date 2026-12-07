@@ -53,8 +53,11 @@ WPF の `DataGrid` は、列ヘッダーのクリックで行を昇順・降順�
 
 **`SortMemberPath` を書かなくても、`Binding` のパスが自動で入る。** 上の XAML で `SortMemberPath` を明示しているのは意図を明確にするためであり、省いても同じ結果になる。
 
-注目すべきは最終行である。`Binding` を持たない `DataGridTemplateColumn` では `SortMemberPath` が空になり、**`CanUserSort` も `False` になる**。
-`CanUserSortColumns` を `True` にしていても、並び替えの対象にならない。テンプレート列を並び替え可能にするには `SortMemberPath` を明示する。最終行の、`SortMemberPath="Name"` を明示したテンプレート列は名前順に並んだ。
+注目すべきは 4 行目である。
+`Binding` を持たず `SortMemberPath` も指定しない `DataGridTemplateColumn` では `SortMemberPath` が空になり、**`CanUserSort` も `False` になる**。
+`CanUserSortColumns` を `True` にしていても、並び替えの対象にならない。
+テンプレート列を並び替え可能にするには `SortMemberPath` を明示する。
+最終行の、`SortMemberPath="Name"` を明示したテンプレート列は名前順に並んだ。
 
 ---
 
@@ -97,7 +100,7 @@ priceCol.SortDirection = ListSortDirection.Descending;
 なお、複数キーによる多段ソートは `SortDescriptions` に複数の `SortDescription` を追加すれば表現できるため、`CustomSort` は不要である。
 ここで注意が必要なのは戻り値の型である。
 `CollectionViewSource.GetDefaultView` が返すのは `ICollectionView` であり、この型は `CustomSort` を公開していない。
-インメモリのコレクションでは具象型が `ListCollectionView` になるが、`DataView` などをソースとするビューはそうではない。
+`List<T>` と `ObservableCollection<T>` の既定のビューは `ListCollectionView` に、`DataView` の既定のビューは `BindingListCollectionView` になり、ソースの型によってはほかのビューになる（.NET 10 の WPF の [`ViewManager`](https://github.com/dotnet/wpf/blob/v10.0.0/src/Microsoft.DotNet.Wpf/src/PresentationFramework/MS/Internal/Data/ViewManager.cs) の判定による）。
 そのため、例外を投げうる無条件のキャストではなく、パターンマッチで型を絞り込む。
 
 ```csharp
@@ -119,7 +122,8 @@ if (CollectionViewSource.GetDefaultView(dataGrid.ItemsSource) is ListCollectionV
 
 ## 制約と境界
 
-- `SortMemberPath` が必須になるのは、列の `Binding` パスと並び替えキーが異なる場合のみである。単純なプロパティにバインドした `DataGridTextColumn` では省略してもソートは機能するが、バインドパスが複雑な場合は明示しておくと予期しない挙動を避けられる。
+- `SortMemberPath` が必須になるのは、列の `Binding` パスと並び替えキーが異なる場合と、`Binding` を持たないテンプレート列の場合である（上の表の 4 行目）。
+  単純なプロパティにバインドした `DataGridTextColumn` では省略してもソートは機能するが、バインドパスが複雑な場合は明示しておくと予期しない挙動を避けられる。
 - `Items.Refresh()` はビューを再構築するが、`SortDescriptions` を変えた後に呼ぶ必要はない。上の計測では、行を選択した状態で `Refresh` を呼んでも `SelectedItem` と `CurrentCell` は残った。
 - `CustomSort` は `ListCollectionView` のプロパティである。`DataView` に対して返される `BindingListCollectionView` などは `ListCollectionView` ではなく `CustomSort` を持たないため、上記のパターンマッチはこれをスキップする。この種のソースでは、`SortDescriptions` やデータソース側での並び替えなど別の手段で順序を決める。
 - ソートが変えるのは表示上の順序だけであり、元のコレクションの並びは変わらない。バインド先のコレクションを直接反復するコードは元の順序のままを見る。
