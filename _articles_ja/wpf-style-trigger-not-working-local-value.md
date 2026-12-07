@@ -201,7 +201,7 @@ border.ClearValue(Border.BackgroundProperty);
 
 ---
 
-## バインドの解除・テーマスタイル・テンプレートなど、優先順位が絡むほかの場面
+## バインドの解除・テーマスタイル・テンプレートなど、ほかに確かめる場面
 
 - **`ClearValue` はバインディングや `DynamicResource` も解除する。**
 リテラルのローカル値が無く、バインディングだけが設定されているプロパティに対して `ClearValue` を呼ぶと、そのバインディング自体が失われる。
@@ -276,7 +276,8 @@ TwoWay のバインディングは代入しても残り、代入した値は `Up
   `ClearValue` の行と、`SetCurrentValue` やバインドを扱う 2 つ目の表は .NET Framework では測っていない。
 - 対象コントロール・機能: `Style.Triggers` に置く `Trigger` / `DataTrigger` / `MultiTrigger`（既定テーマは Aero2。.NET 9 以降で選択できる Fluent テーマでは、本文で扱う標準コントロールの色や既定テンプレートの構造が異なる）
 - アーキテクチャ: MVVM・コードビハインドのいずれにも適用可能
-- 計測の方法: 図と 2 つの実測の表は、`tools/screenshot-capture` の `StyleTriggerLocalValueScene` で、上記の環境の実効値と、その `BaseValueSource` を読み出して得たものである。
+- 計測の方法: 図と 2 つの実測の表は、`tools/screenshot-capture` の `StyleTriggerLocalValueScene` で得た（.NET 10 / Windows 11）。
+  2 つの表は、実効値と、その `BaseValueSource` を読み出したものである。
   この環境で確認しているのは次の点である。
 
   - あるプロパティにローカル値を持つ要素では、そのプロパティを設定する `Style` の `Trigger` は、条件が成立しても反映されない。

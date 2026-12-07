@@ -68,7 +68,7 @@ image: /images/articles/wpf-keybinding-not-firing-focus/keybinding-focus-positio
 | 画面の一部に入力している間だけ効かない。`KeyBinding` は `UserControl` やパネルに置いている | フォーカスが `KeyBinding` を置いた要素の外にある |
 | 特定のコントロールに入力している間だけ効かない。そのコントロールはキーを使う種類（`TextBox` など） | フォーカスのあるコントロールがキーを先に使っている |
 
-`Key` 属性で書いた `KeyBinding` は、修飾キーが無くても検証環境では実行された（注意点の表 4）。
+`Key` 属性で書いた `KeyBinding` は、修飾キーが無くても検証環境では実行された（表 4）。
 
 ---
 
@@ -255,7 +255,7 @@ Owner を指定しても、元の `Window` の `DataContext` は別ウィンド�
 
 ---
 
-## CanExecute・UserControl の範囲・修飾キーの無いキー・RaiseEvent での計測
+## CanExecute・UserControl の範囲・修飾キーの無いキー・RaiseEvent
 
 - 表 1〜3 は、`CanExecute` が常に `true` のコマンドで測った。`CanExecute` が `false` のときの扱いは測っていない。
 - `UserControl` の `KeyBinding` が `UserControl` の中でだけ効くのは、部品の中に閉じたショートカットとしては正しい動きである。編集パネルの中だけで意味を持つキーなら、`UserControl` に残す。

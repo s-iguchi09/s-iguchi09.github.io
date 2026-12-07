@@ -68,7 +68,7 @@ The focus-related causes therefore narrow down to three.
 | Fails only while typing in one part of the window, and the `KeyBinding` sits on a `UserControl` or panel | Focus is outside the element that holds the `KeyBinding` |
 | Fails only while typing in one control, and that control uses keys itself (`TextBox` and the like) | The focused control uses the key first |
 
-A `KeyBinding` written with the `Key` attribute ran without a modifier key on the test machine (Table 4 under Caveats).
+A `KeyBinding` written with the `Key` attribute ran without a modifier key on the test machine (Table 4).
 
 ---
 

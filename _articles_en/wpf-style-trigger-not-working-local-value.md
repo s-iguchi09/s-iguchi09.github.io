@@ -202,7 +202,7 @@ Measured on .NET 10 / Windows 11. The trigger is a style trigger that turns <cod
 
 ---
 
-## Other cases where precedence matters: clearing bindings, theme styles, templates, and more
+## Other cases to check: clearing bindings, theme styles, templates, and more
 
 - **`ClearValue` also removes a binding or a `DynamicResource`.**
 Calling it on a property that carries only a binding, with no literal local value, discards the binding itself.
@@ -277,7 +277,8 @@ Confirming that the target property carries no local value, and keeping every de
   The `ClearValue` row and the second table, which covers `SetCurrentValue` and bindings, were not measured on .NET Framework.
 - Target control / feature: `Trigger` / `DataTrigger` / `MultiTrigger` declared in `Style.Triggers` (default theme: Aero2; the Fluent theme available from .NET 9 differs from what this article describes in both the standard control colors and the structure of the default templates)
 - Architecture: applicable to both MVVM and code-behind
-- How it was measured: the figure and the two measured tables come from reading the effective value and its `BaseValueSource` in the environment above with the `StyleTriggerLocalValueScene` scene in `tools/screenshot-capture`.
+- How it was measured: the figure and the two measured tables come from the `StyleTriggerLocalValueScene` scene in `tools/screenshot-capture` (.NET 10 / Windows 11).
+  The two tables read the effective value and its `BaseValueSource`.
   The following points were confirmed in that environment:
 
   - On an element that carries a local value for a property, a `Style` trigger setting that same property has no effect even when its condition is met.

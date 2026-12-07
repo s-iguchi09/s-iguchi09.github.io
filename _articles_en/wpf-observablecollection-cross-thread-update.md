@@ -259,7 +259,7 @@ These results are for a virtualized `ListBox` showing strings.
 
 ---
 
-## Sharing the lock, atomic notifications, where to register, UI elements, and worker shutdown
+## Sharing the lock, atomic notifications, registering and unregistering on the UI thread, UI elements, and worker shutdown
 
 - **Protect all application access with the same lock:** the lock passed to `EnableCollectionSynchronization` must guard every read and write in the application, not only WPF's access. Leaving any path unlocked can race with the `CollectionView`.
 - **Atomicity of change and notification:** a change (such as `Add`) and its `CollectionChanged` notification must be atomic. `ObservableCollection<T>` guarantees this as long as all changes are protected by the same synchronization.

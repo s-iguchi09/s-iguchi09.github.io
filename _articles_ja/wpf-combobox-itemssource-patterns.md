@@ -283,7 +283,7 @@ ViewModel 側で `null` を許容する型（例: `string?`, `int?`）を使う�
 ## 検証した環境
 
 - 検証環境: .NET 10 / Windows 11
-- 対象コントロール・機能: WPF ComboBox（前提知識は WPF バインド基礎と `INotifyPropertyChanged`）
+- 対象コントロール・機能: WPF ComboBox
 - アーキテクチャ: MVVM（DataContext 経由のバインド）
 - 計測の方法: 図と、表の説明に計測の条件を書いた 2 つの表は、`tools/screenshot-capture` の `ComboBoxItemsSourceScene` で計測した。
   この環境で確認しているのは次の点である。

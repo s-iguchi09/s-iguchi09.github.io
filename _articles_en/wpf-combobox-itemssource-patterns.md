@@ -295,7 +295,7 @@ The first is avoided by comparing a value such as an ID through `SelectedValuePa
 ## Environment tested
 
 - Tested on: .NET 10 / Windows 11
-- Target control / feature: WPF ComboBox (prior knowledge: WPF binding basics, `INotifyPropertyChanged`)
+- Target control / feature: WPF ComboBox
 - Architecture: MVVM (binding through DataContext)
 - How it was measured: the figure and the two tables whose captions state how they were measured were measured by the `ComboBoxItemsSourceScene` scene in `tools/screenshot-capture`.
   The following points were confirmed in that environment:

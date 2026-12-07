@@ -259,7 +259,7 @@ public sealed class RangeObservableCollection<T> : ObservableCollection<T>
 
 ---
 
-## ロックの共有・通知の原子性・登録の場所・UI 要素・ワーカーの終了
+## ロックの共有・通知の原子性・登録と解除のスレッド・UI 要素・ワーカーの終了
 
 - **アプリ側の全アクセスを同じロックで保護する:** `EnableCollectionSynchronization` に渡したロックは、WPF だけでなくアプリのすべての読み書きで使わなければならない。片方でもロックを外すと、`CollectionView` のアクセスと競合し得る。
 - **変更と通知の原子性:** 変更（`Add` 等）とその `CollectionChanged` 通知が原子的である必要がある。`ObservableCollection<T>` は、すべての変更を同じ同期で保護していればこれを保証する。

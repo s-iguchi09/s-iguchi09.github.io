@@ -287,7 +287,7 @@ private static BitmapImage LoadFromStream(string path)
 - アーキテクチャ: MVVM・コードビハインドのいずれにも適用可能
 - 計測の方法: 上記の環境で読み込み方を変えながら実際に画像を読み込み、その直後に `File.Delete` を試みて確認した。
   結果は「読み込み方ごとの実測」の節に示した。
-  その節の表と、「実装例」の節の `UriSource` をバインドした表は、`tools/screenshot-capture` の `BitmapImageFileLockScene` で計測した。
+  その節の表と、「実装例」の節の `UriSource` をバインドした表（`File.Delete` ではなく、XAML の読み込みと表示を測った）は、`tools/screenshot-capture` の `BitmapImageFileLockScene` で計測した。
 
 ---
 

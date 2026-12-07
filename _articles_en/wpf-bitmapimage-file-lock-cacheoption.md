@@ -127,7 +127,7 @@ private static BitmapImage LoadWithoutLocking(string path)
 
 The `Freeze` call is optional, but `BitmapImage` derives from `Freezable`, and freezing removes the cost of change notification while making the object shareable across threads.
 For designs that load images asynchronously and hand them to the UI thread, freezing is effectively mandatory.
-A local file loaded with `OnLoad` is freezable at this point; where the conditions are less predictable, test with `CanFreeze` first, as described in the notes below.
+A local file loaded with `OnLoad` is freezable at this point; where the conditions are less predictable, test with `CanFreeze` first, as described below.
 
 An important distinction concerns the `BitmapImage(Uri)` constructor.
 Objects created with that constructor are **automatically initialized**, and subsequent property changes are ignored.
@@ -288,7 +288,7 @@ Any implementation that relies on `OnLoad` must therefore use the parameterless 
 - Architecture: applicable to both MVVM and code-behind
 - How it was measured: an image was loaded each way in the environment above, and `File.Delete` was attempted immediately afterwards.
   The results appear in the "Measured Results by Loading Method" section.
-  The table in that section and the `UriSource` binding table in the Implementation section were measured by the `BitmapImageFileLockScene` scene in `tools/screenshot-capture`.
+  The table in that section and the `UriSource` binding table in the Implementation section (which measured XAML loading and display rather than `File.Delete`) were measured by the `BitmapImageFileLockScene` scene in `tools/screenshot-capture`.
 
 ---
 
