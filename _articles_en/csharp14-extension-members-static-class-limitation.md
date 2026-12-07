@@ -303,10 +303,6 @@ The `extension` block is available only from C# 14 (.NET 10). Anything earlier f
 
 Options A and B both require the declaring namespace to be imported at the call site. Forgetting it yields `CS0117` for A (the static call) and `CS1061` for B (the instance call), and neither obviously indicates a failed extension member lookup.
 
----
-
-## Comparing the Options
-
 | Approach | Call form | Pros | Cons | Best suited for |
 |---|---|---|---|---|
 | Static extension member (Option A) | `Directory.DeleteIfExists(path)` | Looks identical to the standard API | C# 14 or later only; a missing `using` is easy to misdiagnose | Filling gaps in a static class API on C# 14 or later |

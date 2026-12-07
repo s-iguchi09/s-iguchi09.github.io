@@ -284,10 +284,6 @@ Approach 1 references the part name directly. It actually changed from `ClearBut
 **Building out an entire theme calls for full template replacement.**
 It gives complete control over the structure at the cost of far more markup. That is not a scale you choose for a single clear button.
 
----
-
-## Comparing the Approaches
-
 | Approach | Pros | Cons | Best suited for |
 |---|---|---|---|
 | Collapse the named part (Approach 1) | Direct and reliable control of the display, easy to support both `.NET 9` and `.NET 10`, no side effects on input | Depends on the internal part name (which has been renamed across versions) | The common case of hiding it reliably while staying single-line |
