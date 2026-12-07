@@ -178,7 +178,7 @@ For the pitfalls of the `UpdateSource()` call itself when writing an `Explicit` 
 ## Environment tested
 
 - Tested on: .NET 10 / Windows 11
-- Target control / feature: bindings on `TextBox.Text` (`Mode=TwoWay` / `OneWayToSource`)
+- Target control / feature: bindings on `TextBox.Text` (`Mode=TwoWay`)
 - How it was measured: the tables whose captions state how they were measured were measured by the `UpdateSourceTriggerScene` scene in `tools/screenshot-capture`.
   The following points were confirmed in that environment:
   - Among the bindings in the table, `TextBox.Text` is the only one that defaults to `LostFocus`; the rest default to `PropertyChanged`.

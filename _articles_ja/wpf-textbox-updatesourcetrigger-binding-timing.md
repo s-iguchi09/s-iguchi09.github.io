@@ -177,7 +177,7 @@ be.UpdateSource();
 ## 検証した環境
 
 - 検証環境: .NET 10 / Windows 11
-- 対象コントロール・機能: `TextBox.Text` のバインディング（`Mode=TwoWay` / `OneWayToSource`）
+- 対象コントロール・機能: `TextBox.Text` のバインディング（`Mode=TwoWay`）
 - 計測の方法: 表の説明に計測の条件を書いた表は、`tools/screenshot-capture` の `UpdateSourceTriggerScene` で計測した。
   この環境で確認しているのは次の点である。
   - 掲載した表の中では `TextBox.Text` だけが `LostFocus` で、他は `PropertyChanged` である。

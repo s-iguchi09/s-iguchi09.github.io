@@ -167,7 +167,7 @@ WPF の `DataGrid` でセルの表示状態と編集状態に異なるコント�
 - 検証環境: .NET 10 / Windows 11
 - 対象コントロール・機能: WPF `DataGrid`（`DataGridTemplateColumn` の `CellTemplate` と `CellEditingTemplate`）
 - 計測の方法: 表の説明に計測の条件を書いた表は、`tools/screenshot-capture` の `DataGridEditingTemplateScene` で計測した。
-  この環境で確認しているのは次の点である。
+  この環境で確認している主な点は次のとおりである。
   - 表示中は `CellTemplate`、編集中は `CellEditingTemplate` の要素がセルに置かれる。
   - `BeginEdit` を呼ぶと、実際に要素の型が入れ替わる。
 

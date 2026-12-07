@@ -168,7 +168,7 @@ For plain text editing with no special interaction, standard `DataGrid` columns 
 - Tested on: .NET 10 / Windows 11
 - Target control / feature: WPF `DataGrid` (`CellTemplate` and `CellEditingTemplate` of `DataGridTemplateColumn`)
 - How it was measured: the tables whose captions state how they were measured were measured by the `DataGridEditingTemplateScene` scene in `tools/screenshot-capture`.
-  The following points were confirmed in that environment:
+  The main points confirmed in that environment are:
   - While displaying, the cell holds the element from `CellTemplate`; while editing, it holds the one from `CellEditingTemplate`.
   - Calling `BeginEdit` swaps the element type for real.
 

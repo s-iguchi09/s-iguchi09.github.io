@@ -178,9 +178,12 @@ Prefer `StrCmpLogicalW` when matching Explorer's appearance is the top priority,
 
 - Tested on: .NET 10 / Windows 11
 - Target control / feature: `StrCmpLogicalW` (P/Invoke) and the `IComparer<string>` implementation that wraps it
+  The runnable examples in this article use top-level statements and need C# 9.0 or later.
+  The comparer class itself needs C# 7.0 or later for `is null`, and P/Invoke works on any version.
 - How it was measured: the figure, the order table, and the pair table were measured by the `NaturalSortScene` scene in `tools/screenshot-capture`.
-  The figure and the order table come from sorting the same input with each comparer.
-  The pair table comes from passing two strings at a time to each comparer and reading the sign of the result.
+  The scene calls `StrCmpLogicalW` directly, not the `IComparer<string>` implementation in this article.
+  The figure and the order table come from sorting strings with each comparison method (the figure's input has `item1` and the table's has `Item1`, so the case differs).
+  The pair table comes from passing two strings at a time and reading the sign of the result.
   The following points were confirmed in that environment:
   - Under the default culture of the verification environment, both ordinal and culture-sensitive comparison place `item10` before `item2`.
   - `StrCmpLogicalW` treats a run of digits as a single number when comparing.
