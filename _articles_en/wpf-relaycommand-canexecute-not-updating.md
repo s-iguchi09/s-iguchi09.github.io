@@ -199,10 +199,6 @@ Only the target command is re-evaluated, at the moment the property changes, and
 **To reflect a UI-independent change while still delegating, call `CommandManager.InvalidateRequerySuggested()` at that point.**
 The completion of asynchronous work is one such trigger. It re-queries every command source connected to `RequerySuggested`, though, so a high frequency costs responsiveness.
 
----
-
-## Comparing the Approaches
-
 | Approach | Pros | Cons | Best suited for |
 |---|---|---|---|
 | Delegate to `RequerySuggested` | Minimal code; follows UI interactions automatically | Re-queries the sources connected to `RequerySuggested`; opaque trigger; weak-reference caveat | Executability tied mainly to UI interaction (focus, selection) |
