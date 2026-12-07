@@ -7,29 +7,18 @@ category: WPF
 excerpt: "Calling GetBindingExpression().UpdateSource() from the View has pitfalls: null returns, bulk updates, wrong direction, and MVVM, grounded in official docs."
 ---
 
-## Overview
-
 To defer committing input until a moment such as a "Submit" button in WPF, set `UpdateSourceTrigger=Explicit` and call `BindingExpression.UpdateSource()` from the View to write the value back to the source.
 The call itself is a single line, but in practice there are pitfalls specific to the calling side: `GetBindingExpression` returns `null` and throws a `NullReferenceException`, or several input fields fail to commit together and some keep a stale value.
 Centered on calling `UpdateSource()` from the View, this article covers the conditions under which it returns `null`, updating multiple bindings at once, the directional difference from `UpdateTarget()`, and a design that preserves MVVM, based on documented behavior.
 It does not cover choosing among the three `UpdateSourceTrigger` values that decide the *timing* of the update.
-
----
-
-## Prerequisites / Environment
-
-- Framework / Language: .NET 8 / C# 12 (`UpdateSource` is available in WPF since .NET Framework 3.0)
-- Target control / feature: two-way binding on `TextBox.Text` (`Mode=TwoWay` / `OneWayToSource`)
-- Architecture: MVVM (a ViewModel property bound to a `TextBox` in the View)
-- Assumed knowledge: change notification via `INotifyPropertyChanged` and the basics of `UpdateSourceTrigger`
-- Verification environment: .NET 10 / Windows 11 (the measured results in this article were obtained here)
-
-`UpdateSource()` writes the current value of the target (`TextBox.Text`) back to the source (the ViewModel).
-For a binding with `UpdateSourceTrigger=Explicit`, the source is never updated unless this method is called.
+The code examples target .NET 8 / C# 12, and `UpdateSource` is available in WPF since .NET Framework 3.0.
 
 ---
 
 ## Problem
+
+`UpdateSource()` writes the current value of the target (`TextBox.Text`) back to the source (the ViewModel).
+For a binding with `UpdateSourceTrigger=Explicit`, the source is never updated unless this method is called.
 
 When writing back an `Explicit` binding from the View, the following code may not work as intended.
 
@@ -312,7 +301,7 @@ As noted earlier, implicit participation in a `BindingGroup` (without `BindingGr
 
 ---
 
-## Notes
+## Pitfalls with null, Mode, detached bindings, batch scope, validation, and direction
 
 - **`null` is not swallowed silently**: `?.` prevents the exception, but a `null` on an element that should be bound indicates a configuration mistake (wrong retrieval method for a `MultiBinding`, a connection through `TemplateBinding`, or a name-resolution failure). The `null` branch is worth logging during debugging.
 - **`Mode` constraint**: `UpdateSource()` is silently ignored outside `TwoWay` / `OneWayToSource`. When nothing reflects, `Mode` should be checked first.
@@ -340,7 +329,7 @@ A `BindingGroup` suits committing a whole form with validation, and an attached 
 
 ---
 
-## Summary
+## UpdateSource for one field, BindingGroup for validated batches, attached behaviors for separation
 
 The basic form for writing a `TextBox` binding back from the View is `GetBindingExpression(TextBox.TextProperty)?.UpdateSource()`.
 Because `GetBindingExpression` returns `null` when there is no binding, a `?.` guard is required, and a `null` on an element that should be bound points to a `MultiBinding`, a template, or name resolution.
@@ -350,6 +339,15 @@ To commit multiple inputs from a submit button while preserving MVVM, a commit b
 To push the direction back, `UpdateTarget()` rather than `UpdateSource()` avoids bugs from confusing the two.
 
 The separate question of *when* the update fires (choosing among `LostFocus` / `PropertyChanged` / `Explicit`) is covered in [Controlling When TextBox Input Reaches the Source with UpdateSourceTrigger in WPF](/articles/wpf-textbox-updatesourcetrigger-binding-timing/).
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: two-way binding on `TextBox.Text` (`Mode=TwoWay` / `OneWayToSource`)
+- Architecture: MVVM (a ViewModel property bound to a `TextBox` in the View)
+- How it was measured: the two tables were measured with the `UpdateSourcePitfallScene` scene in `tools/screenshot-capture`.
 
 ---
 

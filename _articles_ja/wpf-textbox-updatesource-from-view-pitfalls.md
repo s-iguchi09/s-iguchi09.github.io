@@ -6,29 +6,18 @@ category: WPF
 excerpt: "TextBox の GetBindingExpression().UpdateSource() を View から呼ぶ際に起きる null・一括更新・方向の取り違え・MVVM 設計の落とし穴を整理し、BindingGroup と添付ビヘイビアによる一括確定の実装を示す。"
 ---
 
-## 概要
-
 WPF で入力の確定を「送信」ボタンなどのタイミングまで遅らせるには、`UpdateSourceTrigger=Explicit` にしたうえで、View 側から `BindingExpression.UpdateSource()` を呼んでソースへ書き戻す。
 この呼び出し自体は 1 行だが、実務では `GetBindingExpression` が `null` を返して `NullReferenceException` になったり、複数の入力欄を一括で書き戻せずに一部だけ古い値が残ったりと、呼ぶ側に固有の落とし穴がある。
 本記事では、`UpdateSource()` を View から呼ぶ実装を軸に、`null` を返す条件・複数バインディングの一括更新・`UpdateTarget()` との方向の違い・MVVM を崩さない設計を、公式ドキュメントの挙動に基づいて整理する。
 更新の「タイミング」を決める `UpdateSourceTrigger` 三値そのものの使い分けは扱わない。
-
----
-
-## 前提・対象環境
-
-- フレームワーク／言語: .NET 8 / C# 12（`UpdateSource` は .NET Framework 3.0 以降の WPF で利用可能）
-- 対象コントロール・機能: `TextBox.Text` の双方向バインディング（`Mode=TwoWay` / `OneWayToSource`）
-- アーキテクチャ: MVVM（ViewModel のプロパティを View の `TextBox` へバインド）
-- 前提知識: `INotifyPropertyChanged` による変更通知、`UpdateSourceTrigger` の基本
-- 検証環境: .NET 10 / Windows 11（本文の実測結果はこの環境で取得した）
-
-`UpdateSource()` は、ターゲット（`TextBox.Text`）の現在値をソース（ViewModel）へ書き戻すメソッドである。
-`UpdateSourceTrigger=Explicit` のバインディングでは、このメソッドを呼ばない限りソースは一切更新されない。
+コード例は .NET 8 / C# 12 を対象とし、`UpdateSource` は .NET Framework 3.0 以降の WPF で利用できる。
 
 ---
 
 ## 問題
+
+`UpdateSource()` は、ターゲット（`TextBox.Text`）の現在値をソース（ViewModel）へ書き戻すメソッドである。
+`UpdateSourceTrigger=Explicit` のバインディングでは、このメソッドを呼ばない限りソースは一切更新されない。
 
 `Explicit` にしたバインディングを View から書き戻そうとして、次のコードが期待どおり動かない場面がある。
 
@@ -311,7 +300,7 @@ XAML では親に `BindingGroup` を置き、各 `TextBox` を通常どおりバ
 
 ---
 
-## 注意点
+## null・Mode・外れたバインディング・一括更新の範囲・検証・方向の落とし穴
 
 - **`null` を握りつぶさない**: `?.` は例外を防ぐが、本来バインドされているはずの要素で `null` が返る場合は設定ミス（`MultiBinding` の取得メソッド違い、`TemplateBinding` による接続、名前解決の失敗）を示す。デバッグ時は `null` 分岐でログを残す。
 - **`Mode` の制約**: `UpdateSource()` は `TwoWay` / `OneWayToSource` 以外では黙って無視される。反映されないときはまず `Mode` を確認する。
@@ -339,7 +328,7 @@ View から書き戻す手段は、対象範囲と設計方針に応じて選ぶ
 
 ---
 
-## まとめ
+## 単一なら UpdateSource、複数を検証付きなら BindingGroup、分離を優先するなら添付ビヘイビア
 
 View から `TextBox` のバインディングを書き戻す実装は、`GetBindingExpression(TextBox.TextProperty)?.UpdateSource()` が基本形である。
 `GetBindingExpression` はバインディングが無ければ `null` を返すため、`?.` で保護しつつ、本来バインド済みの要素で `null` が返る場合は `MultiBinding`・`TemplateBinding`・名前解決を疑う。
@@ -349,6 +338,15 @@ MVVM を保ったまま送信ボタンで複数入力を一括確定するには
 方向を戻したい場合は `UpdateSource()` ではなく `UpdateTarget()` を使い、取り違えによる誤動作を避ける。
 
 なお、更新をいつ発火させるか（`LostFocus` / `PropertyChanged` / `Explicit` の使い分け）は別の観点であり、[WPF TextBox の UpdateSourceTrigger で入力がソースへ反映されるタイミングを制御する](/ja/articles/wpf-textbox-updatesourcetrigger-binding-timing/)で扱う。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: `TextBox.Text` の双方向バインディング（`Mode=TwoWay` / `OneWayToSource`）
+- アーキテクチャ: MVVM（ViewModel のプロパティを View の `TextBox` へバインド）
+- 計測の方法: 2 つの表は、`tools/screenshot-capture` の `UpdateSourcePitfallScene` で計測した。
 
 ---
 

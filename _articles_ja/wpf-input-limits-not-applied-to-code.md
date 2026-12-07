@@ -7,29 +7,11 @@ excerpt: "MaxLength・CharacterCasing・DisplayDateStart・IsSnapToTickEnabled �
 image: /images/articles/wpf-input-limits-not-applied-to-code/input-limits-by-path.svg
 ---
 
-## 概要
-
 データベースの列が 50 文字なら `TextBox` に `MaxLength="50"` を、受付期間が決まっているなら `DatePicker` に `DisplayDateStart` と `DisplayDateEnd` を書く。
 画面の入力制限は、値の範囲を守る手段として広く使われている。
 ところが、保存済みのデータを読み込んだときや、ファイルから取り込んだ値をバインドで流し込んだときには、これらの制限を超えた値がそのまま画面に表示され、保存まで進む。
-
-本記事では、代表的な入力制限 7 つを「利用者の操作」「コードからの代入」「バインドした値」の 3 つの経路で試し、どの経路で効くのかを表にまとめる。
-そのうえで、制限を超えた値を確実に止めるために、検証と丸めをビューモデルに置く実装を示す。
-表の値は、いずれも .NET 10 / Windows 11 で実際に動かして確認した結果である。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF
-- 検証環境: .NET 10 / Windows 11
-- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
-  記事の条件を再現した MVVM のサンプルで、経路ごとの制限の表のうち `TextBox` の `MaxLength` の行（利用者の操作とバインドした値の列）と `Slider` の 2 行（バインドした値の列）、ビューモデルで制限する表の 5 行を確かめ、.NET 10 と同じ結果を得た。
-  ビューモデルで制限する表の `Slider` の行は、「利用者の操作」の列のうち送った値（200 と 55）を比べていない。
-  `CharacterCasing`・`PasswordBox`・`DatePicker`・`TabItem` の行と、`DisplayDateStart` / `DisplayDateEnd` のバインドの表は .NET Framework では測っていない。
-- 言語: C# 10 以降 / XAML（コード例は nullable 参照型と暗黙の using の有効化を前提とする）
-- 対象コントロール: `TextBox` / `PasswordBox` / `DatePicker` / `Slider` / `TabControl` と `TabItem`
-- アーキテクチャ: 入力値をビューモデルに双方向でバインドする MVVM の構成
+本記事では、代表的な入力制限 7 つを「利用者の操作」「コードからの代入」「バインドした値」の 3 つの経路で試し、どの経路で効くのかを表にまとめたうえで、制限を超えた値を確実に止めるために、検証と丸めをビューモデルに置く実装を示す。
+対象は .NET 6 以降の WPF で、コード例は C# 10 以降と、nullable 参照型と暗黙の using の有効化を前提とする。
 
 ---
 
@@ -50,7 +32,7 @@ image: /images/articles/wpf-input-limits-not-applied-to-code/input-limits-by-pat
 ```
 
 名前は 50 文字まで、配送日は期間内、音量は 0〜100 の 10 刻み、という意図である。
-`DisplayDateStart` と `DisplayDateEnd` は既定で双方向にバインドされ、受付期間を読み取り専用のプロパティで持つと、既定のバインドは、`DataContext` を設定した時点か、ウィンドウを表示した時点の遅いほうで `InvalidOperationException` になる（3 つ目の表、注意点の節）。
+`DisplayDateStart` と `DisplayDateEnd` は既定で双方向にバインドされ、受付期間を読み取り専用のプロパティで持つと、既定のバインドは、`DataContext` を設定した時点か、ウィンドウを表示した時点の遅いほうで `InvalidOperationException` になる（3 つ目の表、「エラーの出方・PasswordBox・DatePicker・無効なタブ・Slider・受付期間のバインド」の節）。
 そのため、ビューモデルから渡すだけの受付期間には `Mode=OneWay` を指定している。
 キーボードやカレンダーで操作している限り、この画面はおおむね意図どおりに動く。
 51 文字目は入らず、期間外の日付はカレンダーで選べず、スライダーは 10 刻みで動く。
@@ -303,7 +285,7 @@ XAML は「問題」の節の `Slider` のままでよい。
 
 ---
 
-## 注意点
+## エラーの出方・PasswordBox・DatePicker・無効なタブ・Slider・受付期間のバインド
 
 - **上限内の値から入力する限り、検証エラーは出ない。**
 `MaxLength` を残すと、入力は上限で止まり、ビューモデルに長すぎる値は届かない。
@@ -343,7 +325,7 @@ XAML は「問題」の節の `Slider` のままでよい。
 
 ---
 
-## まとめ
+## 値の保証はビューモデルで、入力の補助はコントロールの制限で行う
 
 `TextBox.MaxLength`・`CharacterCasing`・`PasswordBox.MaxLength`・`DisplayDateStart`・`IsSnapToTickEnabled`・`TabItem.IsEnabled` は、いずれも利用者の操作を制限する仕組みであり、プロパティの値そのものを制約しない。
 コードからの代入はこれらすべてをすり抜け、バインドできるものはバインドした値もすり抜け、`DatePicker` はテキスト欄からの入力さえ止めない。
@@ -359,6 +341,20 @@ XAML は「問題」の節の `Slider` のままでよい。
 上限の値は、ビューモデルの定数と同じにしておく。
 - **例外的にコントロールだけでよい場合:**
 値を書き込むのがそのコントロールの利用者だけで、コードから値を入れる処理が無く、しかも `DatePicker` のように制限が操作の一部にしか掛からないコントロールではない入力欄に限る。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
+  記事の条件を再現した MVVM のサンプルで、経路ごとの制限の表のうち `TextBox` の `MaxLength` の行（利用者の操作とバインドした値の列）と `Slider` の 2 行（バインドした値の列）、ビューモデルで制限する表の 5 行を確かめ、.NET 10 と同じ結果を得た。
+  ビューモデルで制限する表の `Slider` の行は、「利用者の操作」の列のうち送った値（200 と 55）を比べていない。
+  `CharacterCasing`・`PasswordBox`・`DatePicker`・`TabItem` の行と、`DisplayDateStart` / `DisplayDateEnd` のバインドの表は .NET Framework では測っていない。
+- 対象コントロール・機能: `TextBox` / `PasswordBox` / `DatePicker` / `Slider` / `TabControl` と `TabItem`
+- アーキテクチャ: 入力値をビューモデルに双方向でバインドする MVVM の構成
+- 計測の方法: 3 つの表は、`tools/screenshot-capture` の `InputLimitsFromCodeScene` で計測した。
+  表の値は、いずれも .NET 10 / Windows 11 で実際に動かして確認した結果である。
 
 ---
 
