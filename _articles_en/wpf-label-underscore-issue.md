@@ -283,10 +283,6 @@ As shown below, a `Label` given a string containing an underscore takes roughly 
 **4. Do you already have a custom `ControlTemplate`?**
 If so, adding `RecognizesAccessKey="False"` to its `ContentPresenter` is all it takes (Workaround 4). Without one, reimplementing the default template just for this is not worth the cost.
 
----
-
-## Comparing the Workarounds
-
 | Workaround | Advantage | Drawback | Fits when |
 | --- | --- | --- | --- |
 | 1: escape with `__` | One edit in XAML. Access keys are retained | Dynamic data needs ViewModel-side handling, with a risk of double application | The string is static and access keys are wanted |
