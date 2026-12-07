@@ -31,7 +31,7 @@ However, standard `TextBlock` usage is not well suited to workflows where users 
 In addition, the background, border, and caret display can be adjusted so the control visually resembles a `TextBlock`.  
 For display scenarios, this makes it possible to treat a `TextBox` as a practical replacement for `TextBlock`.  
 
-### Measured: selection and focus for each display-only candidate
+---
 
 The table below records, for each display-only candidate, whether the text can be selected and how it takes focus.
 

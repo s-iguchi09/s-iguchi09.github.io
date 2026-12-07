@@ -12,7 +12,6 @@ When Windows Explorer lists file names, it displays them in a natural (logical) 
 The default string sort in .NET, however, produces `item1`, `item10`, `item2`, which does not match Explorer.
 This article covers how to call the Win32 API `StrCmpLogicalW` through P/Invoke inside a class that implements `IComparer<string>` (and the non-generic `IComparer`) to reproduce Explorer's ordering.
 It targets .NET Framework 4.x and .NET 5 or later, and it is Windows only because it depends on `shlwapi.dll`.
-The language is C# 9.0 or later (the runnable examples in this article use top-level statements; the comparer class itself needs C# 7.0 or later for `is null`, and P/Invoke works on any version).
 
 ---
 

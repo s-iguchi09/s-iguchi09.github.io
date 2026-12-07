@@ -36,7 +36,7 @@ ViewModel のプロパティに `TextBox` をバインドし、その値を使�
 
 ---
 
-## 原因: TextBox.Text の既定だけが LostFocus である
+## 原因: TextBox.Text の既定が LostFocus である
 
 `UpdateSourceTrigger` は、双方向(`TwoWay`)または `OneWayToSource` のバインディングでのみ意味を持つ。
 ターゲット(`TextBox.Text`)からソース(ViewModel)へ値を書き戻す方向の「タイミング」を決める設定であり、ソースからターゲットへの表示更新には影響しない。
@@ -177,7 +177,7 @@ be.UpdateSource();
 ## 検証した環境
 
 - 検証環境: .NET 10 / Windows 11
-- 対象コントロール・機能: `TextBox.Text` の双方向バインディング（`Mode=TwoWay` / `OneWayToSource`）
+- 対象コントロール・機能: `TextBox.Text` のバインディング（`Mode=TwoWay` / `OneWayToSource`）
 - 計測の方法: 本記事の表は、`tools/screenshot-capture` の `UpdateSourceTriggerScene` で計測した。
   計測の条件は、それぞれの表の説明に書いた。
   この環境で確認しているのは次の点である。

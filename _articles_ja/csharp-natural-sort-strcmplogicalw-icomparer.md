@@ -12,7 +12,6 @@ Windows エクスプローラーでファイル名を並べると、`item1` `ite
 一方、.NET の既定の文字列ソートでは `item1` `item10` `item2` の順になり、エクスプローラーと並びが一致しない。
 本記事では、Win32 API の `StrCmpLogicalW` を P/Invoke で呼び出し、`IComparer<string>`（および非ジェネリックの `IComparer`）を実装したクラスとして、エクスプローラーに近い並び順を実現する方法を扱う。
 対象は .NET Framework 4.x と .NET 5 以降で、`shlwapi.dll` に依存するため Windows 専用である。
-言語は C# 9.0 以降である（本記事の実行例はトップレベルステートメントを使用し、比較クラス自体は `is null` を使うため C# 7.0 以降で動作し、P/Invoke はどのバージョンでも可）。
 
 ---
 

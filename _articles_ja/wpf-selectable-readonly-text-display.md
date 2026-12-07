@@ -19,6 +19,7 @@ image: /images/articles/wpf-selectable-readonly-text-display/selectable-readonly
 エラーメッセージや詳細情報を画面に表示する場面では、内容をユーザーに編集させたくない一方で、表示中のテキストをコピーしたい要件がある。  
 全文コピー用のボタンを別途配置する方法もあるが、実際には一部だけを選択してコピーしたいケースも多い。  
 このため、表示専用でありながら、テキストの選択とコピーに対応した UI が必要となる。  
+
 ---
 
 ## 原因: TextBlock は選択とコピーを前提としないコントロール
@@ -29,7 +30,7 @@ image: /images/articles/wpf-selectable-readonly-text-display/selectable-readonly
 さらに、背景や枠線、キャレット表示を調整することで、見た目を `TextBlock` に近づけられる。  
 このため、表示用途では `TextBlock` の代替として同じように扱うことができる。  
 
-### 実測: 表示専用の候補ごとの選択とフォーカス
+---
 
 表示専用の候補ごとに、テキストを選択できるかとフォーカスの扱いを測った結果が次の表である。
 

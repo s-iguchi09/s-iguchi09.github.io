@@ -37,7 +37,7 @@ The symptom appears as "the value does not arrive even though `INotifyPropertyCh
 
 ---
 
-## Cause: only TextBox.Text defaults to LostFocus
+## Cause: TextBox.Text defaults to LostFocus
 
 `UpdateSourceTrigger` is meaningful only on `TwoWay` or `OneWayToSource` bindings.
 It determines the *timing* at which a value is written back from the target (`TextBox.Text`) to the source (the ViewModel); it does not affect the source-to-target display update.
@@ -178,7 +178,7 @@ For the pitfalls of the `UpdateSource()` call itself when writing an `Explicit` 
 ## Environment tested
 
 - Tested on: .NET 10 / Windows 11
-- Target control / feature: two-way binding on `TextBox.Text` (`Mode=TwoWay` / `OneWayToSource`)
+- Target control / feature: bindings on `TextBox.Text` (`Mode=TwoWay` / `OneWayToSource`)
 - How it was measured: the tables in this article were measured by the `UpdateSourceTriggerScene` scene in `tools/screenshot-capture`.
   Each caption states how its table was measured.
   The following points were confirmed in that environment:

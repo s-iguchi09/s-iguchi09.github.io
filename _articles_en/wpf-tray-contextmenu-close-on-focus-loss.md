@@ -21,7 +21,7 @@ This behavior degraded the expected tray-menu interaction model.
 
 ---
 
-## Cause: the StaysOpen default and a menu opened outside the foreground
+## Background: the StaysOpen default and a menu opened outside the foreground
 
 ### Basis: the TreePaste issue and measurements
 
