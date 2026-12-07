@@ -381,7 +381,7 @@ namespace System.Linq
 
 `NETCOREAPP` シンボルは、SDK 形式のプロジェクトで .NET Core と .NET 5 以降を対象にビルドするとき、SDK が暗黙に定義する（[プリプロセッサ シンボル](https://learn.microsoft.com/dotnet/standard/frameworks#preprocessor-symbols)）。
 `NET471_OR_GREATER` と同じく、`DisableImplicitFrameworkDefines` で暗黙定義を切ると定義されず、移行後もポリフィルが残る。
-移行先の `net10.0` で、ポリフィルの置き場所と暗黙定義の有無を変えてビルドした結果が次の表である。
+移行先の `net10.0` で、ポリフィルの置き場所・その `using` の有無・暗黙定義の有無を変えてビルドした結果が次の表である。
 
 {% include tables/articles/linq-backport-netframework-to-net5/linq-net5-migration.ja.md %}
 
@@ -414,7 +414,7 @@ namespace System.Linq
 - **列挙のたびに再実行される**: 4 メソッドとも遅延評価であるため、同じクエリを複数回列挙するとソースの走査も毎回やり直される。結果を再利用する場合は `.ToList()` などで実体化する。
 - **性能の最適化は本家より簡素である**: 本家 .NET の実装はソースが `IList<T>` の場合の特殊化などを持つが、本ポリフィルは汎用実装のみである。
   コレクション型によっては本家より遅くなる余地がある。
-  返す結果は、表で突き合わせた入力のうち最終行を除いて一致した。
+  返す結果は、突き合わせの表の最終行を除いて一致した。
   ただし、列挙の途中でソースを書き換えると結果が異なる。
   `{ 1, 2, 3 }` の配列の `TakeLast(2)` で 1 件目を読んだ後に末尾を `9` にすると、本家は次の要素を取得するときに配列から読むので `2, 9` を、ポリフィルは先に読み終えた `2, 3` を返した。
 

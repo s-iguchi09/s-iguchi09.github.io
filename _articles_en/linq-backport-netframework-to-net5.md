@@ -382,7 +382,7 @@ namespace System.Linq
 
 In an SDK-style project, the SDK defines the `NETCOREAPP` symbol implicitly when building for .NET Core or .NET 5+ ([preprocessor symbols](https://learn.microsoft.com/dotnet/standard/frameworks#preprocessor-symbols)).
 As with `NET471_OR_GREATER`, turning the implicit definitions off with `DisableImplicitFrameworkDefines` leaves it undefined, so the polyfill stays after migration.
-The following table shows the results of building on the target `net10.0` with the polyfill's namespace and the implicit definitions varied.
+The following table shows the results of building on the target `net10.0` with the polyfill's namespace, whether its `using` remains, and the implicit definitions varied.
 
 {% include tables/articles/linq-backport-netframework-to-net5/linq-net5-migration.en.md %}
 
@@ -416,7 +416,7 @@ The choice of version-specific symbols (`NET6_0_OR_GREATER` and friends) is cove
 - **Performance optimizations are simpler than the originals**: the built-in implementations special-case `IList<T>` sources and more.
   This polyfill is generic-only.
   Certain collection types may run slower than on modern .NET.
-  The results matched for the inputs compared in the table, except for the last row.
+  The results matched for the inputs in the polyfill-versus-built-in table, except for its last row.
   Rewriting the source in the middle of enumeration, however, gives different results.
   With `TakeLast(2)` on the array `{ 1, 2, 3 }`, setting the last element to `9` after reading the first item made the built-in method, which reads each element from the array when it fetches it, return `2, 9`, while the polyfill returned the `2, 3` it had already read.
 
