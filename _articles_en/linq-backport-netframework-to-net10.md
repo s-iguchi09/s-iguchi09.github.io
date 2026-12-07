@@ -401,8 +401,9 @@ The backport rests on three points.
 ## Environment tested
 
 - Tested on: .NET 10 / Windows 11
+- Also tested on: .NET SDK 10.0.404 / Linux (that `LeftJoin`, `RightJoin` and `Shuffle` called on an `IQueryable<T>` on `net10.0` bind to the `Queryable` versions)
 - Target control / feature: LINQ `LeftJoin` (2 signatures), `RightJoin` (2 signatures), `Shuffle` (1 signature)
-- How it was measured: the parity table and the figure were measured with the `LinqBackportNet10Scene` scene in `tools/screenshot-capture`.
+- How it was measured: the parity table and the figure come from the `LinqBackportNet10Scene` scene in `tools/screenshot-capture`.
   Between `net48` (polyfill) and `net10.0` (BCL), the two join methods were compared output-for-output.
   Because `Shuffle` is random, it was compared by its re-sorted result, its length, its result for an empty sequence, and whether threads running together get distinct orders.
   Three points were confirmed:

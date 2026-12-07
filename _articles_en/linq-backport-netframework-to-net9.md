@@ -9,7 +9,7 @@ image: /images/articles/linq-backport-netframework-to-net9/linq-countby-aggregat
 ---
 
 To count elements per key, `GroupBy` builds a full list of elements for every key in memory.
-`CountBy` and `AggregateBy`, added in .NET 9, skip that intermediate grouping and aggregate by holding only per-key state in a dictionary, and the third addition, `Index`, turns the `Select((x, i) => …)` idiom for indexed enumeration into a dedicated method.
+`CountBy` and `AggregateBy`, added in .NET 9, skip building those per-key lists and aggregate by holding only per-key state in a dictionary, and the third addition, `Index`, turns the `Select((x, i) => …)` idiom for indexed enumeration into a dedicated method.
 
 This article backports the three methods to .NET Framework 4.8 (with .NET 9 and later as the migration target).
 Its central theme is why the polyfill's internals should use the same dictionary-based accumulation as the built-in implementation instead of delegating to `GroupBy`.
@@ -336,7 +336,7 @@ Since key enumeration order is not guaranteed by the API, as noted above, making
 
 ---
 
-## Re-aggregation of Lazy Results, `notnull` Keys, `CountBy` Overflow, and the `Index` Tuple Order
+## Re-aggregation of Lazy Results, `notnull` Keys, `CountBy` Overflow, and the `Index` Tuple Order and Name
 
 - **Results are lazy sequences and re-aggregate on every enumeration**: the return value is not a `Dictionary` but a deferred sequence. Materialize with `.ToList()` or `.ToDictionary()` when the result is used more than once; otherwise each enumeration re-walks and re-aggregates the source.
 - **Key types are `notnull`**: the polyfill carries the built-in `where TKey : notnull` constraint, and a runtime `null` key throws `ArgumentNullException` at enumeration. To aggregate data with `null` keys, map them first (e.g. `?? "(none)"`).
@@ -385,8 +385,9 @@ For codebases that routinely aggregate large data sets by key on .NET Framework,
 ## Environment tested
 
 - Tested on: .NET 10 / Windows 11
+- Also tested on: .NET SDK 10.0.404 / Linux (that a `net8.0` build returns the `CountBy` result from the polyfill, and when `Dispose` is called)
 - Target control / feature: LINQ `CountBy`, `AggregateBy`, `Index` and their overloads
-- How it was measured: the parity table and the figure were measured with the `LinqBackportNet9Scene` scene in `tools/screenshot-capture`.
+- How it was measured: the parity table and the figure come from the `LinqBackportNet9Scene` scene in `tools/screenshot-capture`.
   The API does not guarantee the order of keys in the aggregated result, so two implementations may disagree on it.
   The same input was therefore aggregated on `net48` (polyfill) and `net10.0` (BCL) and compared down to the key order, not just the values.
   For `Index`, the results for the same input and for an empty sequence were compared.

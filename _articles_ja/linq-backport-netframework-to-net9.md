@@ -8,7 +8,7 @@ image: /images/articles/linq-backport-netframework-to-net9/linq-countby-aggregat
 ---
 
 キーごとの件数が欲しいだけなのに、`GroupBy` は各キーに対応する要素リストを丸ごとメモリ上に構築する。
-.NET 9 で追加された `CountBy`・`AggregateBy` は、この中間グルーピングを省き、キーごとの状態だけを辞書に保持して集計する演算子であり、あわせて追加された `Index` は、`Select((x, i) => …)` で書いていたインデックス付き列挙を専用メソッド化したものである。
+.NET 9 で追加された `CountBy`・`AggregateBy` は、この要素リストの構築を省き、キーごとの状態だけを辞書に保持して集計する演算子であり、あわせて追加された `Index` は、`Select((x, i) => …)` で書いていたインデックス付き列挙を専用メソッド化したものである。
 
 本記事では、これら 3 メソッドを .NET Framework 4.8 へバックポートする（移行先は .NET 9 以降）。
 主題は「ポリフィルの内部を `GroupBy` への委譲で済ませず、本家と同じ辞書ベースの集計で実装する」ことの意味である。
@@ -336,7 +336,7 @@ var query = numbers.CountBy(n => n);
 
 ---
 
-## 遅延列の再集計・`notnull` のキー・`CountBy` のオーバーフロー・`Index` のタプルの順序
+## 遅延列の再集計・`notnull` のキー・`CountBy` のオーバーフロー・`Index` のタプルの順序と型名
 
 - **結果は遅延列であり、列挙のたびに再集計される**: 戻り値は `Dictionary` ではなく遅延列である。同じ結果を複数回使う場合は `.ToList()` や `.ToDictionary()` で実体化しないと、そのつどソースの走査と集計をやり直す。
 - **キー型は `notnull`**: 本家と同じく `where TKey : notnull` 制約を付けており、実行時に `null` キーが現れた場合は列挙時に `ArgumentNullException` を投げる。`null` キーを集計対象にしたいデータでは、キーを事前に変換（`?? "(none)"` など）してから渡す。
@@ -385,8 +385,9 @@ var query = numbers.CountBy(n => n);
 ## 検証した環境
 
 - 検証環境: .NET 10 / Windows 11
+- 追検証: .NET SDK 10.0.404 / Linux（`net8.0` 向けのビルドで `CountBy` の結果がポリフィルから返ることと、`Dispose` が呼ばれる時点）
 - 対象コントロール・機能: LINQ の 3 メソッド（CountBy / AggregateBy / Index）と各オーバーロード
-- 計測の方法: 突き合わせの表と図は、`tools/screenshot-capture` の `LinqBackportNet9Scene` で計測した。
+- 計測の方法: ポリフィルと本家の突き合わせの表と、図は、`tools/screenshot-capture` の `LinqBackportNet9Scene` で取得した。
   集計結果のキーの並び順は API として保証されておらず、実装が違えば食い違い得る。
   そこで `net48`（ポリフィル）と `net10.0`（本家）で同じ入力を集計し、値だけでなく並び順まで比べた。
   `Index` は、同じ入力と空の並びに対する結果を比べた。

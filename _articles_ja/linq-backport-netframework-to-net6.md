@@ -435,7 +435,7 @@ yield return chunk.ToArray();
 
 - 検証環境: .NET 10 / Windows 11
 - 対象コントロール・機能: LINQ の 4 メソッド（Chunk / MaxBy / MinBy / DistinctBy）
-- 計測の方法: 突き合わせの表と図は、`tools/screenshot-capture` の `LinqBackportNet6Scene` で計測した。
+- 計測の方法: ポリフィルと本家の突き合わせの表と、図は、`tools/screenshot-capture` の `LinqBackportNet6Scene` で取得した。
   `Chunk` の分割サイズ、`MaxBy` に渡す要素の型、`DistinctBy` のキーを変えながら、同じ呼び出しを `net48`（ポリフィル）と `net10.0`（本家）で実行して比べた。
   比べて分かったのは次の点である。
   - `Chunk` は、端数が出る場合・ちょうど割り切れる場合・`size` が `source` より大きい場合（`int.MaxValue` を含む）・`size` が不正な場合のいずれでも、両ターゲットで同じ結果になる。

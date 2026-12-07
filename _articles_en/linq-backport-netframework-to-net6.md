@@ -436,7 +436,7 @@ The replacement itself is just adding polyfills with the original names and sign
 
 - Tested on: .NET 10 / Windows 11
 - Target control / feature: LINQ `Chunk`, `MaxBy`, `MinBy`, `DistinctBy`
-- How it was measured: the parity table and the figure were measured with the `LinqBackportNet6Scene` scene in `tools/screenshot-capture`.
+- How it was measured: the parity table and the figure come from the `LinqBackportNet6Scene` scene in `tools/screenshot-capture`.
   The same calls were run on `net48` (polyfill) and `net10.0` (BCL) while varying the `Chunk` size, the element type passed to `MaxBy`, and the key for `DistinctBy`.
   The comparison showed:
   - `Chunk` produces the same result on both targets whether the count divides evenly, leaves a remainder, uses a `size` larger than `source` (including `int.MaxValue`), or uses an invalid `size`.

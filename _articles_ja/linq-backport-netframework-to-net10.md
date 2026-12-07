@@ -400,8 +400,9 @@ var second = query.ToArray(); // 再列挙すると別の順序になり得る
 ## 検証した環境
 
 - 検証環境: .NET 10 / Windows 11
+- 追検証: .NET SDK 10.0.404 / Linux（`net10.0` で `IQueryable<T>` に呼んだ `LeftJoin`・`RightJoin`・`Shuffle` が `Queryable` 版に解決されること）
 - 対象コントロール・機能: LINQ の `LeftJoin`（2 シグネチャ）・`RightJoin`（2 シグネチャ）・`Shuffle`（1 シグネチャ）
-- 計測の方法: 突き合わせの表と図は、`tools/screenshot-capture` の `LinqBackportNet10Scene` で計測した。
+- 計測の方法: ポリフィルと本家の突き合わせの表と、図は、`tools/screenshot-capture` の `LinqBackportNet10Scene` で取得した。
   `net48`（ポリフィル）と `net10.0`（本家）で、結合の 2 メソッドは出力をそのまま比べた。
   `Shuffle` は乱数を使うため、整列し直した結果と要素数、空の並びに対する結果、同時に動かしたスレッドの間で並びが分かれるかで比べた。
   確かめられたのは次の 3 点である。
