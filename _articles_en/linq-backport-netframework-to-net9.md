@@ -336,7 +336,7 @@ Since key enumeration order is not guaranteed by the API, as noted above, making
 
 ---
 
-## Re-aggregation of Lazy Results, `notnull` Keys, `CountBy` Overflow, and the `Index` Tuple Order and Name
+## Re-aggregation of Lazy Results, `notnull` Keys, `CountBy` Overflow, and the `Index` Tuple Order and Name Clash
 
 - **Results are lazy sequences and re-aggregate on every enumeration**: the return value is not a `Dictionary` but a deferred sequence. Materialize with `.ToList()` or `.ToDictionary()` when the result is used more than once; otherwise each enumeration re-walks and re-aggregates the source.
 - **Key types are `notnull`**: the polyfill carries the built-in `where TKey : notnull` constraint, and a runtime `null` key throws `ArgumentNullException` at enumeration. To aggregate data with `null` keys, map them first (e.g. `?? "(none)"`).
