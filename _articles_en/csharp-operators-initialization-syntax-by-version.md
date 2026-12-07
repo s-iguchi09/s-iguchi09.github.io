@@ -10,7 +10,7 @@ excerpt: "C# operators and initialization syntax by version, compiled against ne
 This article covers the C# operators and initialization syntax sugar introduced across versions from C# 1.0 through C# 12.
 It explains which features are available in .NET Framework, which ones depend only on `LangVersion`, and which ones require additional BCL types or attributes.
 The goal is to help with implementation decisions when newer syntax cannot be used in a legacy build environment.
-It covers C# 1.0 to C# 12 on .NET Framework 2.0 to 4.8, .NET Core, and .NET 5 and later.
+It covers C# 1.0 to C# 12, and .NET Framework 2.0 to 4.8, .NET Core, and .NET 5 and later.
 
 ---
 
@@ -133,7 +133,7 @@ In every case, defining the missing types locally makes the code compile. The de
 
 Compiling each construct surfaced **points that documentation alone does not reveal**:
 `init` is not a pure language feature, whether `with` needs a BCL type depends on the target type, and `required` needs different attributes with `init` and with `set`.
-They are explained in footnotes †3 to †5 of the table.
+They are explained in footnotes †3 to †5 of the first table.
 
 ---
 

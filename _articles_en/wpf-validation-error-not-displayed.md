@@ -12,7 +12,7 @@ A required-field check is in place, yet the `TextBox` never turns red.
 The symptom splits into two variants.
 In one, a breakpoint in the validation code is never hit; in the other, validation clearly runs and `Validation.GetHasError` returns `true`, but the screen does not change.
 This article breaks the "no error shown" symptom into three stages (producing, storing, and drawing the error), isolates each cause, and compares `ValidationRule`, `IDataErrorInfo`, `INotifyDataErrorInfo`, and exception-based validation.
-It targets WPF on .NET 6 or later, and because the samples use collection expressions, it requires C# 12 or later.
+It targets WPF on .NET 6 or later, and the samples assume C# 12 or later (they use collection expressions).
 
 ---
 
@@ -70,7 +70,7 @@ In an application that replaces the `ControlTemplate` of its `Window`, `Validati
 
 ## The Three Stages, and Where It Stops
 
-Neither is a defect in the validation logic.
+None of these symptoms is a defect in the validation logic.
 WPF validation is split into three independent parts: the path that produces an error, the place that stores it, and the place that draws it.
 When one of them is missing, the other two keep working correctly while the UI stays silent.
 

@@ -20,7 +20,7 @@ It targets WPF on .NET 6 or later.
 
 The common pattern passes `Closing` to a view-model command and sets `Cancel` after awaiting the check.
 The command is CommunityToolkit.Mvvm's `AsyncRelayCommand<T>`.
-The version used is CommunityToolkit.Mvvm 8.4.0, only for the pattern in this section.
+CommunityToolkit.Mvvm 8.4.0 is used, only for the pattern in this section.
 
 ```csharp
 using System.ComponentModel;

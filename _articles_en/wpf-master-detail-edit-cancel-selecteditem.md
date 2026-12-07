@@ -245,7 +245,6 @@ The rest of this article uses a copy for editing, which keeps unsaved values out
 
 ## Second Obstacle: Switching Rows During an Edit Discards Input or Desynchronizes the Screen
 
-The second stage deals with the user clicking another row in the list while unsaved input remains.
 The two commonly suggested guards, rejecting the change in the `SelectedItem` setter and canceling `CurrentChanging`, both leave the selection on screen out of step with the view model.
 
 Even with a working Cancel, the user can still click another row in the list while unsaved input remains.
