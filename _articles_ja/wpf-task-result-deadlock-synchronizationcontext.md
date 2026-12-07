@@ -76,9 +76,6 @@ int value = Task.Run(() => LoadAsync()).Result;
 
 ## なぜ効かないのか
 
-Microsoft Learn は、同期的に待つことが避けられない場合の緩和策として、非同期メソッドのすべての `await` に `ConfigureAwait(false)` を付けることと、`Task.Run` でスレッドプールへ逃がすことを挙げている。
-どちらも条件が合えば効くが、`ConfigureAwait(false)` を完了済みの `Task` の `await` や外側の `await` にだけ付けた書き方や、`Task.Run` の中から UI スレッドを同期的に呼ぶ書き方では、同じように固まった。
-効いた場合でも、待っている間は UI スレッドが止まる。
 以下では、Click ハンドラから同じ処理を 12 通りの方法で待ち、どこで止まり、どこで抜けるかを表にした。
 `ConfigureAwait(false)` がどの `await` に付いていれば足りるのかを、この表から読み取る。
 
@@ -93,7 +90,7 @@ Click ハンドラから、待ち方だけを変えて非同期メソッドを�
 Click ハンドラの中では、`SynchronizationContext.Current` が `DispatcherSynchronizationContext` になっていた。
 `await` はこのコンテキストを取り込み、待っていた `Task` が完了すると、後続の処理をこのコンテキスト経由で UI スレッドへ送る。
 UI スレッドは `.Result` の中で止まっているので、送られた処理は実行されない。
-冒頭で積んだ処理が `Normal` も `Render` も Pending のままであることも、UI スレッドが積まれた処理を実行できていないことを示している。
+Click ハンドラの冒頭で積んだ処理（「検証した環境」の計測の方法を参照）が `Normal` も `Render` も Pending のままであることも、UI スレッドが積まれた処理を実行できていないことを示している。
 
 後続が UI スレッドの順番待ちになっていることは、`LoadAsync().Wait(TimeSpan.FromSeconds(1))` の行から分かる。
 1 秒のタイムアウトで `Wait` が `false` を返し、Click ハンドラが UI スレッドを放すと、`await` の後の処理はその後に UI スレッドで実行された。
@@ -288,17 +285,17 @@ WPF のアプリケーションでは、イベントハンドラを `async void`
 
 - 検証環境: .NET 10 / Windows 11
 - 対象コントロール・機能: `Task.Result`、`Task.Wait`、`Task.GetAwaiter().GetResult()`、`Task.ConfigureAwait`、`Task.Run`、`Dispatcher.Invoke`、`DispatcherSynchronizationContext`
-- アーキテクチャ: 表はコードビハインドの Click ハンドラで測った。
-  MVVM の `ICommand` から呼ぶ場合は、下記の追検証のサンプルで `.Result` と `async void` の 2 通りだけを、.NET 10 と .NET Framework 4.8.1 の両方で測った。
 - 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
   記事の条件をコマンドから再現した MVVM のサンプルで、表の `LoadAsync().Result` の行と、`async void` の Click で `await LoadAsync()` の行を確かめ、.NET 10 と同じ結果を得た。
   「内側の await の後」の列と、積んだ処理が走るまでの時間は比べていない。
   表の他の行は .NET Framework では測っていない。
+- アーキテクチャ: 表はコードビハインドの Click ハンドラで測った。
+  MVVM の `ICommand` から呼ぶ場合は、上記の追検証のサンプルで `.Result` と `async void` の 2 通りだけを、.NET 10 と .NET Framework 4.8.1 の両方で測った。
 - 計測の方法: 待ち方ごとに検証用の WPF アプリケーションを別プロセスで起動し、ウィンドウを表示した後に `ButtonAutomationPeer` の `Invoke` で Click を発生させた。
   Click ハンドラは最初に UI スレッドへ処理を 2 つ積み（`Dispatcher.BeginInvoke` で、優先度は `Normal` と、描画と同じ優先度の `Render`）、そのうえで非同期メソッドを待つ。
   監視用のスレッドが 2.5 秒後に Click ハンドラが戻っていなければ「止まったまま」とし、その時点の `Task.Delay` と積んだ処理の状態を記録した。
   固まったプロセスは外から終了させている。
-  この計測は `tools/screenshot-capture` の `TaskResultDeadlockScene` として実装しており、表は実行のたびに測り直し、想定と異なる結果が出た場合は失敗するようにしている
+  この計測は `tools/screenshot-capture` の `TaskResultDeadlockScene` として実装しており、表は実行のたびに測り直し、想定と異なる結果が出た場合は失敗するようにしている。
   .NET Framework では上記の追検証の範囲しか確かめておらず、WPF 以外のアプリケーションモデルでは検証していない。
 
 ---

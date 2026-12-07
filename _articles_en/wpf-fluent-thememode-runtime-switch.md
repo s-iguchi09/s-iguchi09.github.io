@@ -292,7 +292,7 @@ Brushes pinned by `StaticResource` are not fixed by this method either.
 
 ---
 
-## Per-window fixes being cleared, how None behaves, the experimental API, and ThemeMode.System
+## Per-window pinning being cleared, how None behaves, the experimental API, and ThemeMode.System
 
 - **Windows that intentionally pin their colors are released as well.** `ApplyTheme` resets `Window.ThemeMode` to `None` without exception. If a window must always appear in Light, a condition that excludes it is needed.
 - **Once the application sets `ThemeMode`, setting `None` on a window does not remove Fluent.** When the application-level value is not `None`, the application's Fluent theme is applied even to a window set to `None` ([ThemeMode.None remarks](https://learn.microsoft.com/dotnet/api/system.windows.thememode.none)).
@@ -329,7 +329,7 @@ For an app that expects runtime switching, the appropriate default is to set `Th
 - Architecture: the same for MVVM and code-behind (the switch itself is performed from code)
 - How it was measured: windows were opened with the whole app set to Light, then `Application.ThemeMode` was switched to Dark.
   Before and after the switch, the value of a brush referenced through `DynamicResource`, the order of the merged dictionaries in `Application.Resources`, and the type of the `Foreground` local value were read.
-  The measurement is implemented as the `FluentThemeModeSwitchScene` scene in `tools/screenshot-capture`
+  The measurement is implemented as the `FluentThemeModeSwitchScene` scene in `tools/screenshot-capture`.
 
 ---
 

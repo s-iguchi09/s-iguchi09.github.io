@@ -301,7 +301,7 @@ XAML は `{Binding RowCount}` にする。
 
 ---
 
-## この経路を見分けるときに確かめること
+## この経路を見分けるときの確認と、直す優先度
 
 - **内部の型名は観察のためだけに使う。** `_valueChangedHandlers`・`ValueChangedRecord`・`_source` は非公開の実装で、別のバージョンでは名前も構造も変わり得る。アプリのコードから触らない。
 - **メモリプロファイラーで保持元を見る。** 閉じた画面のビューモデルが残っているとき、保持元が `System.ComponentModel.ReflectPropertyDescriptor`（表 3）の `_valueChangedHandlers`（`ConcurrentDictionary`）か、`ValueChangedEventManager` の記録の `_source` であれば、本記事の経路である。

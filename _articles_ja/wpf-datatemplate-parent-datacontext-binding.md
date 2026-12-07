@@ -12,6 +12,7 @@ image: /images/articles/wpf-datatemplate-parent-datacontext-binding/datatemplate
 バインド式の記述ミスが原因に見えるが、式は正しく評価されており、評価の起点となる `DataContext` が各アイテムへ切り替わっているために目的のメンバーへ届いていない。
 本記事では、この現象の原因を `DataContext` の継承の仕組みから説明し、`RelativeSource` / `ElementName` / `x:Reference` / `PlacementTarget` という 4 つの到達手段について、`DataTemplate` 内と `ContextMenu` / `ToolTip` 内での可否を実測した結果をもとに選択基準を整理する。
 対象は .NET 6 以降の WPF で、コマンドや共通の表示情報を各アイテムではなく親の ViewModel が持つ MVVM の構成である。
+コード例は C# 9 以降 / XAML で、target-typed new と nullable 参照型の有効化を前提とする（C# 8 以前では型を明示し `!` を外して読み替える）。
 
 ---
 
@@ -234,7 +235,7 @@ public sealed class MeasurementListViewModel
 | `x:Reference` | 到達可 | 到達可 | ポップアップの境界を越えられる | XAML 2009 の機能でドキュメント上の制約がある |
 | `PlacementTarget` + `Tag` | 該当なし | 到達可 | ポップアップで確実に動く | `Tag` を占有する。開くまで `PlacementTarget` が `null` |
 
-到達可否で選択肢を絞ったうえで、どの条件でどれを採るかは「通常は RelativeSource、ポップアップの中では PlacementTarget.Tag で親へ届く」の選択基準に従う。
+到達可否で選択肢を絞ったうえで、どの条件でどれを採るかは最後の節の選択基準に従う。
 
 `ContextMenu` から親の ViewModel へ到達する場合は、所有要素の `Tag` に親の `DataContext` を退避し、`PlacementTarget` 経由で読み出す。
 
@@ -305,7 +306,6 @@ public sealed class MeasurementListViewModel
   記事の条件を再現した MVVM のサンプルで、「原因・背景」の節の表のうち `{Binding DeleteCommand}` と `RelativeSource AncestorType=ItemsControl` の 2 行と、実装例の図の単位の表示、削除ボタンを押した結果を確かめ、.NET 10 と同じ結果を得た。
   `ElementName=Root` の行は .NET Framework では測っていない。
 - 対象コントロール・機能: `ItemsControl` 系コントロールの `ItemTemplate` / `DataTemplate`、および `ContextMenu` / `ToolTip`
-  コード例は C# 9 以降 / XAML で、target-typed new と nullable 参照型の有効化を前提とする（C# 8 以前では型を明示し `!` を外して読み替える）。
 - アーキテクチャ: MVVM（コマンドや共通の表示情報を、各アイテムではなく親の ViewModel が持つ構成）
 - 計測の方法: 「原因・背景」の節の表と、「実装例」の節の図は、`tools/screenshot-capture` の `DataTemplateParentBindingScene` で計測した。
 

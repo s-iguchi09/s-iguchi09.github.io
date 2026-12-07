@@ -331,7 +331,7 @@ WPF の `Label` でアンダーバーが消えるのは、既定テンプレー�
 - 検証環境: .NET 10 / Windows 11、既定テーマ（Aero2）、表示スケール 100%
 - 対象コントロール・機能: 既定テンプレートの `ContentPresenter` が `RecognizesAccessKey="True"` である標準コントロール（`Label`・`Button`・`CheckBox`・`RadioButton`・`ToggleButton` と、`GroupBox`・`Expander`・`TabItem`・`MenuItem` の `Header`）
 - アーキテクチャ: MVVM / コードビハインドのいずれでも発生する
-- 計測の方法: 図は `tools/screenshot-capture` の `LabelUnderscoreScene` で撮影し、「描画コストへの副作用」の節のレイアウト時間は `LabelVsTextBlockScene` で計測した。
+- 計測の方法: 図と表は `tools/screenshot-capture` の `LabelUnderscoreScene` で撮影し、「描画コストへの副作用」の節のレイアウト時間は `LabelVsTextBlockScene` で計測した。
   本記事に載せた図と実測値は、上記の環境で実際にアプリケーションを起動して取得したものである。
   **他のバージョンやテーマでは確認していない。**
   既定テンプレートの `RecognizesAccessKey` に依存する挙動であるため、テーマや `ControlTemplate` を差し替えた環境では結果が変わりうる。

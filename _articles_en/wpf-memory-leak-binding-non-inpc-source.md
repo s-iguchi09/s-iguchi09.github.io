@@ -302,7 +302,7 @@ This approach is limited to display-only elements.
 
 ---
 
-## What to check when identifying this route
+## What to check when identifying this route, and how urgently to fix it
 
 - **Use the internal type names for observation only.** `_valueChangedHandlers`, `ValueChangedRecord`, and `_source` are non-public implementation details whose names and structure may change in other versions. Do not touch them from application code.
 - **Check the retention path in a memory profiler.** When the view model of a closed window stays alive and it is held by the `_valueChangedHandlers` (`ConcurrentDictionary`) of a `System.ComponentModel.ReflectPropertyDescriptor` (Table 3) or by the `_source` of a `ValueChangedEventManager` record, it is the path described here.

@@ -331,7 +331,7 @@ Fluent 辞書がネストしている場合は、辞書の構成を直して `Th
 - アーキテクチャ: MVVM・コードビハインドのいずれでも同じ（切り替え処理はコードから行う）
 - 計測の方法: アプリ全体を Light にした状態でウィンドウを開き、`Application.ThemeMode` を Dark へ切り替えた。
   切り替えの前後で、`DynamicResource` で参照したブラシの値、`Application.Resources` のマージ辞書の並び、`Foreground` のローカル値の型を読み出した。
-  この計測は `tools/screenshot-capture` の `FluentThemeModeSwitchScene` として実装している
+  この計測は `tools/screenshot-capture` の `FluentThemeModeSwitchScene` として実装している。
 
 ---
 

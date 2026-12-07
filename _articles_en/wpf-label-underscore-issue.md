@@ -332,7 +332,7 @@ On screens handling dynamic data, Workaround 3 is the default choice, addressing
 - Tested on: .NET 10 / Windows 11, default theme (Aero2), display scaling 100%
 - Target control / feature: standard controls whose default template sets `ContentPresenter.RecognizesAccessKey` to `True` — `Label`, `Button`, `CheckBox`, `RadioButton`, `ToggleButton`, and the `Header` of `GroupBox`, `Expander`, `TabItem`, and `MenuItem`
 - Architecture: Applies to both MVVM and code-behind approaches
-- How it was measured: the figures were captured with the `LabelUnderscoreScene` scene in `tools/screenshot-capture`, and the layout times in "Side Effect on Rendering Cost" were measured with `LabelVsTextBlockScene`.
+- How it was measured: the figures and tables were captured with the `LabelUnderscoreScene` scene in `tools/screenshot-capture`, and the layout times in "Side Effect on Rendering Cost" were measured with `LabelVsTextBlockScene`.
   The figures and measured values in this article were captured by actually running an application in the environment above.
   **Other versions and themes were not verified.**
   Because the behavior depends on `RecognizesAccessKey` in the default templates, results can differ where the theme or `ControlTemplate` has been replaced.

@@ -12,6 +12,7 @@ A button placed inside the `DataTemplate` of an `ItemsControl` or `ListBox` ofte
 The binding expression itself is correct: it is evaluated exactly as written, but the `DataContext` it starts from has been switched to the individual item, so the target member is never reached.
 This article explains the cause in terms of `DataContext` inheritance and compares four ways to reach the parent — `RelativeSource`, `ElementName`, `x:Reference`, and `PlacementTarget` — based on measured behavior inside a `DataTemplate` and inside a `ContextMenu` or `ToolTip`.
 It targets WPF on .NET 6 or later, in an MVVM setup where commands and shared display values belong to the parent view model rather than to each item.
+The code samples are C# 9 or later / XAML and assume target-typed new and enabled nullable reference types; on C# 8 and earlier, state the type explicitly and drop `!`.
 
 ---
 
@@ -234,7 +235,7 @@ The table lists whether each mechanism reaches the parent view model, measured i
 | `x:Reference` | Reachable | Reachable | Crosses the popup boundary | XAML 2009 feature with a documented restriction |
 | `PlacementTarget` + `Tag` | Not applicable | Reachable | Works reliably in popups | Occupies `Tag`. `PlacementTarget` is `null` until the menu opens |
 
-The table narrows the options by reachability; which one to pick under which condition follows the selection criteria in "Use RelativeSource normally, and PlacementTarget.Tag inside popups."
+The table narrows the options by reachability; which one to pick under which condition follows the selection criteria in the final section.
 
 To reach the parent view model from a `ContextMenu`, stash the parent `DataContext` in the owner's `Tag` and read it back through `PlacementTarget`.
 
@@ -304,7 +305,6 @@ When the markup accumulates bindings that reach up to parent commands, the first
   A separate MVVM sample that reproduces the article's conditions confirmed the `{Binding DeleteCommand}` and `RelativeSource AncestorType=ItemsControl` rows of the table in the Cause / Background section, the unit text in the implementation figure, and the result of pressing the delete button, with the same results as on .NET 10.
   The `ElementName=Root` row was not measured on .NET Framework.
 - Target control / feature: `ItemTemplate` / `DataTemplate` of `ItemsControl`-derived controls, plus `ContextMenu` and `ToolTip`
-  The code samples are C# 9 or later / XAML and assume target-typed new and enabled nullable reference types; on C# 8 and earlier, state the type explicitly and drop `!`.
 - Architecture: MVVM, where commands and shared display values belong to the parent view model rather than to each item
 - How it was measured: the table in the Cause / Background section and the figure in the Implementation section were measured by the `DataTemplateParentBindingScene` scene in `tools/screenshot-capture`.
 
