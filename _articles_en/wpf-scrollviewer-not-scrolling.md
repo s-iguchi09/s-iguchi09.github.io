@@ -7,29 +7,10 @@ excerpt: "A ScrollViewer in a vertical StackPanel does not scroll because the St
 image: /images/articles/wpf-scrollviewer-not-scrolling/scrollviewer-stackpanel-vs-grid.png
 ---
 
-## Overview
-
 The WPF `ScrollViewer` shows scrollbars and enables scrolling when its content is larger than the available viewport.
 When a `ScrollViewer` is placed inside a `StackPanel`, however, the scrollbars never appear and the content keeps growing downward regardless of how many items it holds.
 This article explains that the behavior comes from how the layout system measures elements, and it organizes the container-based fixes along with the criteria for choosing between them.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF
-- Language: C# / XAML
-- Target controls: `ScrollViewer`, `StackPanel`, `Grid`, `DockPanel`
-- Architecture: applicable to both MVVM and code-behind
-- Verification environment: .NET 10 / Windows 11
-
-The tables in this article were measured in the environment above.
-Each caption states how its table was measured.
-The following points were confirmed in that environment:
-
-- Inside a `StackPanel` 200 units tall, `ScrollableHeight` stays at 0 and no scrollbar appears.
-- Inside a `Grid` or a `DockPanel` (`LastChildFill`) of the same height, the `ScrollViewer` receives a finite height and scrolling works. What decides this is the finite height reaching the `ScrollViewer`, not the container type.
-- Inside a `StackPanel`, scrolling works once the `ScrollViewer` itself is given a `Height`.
+It applies to WPF on .NET 6 or later, with either MVVM or code-behind.
 
 ---
 
@@ -57,7 +38,7 @@ Even though `VerticalScrollBarVisibility="Auto"` is set, the `ScrollViewer` expa
 
 ---
 
-## Cause / Background
+## Cause: a StackPanel measures without constraining the height
 
 The cause lies in the available size that the `StackPanel` passes to its children during measurement.
 In its stacking direction, which is height for a vertical panel, a `StackPanel` measures each child with an **infinite available size**.
@@ -141,7 +122,7 @@ The last child without a `DockPanel.Dock` value fills the remaining area, so the
 
 ---
 
-## Notes
+## Disabled scrolling, nested scrolling, and virtualization
 
 - **`VerticalScrollBarVisibility="Disabled"` turns scrolling off:** setting `Disabled` prevents scrolling in that direction through user interaction.
   To hide the scrollbar while keeping scrolling, use `Hidden` instead.
@@ -169,7 +150,7 @@ Measured on .NET 10 / Windows 11 by showing a <code>ListBox</code> with 2,000 it
 
 ---
 
-## Summary
+## Choose a layout that passes a finite height to the ScrollViewer
 
 A `StackPanel` passes an infinite height to its children in the stacking direction, so a `ScrollViewer` inside it cannot detect overflow and does not scroll.
 The root of the problem is the surrounding container that fails to constrain the height, not the `ScrollViewer` itself.
@@ -182,6 +163,20 @@ The selection criteria are as follows.
 - **To cap only the height of a partial list:** set `MaxHeight` and scroll once that height is exceeded.
 
 In every case, the key is a layout that passes a finite height to the `ScrollViewer`.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: `ScrollViewer`, `StackPanel`, `Grid`, `DockPanel`
+- How it was measured: the tables in this article were measured by the `ScrollViewerNotScrollingScene` scene in `tools/screenshot-capture`.
+  Each caption states how its table was measured.
+  The following points were confirmed in that environment:
+  - Inside a `StackPanel` 200 units tall, `ScrollableHeight` stays at 0 and no scrollbar appears.
+  - Inside a `Grid` or a `DockPanel` (`LastChildFill`) of the same height, the `ScrollViewer` receives a finite height and scrolling works.
+    What decides this is the finite height reaching the `ScrollViewer`, not the container type.
+  - Inside a `StackPanel`, scrolling works once the `ScrollViewer` itself is given a `Height`.
 
 ---
 

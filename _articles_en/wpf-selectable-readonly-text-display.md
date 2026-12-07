@@ -7,30 +7,10 @@ excerpt: "Learn how to use a read-only TextBox as a TextBlock replacement in WPF
 image: /images/articles/wpf-selectable-readonly-text-display/selectable-readonly-text.png
 ---
 
-## Overview
-
-This article explains how to display text such as error messages or logs in WPF so that it remains non-editable while still allowing selection and copying.  
-Although `TextBlock` is suitable for display scenarios, it is not designed for partial text selection and copy operations in the same way as `TextBox`.  
-For this requirement, a practical approach is to use a read-only `TextBox` and adjust its appearance so it behaves like a display control.  
-
----
-
-## Prerequisites / Environment
-
-- Framework / Language: WPF / C# / XAML
-- Target controls / features: `TextBlock`, `TextBox`
-- Architecture: Applicable to both MVVM and code-behind implementations
-- Intended use cases: Error messages, logs, and detail text display
-- Verification environment: .NET 10 / Windows 11
-
-The tables in this article were measured in the environment above.
-Each caption states how its table was measured.
-The following points were confirmed in that environment:
-
-- `TextBlock` exposes no API for selecting text.
-- A `TextBox` with `IsReadOnly` set still allows text selection.
-- Selection still works after applying the settings that make it look like a `TextBlock`.
-- Clearing `IsTabStop` leaves the control focusable.
+This article explains how to display text such as error messages or logs in WPF so that it remains non-editable while still allowing selection and copying.
+Although `TextBlock` is suitable for display scenarios, it is not designed for partial text selection and copy operations in the same way as `TextBox`.
+For this requirement, a practical approach is to use a read-only `TextBox` and adjust its appearance so it behaves like a display control.
+It applies to WPF (C# and XAML) with either MVVM or code-behind.
 
 ---
 
@@ -42,7 +22,7 @@ This creates a need for a UI element that behaves as read-only display text whil
 
 ---
 
-## Cause / Background
+## Cause: TextBlock is not built for selecting and copying text
 
 `TextBlock` is a lightweight control intended for display-only text rendering and works well for static labels or descriptive text.  
 However, standard `TextBlock` usage is not well suited to workflows where users need to select and copy part of the rendered text.  
@@ -51,7 +31,7 @@ However, standard `TextBlock` usage is not well suited to workflows where users 
 In addition, the background, border, and caret display can be adjusted so the control visually resembles a `TextBlock`.  
 For display scenarios, this makes it possible to treat a `TextBox` as a practical replacement for `TextBlock`.  
 
----
+### Measured: selection and focus for each display-only candidate
 
 The table below records, for each display-only candidate, whether the text can be selected and how it takes focus.
 
@@ -135,7 +115,7 @@ Measured on .NET 10 / Windows 11 by reading the default of <code>IsReadOnlyCaret
 
 ---
 
-## Notes
+## Making a TextBox look like display text: style and caret
 
 - `TextBox` retains input-control characteristics, so default styling may introduce padding or focus visuals that differ from `TextBlock`
 - A read-only `TextBox` does not show a caret by default: `IsReadOnlyCaretVisible` defaults to `False`, so `IsReadOnly="True"` alone is enough. Set it to `True` only when a visible caret is wanted, for example for keyboard selection
@@ -153,13 +133,27 @@ Measured on .NET 10 / Windows 11 by reading the default of <code>IsReadOnlyCaret
 
 ---
 
-## Summary
+## Use a read-only TextBox when display-only text must be copyable
 
 When WPF text must remain non-editable while still supporting selection and copying, using a read-only `TextBox` in place of `TextBlock` is an effective solution.  
 `IsReadOnly="True"` prevents editing, and since `IsReadOnlyCaretVisible` defaults to `False`, no caret appears to make the control look editable.  
 By also removing the border and background, the control can be used in the same kinds of display scenarios as `TextBlock` while preserving copy functionality.  
 
 This configuration is a suitable default pattern for any screen that displays text which users may need to reference and partially copy.  
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: `TextBlock`, `TextBox`
+- How it was measured: the tables in this article were measured by the `SelectableReadOnlyTextScene` scene in `tools/screenshot-capture`.
+  Each caption states how its table was measured.
+  The following points were confirmed in that environment:
+  - `TextBlock` exposes no API for selecting text.
+  - A `TextBox` with `IsReadOnly` set still allows text selection.
+  - Selection still works after applying the settings that make it look like a `TextBlock`.
+  - Clearing `IsTabStop` leaves the control focusable.
 
 ---
 

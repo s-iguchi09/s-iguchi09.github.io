@@ -7,29 +7,10 @@ excerpt: "縦方向の StackPanel に置いた ScrollViewer がスクロール�
 image: /images/articles/wpf-scrollviewer-not-scrolling/scrollviewer-stackpanel-vs-grid.png
 ---
 
-## 概要
-
 WPF の `ScrollViewer` は、内部の要素がビューポートより大きいときにスクロールバーを表示し、スクロールを可能にするコントロールである。
 しかし `StackPanel` の中に `ScrollViewer` を置くと、内容がどれだけ増えてもスクロールバーが現れず、要素が下方向に伸び続ける問題が起きる。
 本記事では、この現象がレイアウトの測定処理に起因することを説明し、コンテナの選び方による解決方法と選択基準を整理する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF
-- 言語: C# / XAML
-- 対象コントロール: `ScrollViewer`、`StackPanel`、`Grid`、`DockPanel`
-- アーキテクチャ: MVVM・コードビハインドのいずれにも適用可能
-- 検証環境: .NET 10 / Windows 11
-
-本記事の表は、上記の環境で実際に計測したものである。
-計測の条件は、それぞれの表の説明に書いた。
-この環境で確認しているのは次の点である。
-
-- 高さ 200 の `StackPanel` の中では、`ScrollableHeight` が 0 のままでスクロールバーが出ない。
-- 同じ高さの `Grid` と `DockPanel`（`LastChildFill`）では `ScrollViewer` に有限の高さが渡り、スクロールできる。コンテナーの種類ではなく、有限の高さが渡るかどうかで決まる。
-- `StackPanel` の中でも、`ScrollViewer` 自体に `Height` を設定すればスクロールできる。
+対象は .NET 6 以降の WPF で、MVVM とコードビハインドのどちらにも適用できる。
 
 ---
 
@@ -57,7 +38,7 @@ WPF の `ScrollViewer` は、内部の要素がビューポートより大きい
 
 ---
 
-## 原因・背景
+## 原因: StackPanel が高さを制約せずに測定する
 
 原因は、`StackPanel` が子要素を測定する際に渡す利用可能サイズにある。
 `StackPanel` は積み重ねる方向（縦方向の場合は高さ）について、子要素へ**無限の利用可能サイズ**を渡して測定する。
@@ -141,7 +122,7 @@ WPF の `ScrollViewer` は、内部の要素がビューポートより大きい
 
 ---
 
-## 注意点
+## スクロールの無効化・二重のスクロール・仮想化の扱い
 
 - **`VerticalScrollBarVisibility="Disabled"` はスクロール自体を無効化する:** `Disabled` を指定すると、その方向のスクロールがユーザー操作で行えなくなる。
   スクロールバーを隠しつつスクロールは残したい場合は `Hidden` を使う。
@@ -170,7 +151,7 @@ WPF の `ScrollViewer` は、内部の要素がビューポートより大きい
 
 ---
 
-## まとめ
+## ScrollViewer に有限の高さが渡る構成を選ぶ
 
 `StackPanel` はスタック方向で子要素に無限の高さを渡すため、内部の `ScrollViewer` はオーバーフローを検知できずスクロールしない。
 問題の本質は `ScrollViewer` ではなく、それを囲むコンテナが高さを制約していない点にある。
@@ -183,6 +164,20 @@ WPF の `ScrollViewer` は、内部の要素がビューポートより大きい
 - **部分的なリストの高さ上限だけを決めたい場合:** `MaxHeight` を指定し、その高さを超えたときにスクロールさせる。
 
 いずれの場合も、`ScrollViewer` へ有限の高さが渡る構成にすることが解決の要点である。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: `ScrollViewer`、`StackPanel`、`Grid`、`DockPanel`
+- 計測の方法: 本記事の表は、`tools/screenshot-capture` の `ScrollViewerNotScrollingScene` で計測した。
+  計測の条件は、それぞれの表の説明に書いた。
+  この環境で確認しているのは次の点である。
+  - 高さ 200 の `StackPanel` の中では、`ScrollableHeight` が 0 のままでスクロールバーが出ない。
+  - 同じ高さの `Grid` と `DockPanel`（`LastChildFill`）では `ScrollViewer` に有限の高さが渡り、スクロールできる。
+    コンテナーの種類ではなく、有限の高さが渡るかどうかで決まる。
+  - `StackPanel` の中でも、`ScrollViewer` 自体に `Height` を設定すればスクロールできる。
 
 ---
 
