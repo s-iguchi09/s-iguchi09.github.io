@@ -8,31 +8,10 @@ excerpt: "既定の文字列ソートでは item10 が item2 より前に並ぶ�
 image: /images/articles/csharp-natural-sort-strcmplogicalw-icomparer/natural-sort-comparison.png
 ---
 
-## 概要
-
 Windows エクスプローラーでファイル名を並べると、`item1` `item2` `item10` のように数字部分が数値として扱われた「自然順（logical order）」で表示される。
 一方、.NET の既定の文字列ソートでは `item1` `item10` `item2` の順になり、エクスプローラーと並びが一致しない。
 本記事では、Win32 API の `StrCmpLogicalW` を P/Invoke で呼び出し、`IComparer<string>`（および非ジェネリックの `IComparer`）を実装したクラスとして、エクスプローラーに近い並び順を実現する方法を扱う。
-実装手順に加え、この方式のメリット・デメリットと代替案との比較も整理する。
-
----
-
-## 前提・対象環境
-
-- 言語: C# 9.0 以降（本記事の実行例はトップレベルステートメントを使用する。比較クラス自体は `is null` を使うため C# 7.0 以降で動作し、P/Invoke はどのバージョンでも可）
-- フレームワーク: .NET Framework 4.x / .NET 5 以降
-- 実行環境: Windows 専用（`shlwapi.dll` に依存するため）
-- 用途: `List<T>.Sort` / LINQ の `OrderBy` など、`IComparer<string>` を受け取る API
-- 検証環境: .NET 10 / Windows 11
-
-本記事の図と表は、上記の環境で実際に計測したものである。
-図と並び順の表は、同じ入力を比較器ごとに並べ替えて得た。
-組ごとの表は、2 つの文字列を 1 組ずつ比較器に渡し、戻り値の符号を読んで得た。
-この環境で確認しているのは次の点である。
-
-- 検証環境の既定カルチャでは、序数比較でもカルチャ比較でも `item10` が `item2` より前に来る。
-- `StrCmpLogicalW` は、連続した数字をまとめて数値として比較する。
-- `StrCmpLogicalW` は、大文字小文字を区別しない。
+対象は .NET Framework 4.x と .NET 5 以降で、`shlwapi.dll` に依存するため Windows 専用である。
 
 ---
 
@@ -57,7 +36,7 @@ files.Sort();
 
 ---
 
-## 原因・背景
+## 原因: 既定の文字列比較は数字を 1 文字ずつ比べる
 
 通常の文字列比較は、この例のような ASCII の数字を含む文字列では、序数比較・カルチャ比較のいずれでも先頭から順に文字を突き合わせて大小を決める。
 `item10` と `item2` は先頭の `item` まで等しく、次の文字が `1`（U+0031）と `2`（U+0032）である。
@@ -104,7 +83,7 @@ files.Sort();
 
 以下は `StrCmpLogicalW` を包んだ比較クラスである。
 `shlwapi.dll` の関数を Unicode 版として厳密に束縛するため、`CharSet.Unicode` と `ExactSpelling = true` を指定する。
-`StrCmpLogicalW` は比較子として必要な形で `null` を扱わないため（注意点を参照）、比較前に `null` を明示的に処理する。
+`StrCmpLogicalW` は比較子として必要な形で `null` を扱わないため（後述の「Windows 専用・大文字小文字・null などの制約」を参照）、比較前に `null` を明示的に処理する。
 
 ```csharp
 using System;
@@ -162,7 +141,7 @@ var ordered = files.OrderBy(f => f, NaturalStringComparer.Instance).ToList();
 
 ---
 
-## 注意点
+## Windows 専用・大文字小文字・null などの制約
 
 - **Windows 専用である。** `shlwapi.dll` は Windows のライブラリであり、Linux / macOS では `DllNotFoundException` となる。クロスプラットフォームで動かす場合は使えない。
 - **ロケールに基づく言語的照合ではない。** `StrCmpLogicalW` はロケールを考慮した言語的な並び替えを行わない。公式ドキュメントも「正規のソート（canonical sorting）用途には使用すべきでない」「戻り値はリリース間で変わり得る」と明記している。永続化するキーの順序付けや、厳密な再現性が必要な照合には向かない。
@@ -184,7 +163,7 @@ var ordered = files.OrderBy(f => f, NaturalStringComparer.Instance).ToList();
 
 ---
 
-## まとめ
+## 見た目を優先するなら StrCmpLogicalW、移植性を優先するなら自前実装
 
 Windows デスクトップアプリで、ファイル一覧などをエクスプローラーに近い並び順にしたい場合は、`StrCmpLogicalW` を `IComparer<string>` 実装で包む方式が最も手軽である。
 数行のコードでシェルに近い並びが得られ、`List<T>.Sort` にも `OrderBy` にもそのまま渡せる。
@@ -192,3 +171,20 @@ Windows デスクトップアプリで、ファイル一覧などをエクスプ
 一方、クロスプラットフォームでの動作や、大文字小文字の区別、永続化するキーの安定した順序が必要な場合は、この API の制約（Windows 専用・ロケールに基づく言語的照合ではない・リリース間で挙動が変わり得る）が問題になる。
 その場合は数字トークンを自前で分割して数値比較する実装を選ぶ。
 見た目をエクスプローラーに近づけることを最優先するなら `StrCmpLogicalW`、移植性と制御性を優先するなら自前実装、という基準で選択する。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: `StrCmpLogicalW`（P/Invoke）と、それを包む `IComparer<string>` の実装
+  本記事の実行例はトップレベルステートメントを使うため、C# 9.0 以降が要る。
+  比較クラス自体は `is null` を使うため C# 7.0 以降で動作し、P/Invoke はどのバージョンでも使える。
+- 計測の方法: 図と、並び順の表・組ごとの表は、`tools/screenshot-capture` の `NaturalSortScene` で計測した。
+  シーンは、本記事の `IComparer<string>` の実装ではなく、`StrCmpLogicalW` を直接呼んでいる。
+  図と並び順の表は、文字列を比較の方法ごとに並べ替えて得た（図の入力は `item1`、表の入力は `Item1` で、大文字と小文字が異なる）。
+  組ごとの表は、2 つの文字列を 1 組ずつ渡し、戻り値の符号を読んで得た。
+  この環境で確認しているのは次の点である。
+  - 検証環境の既定カルチャでは、序数比較でもカルチャ比較でも `item10` が `item2` より前に来る。
+  - `StrCmpLogicalW` は、連続した数字をまとめて数値として比較する。
+  - `StrCmpLogicalW` は、大文字小文字を区別しない。

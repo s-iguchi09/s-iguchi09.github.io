@@ -7,32 +7,11 @@ excerpt: "TextBox.Text の既定が LostFocus であるために起きる「入�
 image: /images/articles/wpf-textbox-updatesourcetrigger-binding-timing/updatesourcetrigger-lostfocus-vs-propertychanged.png
 ---
 
-## 概要
-
 WPF の双方向バインディングでは、`TextBox` に入力した文字が即座に ViewModel のプロパティへ反映されないことがある。
 文字を入力してもコマンドや別コントロールの表示が古い値のまま更新されず、原因が分からないまま `PropertyChanged` の実装を疑ってしまう場面が典型である。
 この挙動の中心にあるのが `Binding.UpdateSourceTrigger` であり、`TextBox.Text` の既定値が他コントロールと異なることが混乱の元になる。
 `LostFocus` / `PropertyChanged` / `Explicit` の三値がソース更新のタイミングをどう変えるかを、原因となる設計背景から解き、IME 入力・検証タイミング・フォーカスを奪わないボタンという実務上の落とし穴まで実装例で示す。
-
----
-
-## 前提・対象環境
-
-- フレームワーク／言語: .NET 8 / C# 12(`UpdateSourceTrigger` は .NET Framework 3.0 以降の WPF で利用可能)
-- 対象コントロール・機能: `TextBox.Text` の双方向バインディング(`Mode=TwoWay` / `OneWayToSource`)
-- アーキテクチャ: MVVM(ViewModel のプロパティを View の `TextBox` へバインド)
-- 前提知識: `INotifyPropertyChanged` による変更通知、基本的なデータバインディング
-- 検証環境: .NET 10 / Windows 11
-
-`UpdateSourceTrigger` は、双方向(`TwoWay`)または `OneWayToSource` のバインディングでのみ意味を持つ。
-ターゲット(`TextBox.Text`)からソース(ViewModel)へ値を書き戻す方向の「タイミング」を決める設定であり、ソースからターゲットへの表示更新には影響しない。
-
-本記事の表は、上記の環境で実際に計測したものである。
-計測の条件は、それぞれの表の説明に書いた。
-この環境で確認しているのは次の点である。
-
-- 掲載した表の中では `TextBox.Text` だけが `LostFocus` で、他は `PropertyChanged` である。
-- 既定・`PropertyChanged`・`Explicit` で、ソースへ値が渡る時点が異なる。
+対象は .NET 8（C# 12）の MVVM（ViewModel のプロパティを View の `TextBox` へバインド）で、`UpdateSourceTrigger` は .NET Framework 3.0 以降の WPF で利用できる。
 
 ---
 
@@ -57,7 +36,10 @@ ViewModel のプロパティに `TextBox` をバインドし、その値を使�
 
 ---
 
-## 原因・背景
+## 原因: TextBox.Text の既定が LostFocus である
+
+`UpdateSourceTrigger` は、双方向(`TwoWay`)または `OneWayToSource` のバインディングでのみ意味を持つ。
+ターゲット(`TextBox.Text`)からソース(ViewModel)へ値を書き戻す方向の「タイミング」を決める設定であり、ソースからターゲットへの表示更新には影響しない。
 
 原因は、`TextBox.Text` の既定 `UpdateSourceTrigger` が `LostFocus` である点にある。
 `UpdateSourceTrigger` の既定は `Default` であり、これは「ターゲット依存プロパティごとに定義された既定の更新タイミング」を意味する。
@@ -151,7 +133,7 @@ be.UpdateSource();
 
 ---
 
-## 注意点
+## IME・検証・Delay・フォーカスを移さない確定の扱い
 
 - **IME 変換中の文字列**: 日本語入力の変換中（未確定）の文字列が `PropertyChanged` でソースへ届くかどうかは、本記事では測っていない。確定した値だけを扱いたい場合は、`LostFocus` か `Explicit` にして、確定の契機を自分で決める。
 - **検証(Validation)のタイミング**: `ValidationRules` は `Binding` に付き、`ValidationStep`(既定 `RawProposedValue`)に応じてソース更新の前後で走るため、`UpdateSourceTrigger` の契機に連動する。一方 `INotifyDataErrorInfo` は ViewModel 側でソース更新後に検証し、結果は `ErrorsChanged` の通知で反映されるため、非同期検証では更新契機と表示タイミングが一致しないことがある。`LostFocus` では入力欄を離れるまで、`PropertyChanged` では 1 文字ごとにソース更新(と `ValidationRules`)が走る。ただし `ValidatesOnTargetUpdated="True"` を指定したルールはターゲット更新時にも走るため、`UpdateSourceTrigger` の契機だけには連動しない。`INotifyDataErrorInfo` の反映契機も `ErrorsChanged` の発生時点であり、ソース更新とは独立に通知する実装ではこの契機に縛られない。`ErrorsChanged` をバックグラウンドのスレッドから発生させても、エラーは画面に反映された（下の表）。検証結果が画面に出ない場合の切り分けは [WPF で入力検証のエラーが表示されない原因と IDataErrorInfo / INotifyDataErrorInfo の使い分け](/ja/articles/wpf-validation-error-not-displayed/) で扱っている。
@@ -180,7 +162,7 @@ be.UpdateSource();
 
 ---
 
-## まとめ
+## 入力の反映のしかたで UpdateSourceTrigger を選ぶ
 
 `TextBox` の入力が ViewModel へ届かない問題の大半は、`TextBox.Text` の既定 `UpdateSourceTrigger` が `LostFocus` であることに起因する。
 フォーカスが移動せず `UpdateSource()` も呼ばれなければソースは更新されないため、`Focusable="False"` のボタン・`IsDefault="True"` の既定ボタン・アクセスキーで確定する UI では値が古いまま処理が走る。
@@ -189,6 +171,17 @@ be.UpdateSource();
 更新タイミングは `ValidationRules` の実行時点を左右する(`INotifyDataErrorInfo` の結果は `ErrorsChanged` で別途反映される)ため、`UpdateSourceTrigger` は入力体験と検証設計の両面から選択する。
 
 なお、`Explicit` にしたバインディングを View から書き戻す `UpdateSource()` の呼び出し自体の落とし穴(`GetBindingExpression` が `null` を返す条件・複数バインディングの一括更新・`UpdateTarget()` との違い)は、[WPF で TextBox の UpdateSource を View から呼び出すときの落とし穴と実装](/ja/articles/wpf-textbox-updatesource-from-view-pitfalls/)で扱う。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: `TextBox.Text` のバインディング（`Mode=TwoWay`）
+- 計測の方法: 表の説明に計測の条件を書いた表は、`tools/screenshot-capture` の `UpdateSourceTriggerScene` で計測した。
+  この環境で確認しているのは次の点である。
+  - 掲載した表の中では `TextBox.Text` だけが `LostFocus` で、他は `PropertyChanged` である。
+  - 既定・`PropertyChanged`・`Explicit` で、ソースへ値が渡る時点が異なる。
 
 ---
 

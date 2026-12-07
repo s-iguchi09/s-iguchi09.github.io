@@ -7,35 +7,11 @@ excerpt: "WPF の DataGrid のセルを編集中のままツールバーやメ�
 image: /images/articles/wpf-datagrid-edit-not-committed-on-save/datagrid-toolbar-save-while-editing.png
 ---
 
-## 概要
-
 `DataGrid` のセルに値を入力し、そのままツールバーの「保存」を押すと、保存されるのは入力する前の値である。
 画面のセルには入力した値が見えているため、利用者には保存したのに値が戻ったように見える。
 例外は出ない。
-
 原因は、保存のコマンドが実行された時点で、`DataGrid` がまだ編集を確定していないことにある。
-保存処理で確定を呼べば済むように見えるが、セルの編集中に引数なしの `CommitEdit()` を 1 回呼ぶだけでは、ソースに値が届かない。
-さらに、型に変換できない入力がある行は、確定そのものが失敗する。
-
-本記事では、セルを編集中のまま実際のマウスとキーボードで保存を押し、ソースの値と編集状態を実測した。
-そのうえで、この 3 つの壁を順に越え、保存の前に行を確定する実装を示す。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: WPF（.NET Framework 4.0 以降 / .NET Core 3.0 以降。`DataGrid` が標準に含まれる範囲）
-- 対象: `DataGrid` の `DataGridTextColumn`、`ToolBar`・`Menu`・ツールバーの外の `Button`・`Window` の `KeyBinding` に置いた保存のコマンド、`DataGrid.CommitEdit`
-- アーキテクチャ: MVVM（ビューモデルは `INotifyPropertyChanged` を実装し、保存を `ICommand` で公開する）
-- 検証環境: .NET 10 / Windows 11（既定のテーマ。Fluent テーマは測っていない）
-- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
-  記事の条件を再現した MVVM のサンプルで、最初の表のうち、保存処理で何も呼ばない 4 行（`IsFocusScope="False"` の 2 行を除く）、`CommitEdit(DataGridEditingUnit.Row, true)` を呼ぶ 4 行、`Quantity` に `"abc"` を入れる 2 行、セルを編集していない行を確かめ、.NET 10 と同じ結果を得た。
-  比べたのは「ソースの値」「Refresh」「保存後の編集中: セル / 行」の列で、「DataGrid から出たフォーカスの移り先」「保存時のキーボードフォーカス」「戻り値」「EndEdit」の列は比べていない。
-  最初の表の他の行（引数の無い `CommitEdit()`、`IsFocusScope="False"`、`IEditableObject` の無いアイテム、`UpdateSourceTrigger=PropertyChanged`）と、フォーカス スコープの表、Esc の表は .NET Framework では測っていない。
-- 計測方法: セルの編集を `BeginEdit()` で始め、文字を WPF の `InputManager` を通して入力した。
-  保存の操作は OS のマウスとキーボードの入力（`SendInput`）で、各行 1 回（入力を直して保存し直す行だけ 2 回）行った。
-  保存のコマンドの実行時に、キーボードフォーカス・`CommitEdit` の戻り値・ソースの値・`IEditableObject.EndEdit` の回数・既定のビューの `ICollectionView.Refresh` の結果・セルと行の `IsEditing` を読んだ。
-  この計測は `tools/screenshot-capture` のシーンとして実装している。
+本記事では、WPF（.NET Framework 4.0 以降 / .NET Core 3.0 以降で、`DataGrid` が標準に含まれる範囲）を対象に、確定を妨げる 3 つの壁を、実際のマウスとキーボードで保存を押した実測とともに順に越え、保存の前に行を確定する実装を示す。
 
 ---
 
@@ -92,6 +68,8 @@ image: /images/articles/wpf-datagrid-edit-not-committed-on-save/datagrid-toolbar
 
 確定を呼ばない場合、「ToolBar の外の Button をクリック」では入力した値が届き、ツールバー・メニュー・`Ctrl+S` では届かない。
 以下、届かない側を順に直していく。
+保存処理で確定を呼べば済むように見えるが、セルの編集中に引数なしの `CommitEdit()` を 1 回呼ぶだけでは、ソースに値が届かない。
+さらに、型に変換できない入力がある行は、確定そのものが失敗する。
 
 ---
 
@@ -227,7 +205,7 @@ null 許容参照型を有効にしたプロジェクトでは、`CommitPendingE
 
 ---
 
-## 注意点
+## UpdateSourceTrigger と IsFocusScope の回避の限界、EndEdit の回数、複数の DataGrid
 
 - **`UpdateSourceTrigger=PropertyChanged` は確定の代わりにならない。**
   列のバインドに書くと、確定しなくてもソースが更新される（「Name 列に UpdateSourceTrigger=PropertyChanged」の行）。
@@ -255,7 +233,7 @@ null 許容参照型を有効にしたプロジェクトでは、`CommitPendingE
 
 ---
 
-## まとめ
+## 保存の先頭で行を確定し、失敗したら保存を止める
 
 `DataGrid` のセルを編集中のまま保存すると、ツールバー・メニュー・`Ctrl+S` では編集が確定せず、入力前の値が保存される。
 ツールバーとメニューはフォーカス スコープであり、そこへフォーカスが移っても `DataGrid` は確定しなかった。
@@ -263,6 +241,23 @@ null 許容参照型を有効にしたプロジェクトでは、`CommitPendingE
 保存処理の先頭で `CommitEdit(DataGridEditingUnit.Row, true)` を呼び、戻り値が `False` なら保存を中止する形を推奨する。
 セルの編集中に引数なしの `CommitEdit()` を 1 回呼ぶだけでは、行が確定せずソースへ値が届かないため、この目的には使わない。
 `UpdateSourceTrigger=PropertyChanged` はソースの値だけを先に届けるもので、行の編集は終わらないため、確定の代わりにはしない。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11（既定のテーマ。Fluent テーマは測っていない）
+- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
+  記事の条件を再現した MVVM のサンプルで、最初の表のうち、保存処理で何も呼ばない 4 行（`IsFocusScope="False"` の 2 行を除く）、`CommitEdit(DataGridEditingUnit.Row, true)` を呼ぶ 4 行、`Quantity` に `"abc"` を入れる 2 行、セルを編集していない行を確かめ、.NET 10 と同じ結果を得た。
+  比べたのは「ソースの値」「Refresh」「保存後の編集中: セル / 行」の列で、「DataGrid から出たフォーカスの移り先」「保存時のキーボードフォーカス」「戻り値」「EndEdit」の列は比べていない。
+  最初の表の他の行（引数の無い `CommitEdit()`、`IsFocusScope="False"`、`IEditableObject` の無いアイテム、`UpdateSourceTrigger=PropertyChanged`）と、フォーカス スコープの表、Esc の表は .NET Framework では測っていない。
+- 対象コントロール・機能: `DataGrid` の `DataGridTextColumn`、`ToolBar`・`Menu`・ツールバーの外の `Button`・`Window` の `KeyBinding` に置いた保存のコマンド、`DataGrid.CommitEdit`
+- アーキテクチャ: MVVM（ビューモデルは `INotifyPropertyChanged` を実装し、保存を `ICommand` で公開する）
+- 計測の方法: .NET 10 では、セルの編集を `BeginEdit()` で始め、文字を WPF の `InputManager` を通して入力した。
+  保存の操作は OS のマウスとキーボードの入力（`SendInput`）で、各行 1 回（入力を直して保存し直す行だけ 2 回）行った。
+  保存のコマンドの実行時に、キーボードフォーカス・`CommitEdit` の戻り値・ソースの値・`IEditableObject.EndEdit` の回数・既定のビューの `ICollectionView.Refresh` の結果・セルと行の `IsEditing` を読んだ。
+  この計測は `tools/screenshot-capture` の `DataGridEditNotCommittedScene` として実装している。
+  .NET Framework 4.8.1 の追検証は `BookACh03DataGridCommitOnSaveScene` として実装し、保存の操作の後にソースの値・`Refresh` の結果・セルと行の `IsEditing` を読んだ。
 
 ---
 
