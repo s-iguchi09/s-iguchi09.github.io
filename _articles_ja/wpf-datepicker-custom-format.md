@@ -15,7 +15,7 @@ WPF の `DatePicker` は、自身にも親要素にも `Language`(XAML では `x
 
 ---
 
-## 選ぶ対象: SelectedDateFormat は Short と Long しか持たない
+## SelectedDateFormat は Short と Long しか持たない
 
 以下の手法は、既定の `DatePicker` コントロールテンプレートが視覚ツリーに `DatePickerTextBox` を含むことに依存する。
 テンプレートを全面的に差し替えた `DatePicker` ではこの要素が公開されない場合があり、その際はカスタムテンプレート内で整形する必要がある。

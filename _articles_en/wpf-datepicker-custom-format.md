@@ -14,7 +14,7 @@ It targets the WPF `DatePicker` on .NET 6 or later (C# 10), with either code-beh
 
 ---
 
-## What to choose: SelectedDateFormat offers only Short and Long
+## SelectedDateFormat offers only Short and Long
 
 The techniques below rely on the default `DatePicker` control template, which contains a `DatePickerTextBox` in its visual tree.
 A fully retemplated `DatePicker` may not expose that element, in which case the format has to be handled inside the custom template; setting `Text` from code-behind does not stick, as measured below.
