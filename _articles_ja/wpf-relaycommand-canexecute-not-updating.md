@@ -7,34 +7,11 @@ excerpt: "自作 RelayCommand の CanExecute を変えてもボタンが更新�
 image: /images/articles/wpf-relaycommand-canexecute-not-updating/relaycommand-canexecute-button-state.png
 ---
 
-## 概要
-
 WPF の MVVM では、ボタンを ViewModel の `ICommand` にバインドし、`CanExecute` の結果でボタンの有効・無効を切り替える。
 ところが、`CanExecute` が参照する条件（入力の有無など）を変えてもボタンの状態が変わらない、という不具合が頻発する。
 本記事では、この現象が `ICommand.CanExecuteChanged` イベントの発火漏れに起因することを説明し、`CommandManager.RequerySuggested` へ委譲する方式と、自前で `CanExecuteChanged` を発火する方式の実装・使い分けを整理する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF
-- 言語: C# / XAML（コード例は nullable 参照型有効を前提とする。C# 7 以前では nullable 注釈を外して読む）
-- 対象機能: `System.Windows.Input.ICommand` を実装した自作 `RelayCommand`、`Button.Command` バインド
-- アーキテクチャ: MVVM（コマンドロジックを ViewModel に置く構成）
-- 名前空間: `System`、`System.Windows.Input`
-- 検証環境: .NET 10 / Windows 11
-- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
-  記事の条件を再現した MVVM のサンプルで、表のうち、`CanExecuteChanged` を独自のイベントとして実装した場合の 3 行（`InvalidateRequerySuggested`・`RaiseCanExecuteChanged`・`TextBox` へのキー入力）を確かめ、.NET 10 と同じ結果を得た。
-  記事は条件をコードで変えてから隣の `TextBox` に 1 キー入力したが、サンプルは条件（名前）そのものをキーで入力している。
-  `RequerySuggested` に委譲した実装の行、独自のイベントで何も呼ばない行、`Command = null` の行は .NET Framework では測っていない。
-
-本記事の表は、上記の環境で `CanExecute` の戻り値を切り替えながら実際にボタンを表示し、`Button.IsEnabled` を読み出して得たものである。
-この環境で確認しているのは次の点である。
-
-- `CanExecute` の戻り値を変えただけでは、`Button.IsEnabled` は変わらない。
-- `InvalidateRequerySuggested` で更新されるのは、`RequerySuggested` に委譲した実装だけである。
-- 自前で `CanExecuteChanged` を発火した場合に更新されるのは、その実装だけである。
-- `Command` が未設定のボタンは、有効のまま変わらない。
+対象は .NET 6 以降の WPF で、`System.Windows.Input.ICommand` を実装した自作の `RelayCommand` を ViewModel に置き、`Button.Command` にバインドする MVVM の構成である。
+コード例は nullable 参照型が有効であることを前提とする（C# 7 以前では nullable 注釈を外して読む）。
 
 ---
 
@@ -74,7 +51,7 @@ public class RelayCommand : ICommand
 
 ---
 
-## 原因・背景
+## 原因: CanExecuteChanged の発火漏れ
 
 コマンドソース（`Button` など）は、`ICommand.CanExecuteChanged` イベントを購読し、これが発火したときにだけ `CanExecute` を呼び直して自身の有効・無効を更新する。
 公式ドキュメントも「コマンドソースは通常 `CanExecuteChanged` を購読し、発火時に `CanExecute` を呼んで、実行不可なら自身を無効化する」と記述している。
@@ -232,7 +209,7 @@ Prism の `DelegateCommand` も同じく自前のイベントを持つため、�
 
 ---
 
-## 注意点
+## 弱参照・UI スレッド・CanExecute の重さの扱い
 
 - **`RequerySuggested` は弱参照でハンドラを保持する:** `CommandManager.RequerySuggested` は登録されたハンドラを弱参照で保持する。委譲方式では、コマンドソース（`Button` など）が生存している間はハンドラが保たれる仕組みが WPF 側に用意されているため、通常は問題にならない。一方、自分で `RequerySuggested` へハンドラを登録する場合は、そのハンドラが到達可能なまま保たれるよう寿命を管理する必要がある。ローカル変数やラムダのまま登録すると、回収された時点で再評価が止まる。
 - **`InvalidateRequerySuggested` は UI スレッドで呼ぶ:** この API が促す `CommandManager` の再評価は UI スレッド側で処理され、対象のコマンドソース（UI 要素）も UI スレッドに属する。そのため呼び出しも UI スレッドを前提とし、バックグラウンドスレッドで状態を変えた場合は、`Dispatcher` で UI スレッドへ移してから呼ぶ。
@@ -242,13 +219,29 @@ Prism の `DelegateCommand` も同じく自前のイベントを持つため、�
 
 ---
 
-## まとめ
+## 条件が UI 操作にあれば委譲、ViewModel にあれば自前で発火する
 
 ボタンの有効・無効が更新されないのは、`CanExecute` の結果ではなく `CanExecuteChanged` の発火漏れが原因である。
 
 分岐点は、実行可否を決める条件が UI 操作にあるか ViewModel にあるかにある。
 UI 操作なら `CommandManager.RequerySuggested` へ委譲し、ViewModel のプロパティなら自前で発火する。
 いずれの発火も UI スレッドで行い、`CanExecute` を軽量に保つことが、応答性を損なわない前提となる。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
+  記事の条件を再現した MVVM のサンプルで、表のうち、`CanExecuteChanged` を独自のイベントとして実装した場合の 3 行（`InvalidateRequerySuggested`・`RaiseCanExecuteChanged`・`TextBox` へのキー入力）を確かめ、.NET 10 と同じ結果を得た。
+  記事は条件をコードで変えてから隣の `TextBox` に 1 キー入力したが、サンプルは条件（名前）そのものをキーで入力している。
+  `RequerySuggested` に委譲した実装の行、独自のイベントで何も呼ばない行、`Command = null` の行は .NET Framework では測っていない。
+- 計測の方法: 本記事の表は、`tools/screenshot-capture` の `RelayCommandCanExecuteScene` で、`CanExecute` の戻り値を切り替えながら実際にボタンを表示し、`Button.IsEnabled` を読み出して得たものである。
+  この環境で確認しているのは次の点である。
+  - `CanExecute` の戻り値を変えただけでは、`Button.IsEnabled` は変わらない。
+  - `InvalidateRequerySuggested` で更新されるのは、`RequerySuggested` に委譲した実装だけである。
+  - 自前で `CanExecuteChanged` を発火した場合に更新されるのは、その実装だけである。
+  - `Command` が未設定のボタンは、有効のまま変わらない。
 
 ---
 

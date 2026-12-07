@@ -8,29 +8,10 @@ excerpt: "StaticResource resolves at XAML load time, so replacing the resource a
 image: /images/articles/wpf-staticresource-vs-dynamicresource/staticresource-vs-dynamicresource.png
 ---
 
-## Overview
-
 WPF provides two resource reference mechanisms: `StaticResource` and `DynamicResource`.
 When a resource referenced with `StaticResource` is replaced with another object in code at runtime and the UI does not update, the root cause is the difference in when each mechanism resolves its value.
 This article explains the internal behavior of both mechanisms and provides criteria for choosing between them.
-
----
-
-## Prerequisites / Environment
-
-- Framework / Language: .NET 6 or later / WPF / C#
-- Architecture: Applicable to both MVVM and code-behind patterns
-- Verification environment: .NET 10 / Windows 11
-- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
-  A separate MVVM sample that reproduces the article's conditions confirmed the four before-and-after rows for `StaticResource` and `DynamicResource` in the measured table of the Cause / Background section (the sample uses different colors from the article), with the same results as on .NET 10.
-  The two rows that change `brush.Color` were not measured on .NET Framework.
-
-The figure and table in this article come from displaying a screen in the environment above that references the same resource through both `StaticResource` and `DynamicResource`, then swapping the resource at run time.
-The following points were confirmed in that environment:
-
-- Before the swap, both sides hold the same value.
-- After the swap, the value referenced through `StaticResource` does not change.
-- After the swap, the value referenced through `DynamicResource` follows it.
+It applies to WPF on .NET 6 or later (C#), with either MVVM or code-behind.
 
 ---
 
@@ -65,7 +46,7 @@ Despite the assignment, the button background remains `SkyBlue`.
 
 ---
 
-## Cause / Background
+## Cause: when each reference evaluates the resource
 
 The critical difference between `StaticResource` and `DynamicResource` lies in **when the resource value is resolved**.
 
@@ -190,7 +171,7 @@ Controls using `StaticResource` for the same keys will not update.
 
 ---
 
-## Notes
+## Freeze, performance, value precedence, and where DynamicResource can be written
 
 - **In the theme switching covered here, `Freeze` matters when an existing `Freezable` instance is mutated:** If `Freeze()` has been called on a `Freezable` resource (e.g., a `SolidColorBrush`), modifying its properties throws an `InvalidOperationException`.
 Check `IsFrozen` before mutating an existing instance; if you replace the dictionary entry with a new instance, freezing is typically not an issue.
@@ -216,7 +197,7 @@ Errors in these cases surface at runtime rather than compile time, so runtime te
 
 ---
 
-## Summary
+## Default to StaticResource, and use DynamicResource only for what changes at runtime
 
 `StaticResource` fixes the property value at XAML load time; replacing a resource dictionary entry after that point has no effect on the property.
 When the value must change at runtime, `DynamicResource` is required.
@@ -230,6 +211,20 @@ Definition order alone is not sufficient, though: resolution also fails when the
 
 The recommended approach is to default to `StaticResource` and apply `DynamicResource` only where runtime changes are explicitly required.
 This strategy balances maintainability and rendering performance.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
+  A separate MVVM sample that reproduces the article's conditions confirmed the four before-and-after rows for `StaticResource` and `DynamicResource` in the measured table of the Cause section (the sample uses different colors from the article), with the same results as on .NET 10.
+  The two rows that change `brush.Color` were not measured on .NET Framework.
+- How it was measured: the figure and table in this article come from displaying, with the `StaticVsDynamicResourceScene` scene in `tools/screenshot-capture`, a screen that references the same resource through both `StaticResource` and `DynamicResource`, then swapping the resource at run time.
+  The following points were confirmed in that environment:
+  - Before the swap, both sides hold the same value.
+  - After the swap, the value referenced through `StaticResource` does not change.
+  - After the swap, the value referenced through `DynamicResource` follows it.
 
 ---
 

@@ -8,34 +8,11 @@ excerpt: "A custom RelayCommand's button stays stuck when CanExecuteChanged is n
 image: /images/articles/wpf-relaycommand-canexecute-not-updating/relaycommand-canexecute-button-state.png
 ---
 
-## Overview
-
 In WPF MVVM, a button is bound to an `ICommand` on the view model, and its enabled state follows the result of `CanExecute`.
 A common defect is that changing the condition `CanExecute` depends on, such as whether an input field is filled, does not update the button.
 This article explains that the cause is a missing `ICommand.CanExecuteChanged` notification, and it organizes two approaches with their trade-offs: delegating to `CommandManager.RequerySuggested`, and raising `CanExecuteChanged` manually.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF
-- Language: C# / XAML (samples assume nullable reference types are enabled; on C# 7 or earlier, drop the nullable annotations)
-- Target feature: a custom `RelayCommand` implementing `System.Windows.Input.ICommand`, bound through `Button.Command`
-- Architecture: MVVM (command logic lives in the view model)
-- Namespaces: `System`, `System.Windows.Input`
-- Verification environment: .NET 10 / Windows 11
-- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
-  A separate MVVM sample that reproduces the article's conditions confirmed the three rows of the table for an implementation with its own `CanExecuteChanged` event (`InvalidateRequerySuggested`, `RaiseCanExecuteChanged`, and a key typed into a `TextBox`), with the same results as on .NET 10.
-  The article changes the condition in code and then types one key into a neighboring `TextBox`; the sample types the condition (the name) itself.
-  The rows for the implementation that delegates to `RequerySuggested`, the own-event row that calls nothing, and the `Command = null` row were not measured on .NET Framework.
-
-The table in this article comes from displaying buttons in the environment above while toggling what `CanExecute` returns, and reading `Button.IsEnabled`.
-The following points were confirmed in that environment:
-
-- Changing what `CanExecute` returns does not, by itself, change `Button.IsEnabled`.
-- `InvalidateRequerySuggested` only updates implementations that delegate to `RequerySuggested`.
-- Raising `CanExecuteChanged` yourself only updates that implementation.
-- A button with no `Command` set stays enabled.
+It targets WPF on .NET 6 or later, with a custom `RelayCommand` implementing `System.Windows.Input.ICommand` placed in the view model and bound through `Button.Command` (MVVM).
+The samples assume nullable reference types are enabled; on C# 7 or earlier, drop the nullable annotations.
 
 ---
 
@@ -75,7 +52,7 @@ The button has no trigger to re-evaluate `CanExecute`.
 
 ---
 
-## Cause / Background
+## Cause: a missing CanExecuteChanged notification
 
 A command source, such as a `Button`, subscribes to `ICommand.CanExecuteChanged` and re-queries `CanExecute` only when that event is raised, updating its own enabled state accordingly.
 The official documentation states that a command source typically subscribes to `CanExecuteChanged`, calls `CanExecute` when it is raised, and disables itself if the command cannot execute.
@@ -233,7 +210,7 @@ The completion of asynchronous work is one such trigger. It re-queries every com
 
 ---
 
-## Notes
+## Weak references, the UI thread, and keeping CanExecute light
 
 - **`RequerySuggested` holds handlers by weak reference:** `CommandManager.RequerySuggested` keeps registered handlers as weak references. In the delegating approach, WPF provides the machinery that keeps the handler alive for as long as the command source (such as a `Button`) is, so this is usually fine. Registering a handler with `RequerySuggested` yourself, on the other hand, means managing its lifetime so that it stays reachable; registered as a local variable or a bare lambda, re-evaluation stops the moment it is collected.
 - **Call `InvalidateRequerySuggested` on the UI thread:** the re-evaluation this API prompts is processed on the UI thread by the `CommandManager`, and the target command sources (UI elements) live on the UI thread as well. The call therefore assumes the UI thread; when state changes on a background thread, marshal to the UI thread with the `Dispatcher` before calling it.
@@ -243,13 +220,29 @@ The completion of asynchronous work is one such trigger. It re-queries every com
 
 ---
 
-## Summary
+## Delegate when the condition lives in the UI, raise manually when it lives in the view model
 
 The button fails to update because of a missing `CanExecuteChanged` notification, not because of the `CanExecute` result itself.
 
 The deciding question is whether the condition lives in UI interaction or in the view model.
 Delegate to `CommandManager.RequerySuggested` for the former; raise manually for the latter.
 Raising every notification on the UI thread and keeping `CanExecute` lightweight are the prerequisites for not harming responsiveness.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
+  A separate MVVM sample that reproduces the article's conditions confirmed the three rows of the table for an implementation with its own `CanExecuteChanged` event (`InvalidateRequerySuggested`, `RaiseCanExecuteChanged`, and a key typed into a `TextBox`), with the same results as on .NET 10.
+  The article changes the condition in code and then types one key into a neighboring `TextBox`; the sample types the condition (the name) itself.
+  The rows for the implementation that delegates to `RequerySuggested`, the own-event row that calls nothing, and the `Command = null` row were not measured on .NET Framework.
+- How it was measured: the table in this article comes from displaying buttons, with the `RelayCommandCanExecuteScene` scene in `tools/screenshot-capture`, while toggling what `CanExecute` returns, and reading `Button.IsEnabled`.
+  The following points were confirmed in that environment:
+  - Changing what `CanExecute` returns does not, by itself, change `Button.IsEnabled`.
+  - `InvalidateRequerySuggested` only updates implementations that delegate to `RequerySuggested`.
+  - Raising `CanExecuteChanged` yourself only updates that implementation.
+  - A button with no `Command` set stays enabled.
 
 ---
 

@@ -7,29 +7,18 @@ excerpt: "Fixing the WPF DatePicker format with a DatePickerTextBox style, escap
 image: /images/articles/wpf-datepicker-custom-format/datepicker-default-vs-custom-format.png
 ---
 
-## Overview
+When neither the control nor any of its parents sets `Language` (`xml:lang` in XAML), the WPF `DatePicker` renders selected dates in the format of the thread's `CurrentCulture`, which defaults to the system's regional settings (e.g. `4/15/2026` on en-US).
+This behavior is inconvenient when an application must present dates in a fixed layout regardless of the machine's regional settings, such as `yyyy/MM/dd` for logs or `dd MMM yyyy` for reports.
+This article shows how to customise that format so the control always renders dates in the format the application requires, and compares the trade-offs of each approach.
+It targets the WPF `DatePicker` on .NET 6 or later (C# 10), with either code-behind or MVVM.
 
-When neither the control nor any of its parents sets `Language` (`xml:lang` in XAML), the WPF `DatePicker` renders selected dates in the format of the thread's `CurrentCulture`, which defaults to the system's regional settings (e.g. `4/15/2026` on en-US).  
-This behavior is inconvenient when an application must present dates in a fixed layout regardless of the machine's regional settings, such as `yyyy/MM/dd` for logs or `dd MMM yyyy` for reports.  
-This article shows how to customise that format so the control always renders dates in the format the application requires, and compares the trade-offs of each approach.  
+---
 
-## Prerequisites / Environment
+## What to choose: SelectedDateFormat offers only Short and Long
 
-- Framework / Language: .NET 6 or later / C# 10  
-- Target control: WPF `DatePicker` (`System.Windows.Controls`)  
-- Architecture: applicable to both code-behind and MVVM  
-- Verification environment: .NET 10 / Windows 11 (Japanese regional settings)
-
-The tables in this article were measured in the environment above.
-Each caption states how its table was measured.
-The following points were confirmed in that environment:
-
-- `SelectedDateFormat` offers only `Short` and `Long`, so it cannot produce an arbitrary format.
-- `SelectedDateFormat` defaults to `Short`, and that default comes from the default style rather than from the dependency property metadata.
-- Rewriting the text part inside the template does produce an arbitrary format.
-
-The techniques below rely on the default `DatePicker` control template, which contains a `DatePickerTextBox` in its visual tree.  
-A fully retemplated `DatePicker` may not expose that element, in which case the format has to be handled inside the custom template; setting `Text` from code-behind does not stick, as measured below. The converter shown later formats companion displays, not the picker itself.  
+The techniques below rely on the default `DatePicker` control template, which contains a `DatePickerTextBox` in its visual tree.
+A fully retemplated `DatePicker` may not expose that element, in which case the format has to be handled inside the custom template; setting `Text` from code-behind does not stick, as measured below.
+The converter shown later formats companion displays, not the picker itself.
 
 The text a `DatePicker` actually shows can be confirmed by varying the setting and reading it back.
 
@@ -48,7 +37,9 @@ The last row overwrites the text part inside the template directly. A format car
 
 ---
 
-## Setting the Format in XAML
+## Ways to change the format
+
+### Setting the Format in XAML
 
 `DatePicker` exposes a `SelectedDateFormat` property with two values: `Short` (default) and `Long`.  
 For full control, the control template's `DatePickerTextBox` must be targeted through a style:
@@ -120,7 +111,7 @@ Measured on .NET 10 / Windows 11 by loading the style from this section with eac
 
 To pin the calendar as well, set `ConverterCulture` on the binding so the culture itself is fixed.  
 
-## Setting the Format in Code-Behind
+### Setting the Format in Code-Behind
 
 A common suggestion is to handle `SelectedDateChanged` and assign the formatted text to `DatePicker.Text`. This does not change the display.
 When `SelectedDateChanged` fires, `Text` has already been set in the default format. Assigning a `yyyy/MM/dd` string there makes `DatePicker` parse it as a date and normalize it to the default format right away: `Text` read `4/15/2026` both at the handler's entry and right after the assignment.
@@ -132,7 +123,7 @@ Measured on .NET 10 / Windows 11 with a handler that sets <code>Text</code> to <
 
 To set the format from code, apply the same `DatePickerTextBox` style and binding as the XAML approach, or keep the picker's text as it is and format a companion display with a converter, as in the next section.
 
-## Using a Converter for Companion Displays
+### Using a Converter for Companion Displays
 
 A converter cannot change what the `DatePicker` itself shows: its displayed text is produced by the control template from `SelectedDate`, not by the bound value, and `SelectedDate` is a `DateTime?`, so binding a string-returning converter to it does not apply.  
 Where a converter is the right tool is a companion display — a summary label or status bar that must show the same date in the chosen format:
@@ -164,6 +155,8 @@ Bind a `TextBlock` to the same source through the converter:
 
 The converter centralises the format string in one place, so a single edit changes every companion display that reuses it.  
 
+---
+
 ## Common Format Strings
 
 The format string passed to `ToString` or `StringFormat` follows the standard .NET custom date and time specifiers:
@@ -179,12 +172,16 @@ Note that `/` and `:` are not literals: they are the date-separator and time-sep
 That culture is the thread's `CurrentCulture` for `ToString`. For a binding's `StringFormat` it is `ConverterCulture` when that is specified, and the target element's `Language` otherwise. While `Language` is left at its default, the latter is `en-US` rather than the OS regional settings (measured in [the Binding.StringFormat article](/articles/wpf-binding-stringformat-number-currency-date/)).  
 To keep a fixed layout regardless of the machine's regional settings, pass `CultureInfo.InvariantCulture` to `ToString` (as the converter above does), or escape the separators as `yyyy'/'MM'/'dd`.  
 
-## Notes
+---
+
+## StringFormat changes only the text, and the converter leaves an unselected date unformatted
 
 - The XAML `StringFormat` approach only affects the displayed text. The underlying `SelectedDate` value is unchanged, so bindings that read the date directly are unaffected.  
 - In the converter, the `is DateTime` check is what handles an unselected date: a `null` value fails the check instead of being formatted. Returning `string.Empty` then simply shows nothing.  
 
-## Summary
+---
+
+## Style + StringFormat for the picker, a converter for companion displays
 
 | Method               | Pros                    | Cons                                       |
 | -------------------- | ----------------------- | ------------------------------------------ |
@@ -193,6 +190,19 @@ To keep a fixed layout regardless of the machine's regional settings, pass `Cult
 
 The appropriate approach depends on the project's architecture.  
 To change the picker's own text, use the Style + StringFormat approach; setting `Text` in `SelectedDateChanged` did not change it. The converter is best for companion displays that must show the same date and grow in number.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11 (Japanese regional settings)
+- Target control / feature: WPF `DatePicker` (`System.Windows.Controls`)
+- How it was measured: the tables in this article were measured by the `DatePickerFormatScene` scene in `tools/screenshot-capture`.
+  Each caption states how its table was measured.
+  The following points were confirmed in that environment:
+  - `SelectedDateFormat` offers only `Short` and `Long`, so it cannot produce an arbitrary format.
+  - `SelectedDateFormat` defaults to `Short`, and that default comes from the default style rather than from the dependency property metadata.
+  - Rewriting the text part inside the template does produce an arbitrary format.
 
 ---
 

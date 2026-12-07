@@ -8,30 +8,10 @@ excerpt: "StaticResource は XAML ロード時に参照先を確定するため�
 image: /images/articles/wpf-staticresource-vs-dynamicresource/staticresource-vs-dynamicresource.png
 ---
 
-## 概要
-
 WPF のリソース参照には `StaticResource` と `DynamicResource` の2種類がある。
 `StaticResource` で参照したリソースを、コードから別のオブジェクトに差し替えても画面が更新されない場合、その原因はリソースを評価するタイミングの違いにある。
 本記事では、両者の内部動作の違いを解説し、用途に応じた選択基準を整理する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF
-- 言語: C#
-- アーキテクチャ: MVVM・コードビハインドのいずれにも適用可能
-- 検証環境: .NET 10 / Windows 11
-- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
-  記事の条件を再現した MVVM のサンプルで、「原因・背景」の節の実測の表のうち、`StaticResource` と `DynamicResource` の差し替え前と差し替え後の 4 行（サンプルは記事と別の色を使う）を確かめ、.NET 10 と同じ結果を得た。
-  `brush.Color` を変更する 2 行は .NET Framework では測っていない。
-
-本記事の図と表は、上記の環境で同じリソースを `StaticResource` と `DynamicResource` の両方から参照した画面を実際に表示し、実行中にリソースを差し替えて得たものである。
-この環境で確認しているのは次の点である。
-
-- 差し替える前は、両者とも同じ値になる。
-- 差し替えると、`StaticResource` で参照した側の値は変わらない。
-- 差し替えると、`DynamicResource` で参照した側の値は追随する。
+対象は .NET 6 以降の WPF（C#）で、MVVM とコードビハインドのどちらにも適用できる。
 
 ---
 
@@ -66,7 +46,7 @@ Resources["ThemeColor"] = new SolidColorBrush(Colors.OrangeRed);
 
 ---
 
-## 原因・背景
+## 原因: リソースを評価するタイミングの違い
 
 `StaticResource` と `DynamicResource` の決定的な違いは、**リソースを検索・確定するタイミング**にある。
 
@@ -187,7 +167,7 @@ private void SwitchTheme(string themeName)
 
 ---
 
-## 注意点
+## Freeze・性能・値の優先順位・書ける場所の制約
 
 - **本記事のテーマ切り替えで `Freeze` が問題になるのは、既存 `Freezable` インスタンスを変更する場合である:** たとえば `((SolidColorBrush)Resources["ThemeColor"]).Color = ...` のように既存の `SolidColorBrush` を直接変更する場合、`Freeze()` 済みなら変更できない。
 一方、今回のように `Resources["ThemeColor"]` に新しい `SolidColorBrush` を代入して差し替えるだけなら、通常は `IsFrozen` の確認は不要である。
@@ -212,7 +192,7 @@ private void SwitchTheme(string themeName)
 
 ---
 
-## まとめ
+## 既定は StaticResource、実行中に変えるものだけ DynamicResource
 
 `StaticResource` は XAML ロード時に値を確定するため、実行後にリソースのエントリを差し替えても画面に反映されない。
 実行中に変更を反映させる必要がある場合は `DynamicResource` を使用する。
@@ -226,6 +206,20 @@ private void SwitchTheme(string themeName)
 `SystemColors` や `SystemParameters` などの OS 設定と連動させる場合も `DynamicResource` が必要となる。
 
 原則として `StaticResource` を基本とし、動的な変更が求められる箇所にのみ `DynamicResource` を適用する設計が、保守性とパフォーマンスのバランスとして適切である。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
+  記事の条件を再現した MVVM のサンプルで、「原因」の節の実測の表のうち、`StaticResource` と `DynamicResource` の差し替え前と差し替え後の 4 行（サンプルは記事と別の色を使う）を確かめ、.NET 10 と同じ結果を得た。
+  `brush.Color` を変更する 2 行は .NET Framework では測っていない。
+- 計測の方法: 本記事の図と表は、`tools/screenshot-capture` の `StaticVsDynamicResourceScene` で、同じリソースを `StaticResource` と `DynamicResource` の両方から参照した画面を実際に表示し、実行中にリソースを差し替えて得たものである。
+  この環境で確認しているのは次の点である。
+  - 差し替える前は、両者とも同じ値になる。
+  - 差し替えると、`StaticResource` で参照した側の値は変わらない。
+  - 差し替えると、`DynamicResource` で参照した側の値は追随する。
 
 ---
 

@@ -8,43 +8,18 @@ excerpt: "DispatcherUnhandledException で Handled を立てても、new Thread 
 image: /images/articles/wpf-unhandled-exception-dispatcher-task-thread/unhandled-exception-routes.svg
 ---
 
-## 概要
-
 WPF アプリケーションの未処理例外対策として、`App.xaml.cs` で `DispatcherUnhandledException` を登録し、ログを書いて `e.Handled = true` にする実装が広く使われている。
 この実装を入れていても、例外の起き方によっては、アプリケーションが黙って終了する場合や、ログに何も残らない場合がある。
-
 原因はハンドラの書き方ではなく、**例外の届き先が、その例外を最初に受け止める層で決まる**ことにある。
-`DispatcherUnhandledException` が受け取るのは、メインの UI スレッドの `Dispatcher` が受け止めた例外だけである。
-どの層にも受け止められずにスレッドの最上位へ達した例外（`new Thread` やスレッドプールで開始した `async void` の例外）は、`AppDomain.CurrentDomain.UnhandledException` に届いてプロセスを終わらせる。
-誰も `await` しない `Task` が受け止めた例外はその内部で止まり、GC の後に `UnobservedTaskException` が呼ばれる場合を除いて、どのハンドラにも届かない。
-`Task` を `await` すれば、例外は `await` した呼び出し元で投げ直される。
-`System.Timers.Timer` は同期の `Elapsed` ハンドラの例外を抑制するため、その例外もどのハンドラにも届かない。
-ただし `await` を含む `async` の `Elapsed` ハンドラの例外は抑制されない。
-
-本記事では、例外の経路と条件を 16 通り用意して、例外を投げたスレッドと、3 つのハンドラのどれが呼ばれ、プロセスが動き続けるかを実測した結果を示す。
-そのうえで、経路ごとに例外を確実に拾うための登録先と書き方を整理する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF（実測は .NET 10 で、.NET Framework 4.8.1 は下記の追検証の範囲だけ）
-- 言語: C#（`async` / `await` を使う）
-- 対象機能: `Application.DispatcherUnhandledException`、`Dispatcher.UnhandledException`、`AppDomain.CurrentDomain.UnhandledException`、`TaskScheduler.UnobservedTaskException`
-- アーキテクチャ: MVVM・コードビハインドのいずれでも同じ（例外の届き先は例外を受け止める層で決まり、UI の組み立て方には依存しない）
-- 検証環境: .NET 10 / Windows 11
-- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
-  記事の条件をコマンドから再現した MVVM のサンプルで、表のうち `Task.Run(...)` を待たない行（GC なし）と、「`async void` の Click で `await` を `try` / `catch`」の行を確かめ、.NET 10 と同じ結果を得た。
-  「投げたスレッド」の列は比べていない。
-  表の他の行は .NET Framework では測っていない。
-- 計測方法: `Startup` で 3 つのハンドラを登録した検証用アプリを、例外の経路ごとに別プロセスとして起動し、各経路を 1 回ずつ実行した。例外を投げたスレッドの種類と呼ばれたハンドラをファイルに記録し、経路を始めてから 2 秒後に UI スレッドがまだ動いていれば「動き続ける」とした。Click は `ButtonAutomationPeer` の `Invoke` で非同期に発生させ、Click ハンドラが UI スレッドの `Dispatcher` の処理の中で実行されるようにしている。この計測は `tools/screenshot-capture` のシーンとして実装しており、表は実行のたびに測り直し、想定と異なる結果が出た場合は失敗するようにしている
-
-.NET Framework では、上記の追検証の範囲しか確かめていない。
-とくに待たれない `Task` の例外の扱いは、.NET Framework では構成ファイルの [`ThrowUnobservedTaskExceptions`](https://learn.microsoft.com/ja-jp/dotnet/framework/configure-apps/file-schema/runtime/throwunobservedtaskexceptions-element) 要素で変わるため、本記事の結果をそのまま当てはめない。
+対象は .NET 6 以降の WPF（C#、`async` / `await` を使う）で、実測は .NET 10、.NET Framework 4.8.1 は「検証した環境」の節の追検証の範囲だけである。
+MVVM とコードビハインドのどちらでも結果は同じである（例外の届き先は例外を受け止める層で決まり、UI の組み立て方には依存しない）。
 
 ---
 
 ## 現象
+
+本記事では、例外の経路と条件を 16 通り用意して、例外を投げたスレッドと、3 つのハンドラのどれが呼ばれ、プロセスが動き続けるかを実測した結果を示す。
+そのうえで、経路ごとに例外を確実に拾うための登録先と書き方を整理する。
 
 次のハンドラを登録しておけば、アプリケーションのどこで例外が起きてもログが残り、アプリケーションは落ちない、と考えられがちである。
 
@@ -72,6 +47,13 @@ public partial class App : Application
 ---
 
 ## 内部で何が起きているか
+
+`DispatcherUnhandledException` が受け取るのは、メインの UI スレッドの `Dispatcher` が受け止めた例外だけである。
+どの層にも受け止められずにスレッドの最上位へ達した例外（`new Thread` やスレッドプールで開始した `async void` の例外）は、`AppDomain.CurrentDomain.UnhandledException` に届いてプロセスを終わらせる。
+誰も `await` しない `Task` が受け止めた例外はその内部で止まり、GC の後に `UnobservedTaskException` が呼ばれる場合を除いて、どのハンドラにも届かない。
+`Task` を `await` すれば、例外は `await` した呼び出し元で投げ直される。
+`System.Timers.Timer` は同期の `Elapsed` ハンドラの例外を抑制するため、その例外もどのハンドラにも届かない。
+ただし `await` を含む `async` の `Elapsed` ハンドラの例外は抑制されない。
 
 3 つのハンドラを登録した状態で、例外を投げる経路だけを変えて実測した結果を次に示す。
 
@@ -230,7 +212,7 @@ private async void SaveButton_Click(object sender, RoutedEventArgs e)
 
 ---
 
-## 注意点
+## e.Handled・UnobservedTaskException・async void・2 つ目の UI スレッドの扱い
 
 - **`e.Handled = true` は、例外の後もアプリケーションの状態が正しいことを保証しない。** 処理の途中で例外が起きると、ViewModel やファイルが中途半端な状態で残る。どの例外でも無条件に続行させると、壊れた状態のまま操作を受け付けることになる。続行させる例外を限定するか、利用者へ通知して保存や再起動を促す。
 - **`UnobservedTaskException` を「待ち忘れの保険」として当てにしない。** ファイナライザーが実行される時期は決まっておらず（[Object.Finalize](https://learn.microsoft.com/ja-jp/dotnet/api/system.object.finalize)）、.NET 5 以降はプロセスの終了時にファイナライザーを実行しない（[ファイナライザー](https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/classes-and-structs/finalizers)）。このため、一度も呼ばれずに終わる場合もある。
@@ -240,7 +222,7 @@ private async void SaveButton_Click(object sender, RoutedEventArgs e)
 
 ---
 
-## まとめ
+## 例外を DispatcherUnhandledException に集め、乗らない経路は内側で catch する
 
 未処理例外の届き先は、例外を最初に受け止める層で決まる。
 `DispatcherUnhandledException` が受け取るのはメインの `Dispatcher` が受け止めた例外だけであり、どの層にも受け止められずにスレッドの最上位へ達した例外はプロセスを終了させ、待たれない `Task` の例外は GC が走るまでどのハンドラにも届かない。
@@ -249,6 +231,23 @@ private async void SaveButton_Click(object sender, RoutedEventArgs e)
 バックグラウンドの処理は UI のイベントハンドラから `await` の連鎖を切らさずに呼び、UI スレッドで実行してよい周期処理は `DispatcherTimer` で書く。
 この形に乗らない `new Thread` や `System.Timers.Timer` は、処理の内側で `try` / `catch` する。
 `AppDomain.UnhandledException` は終了前の記録、`UnobservedTaskException` は待ち忘れの検出として登録し、どちらも例外から回復する手段としては使わない。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
+  記事の条件をコマンドから再現した MVVM のサンプルで、表のうち `Task.Run(...)` を待たない行（GC なし）と、「`async void` の Click で `await` を `try` / `catch`」の行を確かめ、.NET 10 と同じ結果を得た。
+  「投げたスレッド」の列は比べていない。
+  表の他の行は .NET Framework では測っていない。
+  .NET Framework では、この追検証の範囲しか確かめていない。
+  とくに待たれない `Task` の例外の扱いは、.NET Framework では構成ファイルの [`ThrowUnobservedTaskExceptions`](https://learn.microsoft.com/ja-jp/dotnet/framework/configure-apps/file-schema/runtime/throwunobservedtaskexceptions-element) 要素で変わるため、本記事の結果をそのまま当てはめない。
+- 対象コントロール・機能: `Application.DispatcherUnhandledException`、`Dispatcher.UnhandledException`、`AppDomain.CurrentDomain.UnhandledException`、`TaskScheduler.UnobservedTaskException`
+- 計測の方法: `Startup` で 3 つのハンドラを登録した検証用アプリを、例外の経路ごとに別プロセスとして起動し、各経路を 1 回ずつ実行した。
+  例外を投げたスレッドの種類と呼ばれたハンドラをファイルに記録し、経路を始めてから 2 秒後に UI スレッドがまだ動いていれば「動き続ける」とした。
+  Click は `ButtonAutomationPeer` の `Invoke` で非同期に発生させ、Click ハンドラが UI スレッドの `Dispatcher` の処理の中で実行されるようにしている。
+  この計測は `tools/screenshot-capture` のシーンとして実装しており、表は実行のたびに測り直し、想定と異なる結果が出た場合は失敗するようにしている
 
 ---
 
