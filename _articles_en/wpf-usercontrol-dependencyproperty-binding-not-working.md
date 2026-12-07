@@ -153,7 +153,7 @@ None of these touch the `DataContext` of the `UserControl` element itself.
 Overwriting that breaks the bindings supplied by the caller, as covered under "Pitfalls: DataContext = this, One-Way Updates, ContextMenu, Popup, and More".
 
 Option 1 suits a small number of reference sites, or cases where the internals also need the consuming `DataContext`.
-Option 2 is near-equivalent to option 1 and is the choice where shorter markup is preferred; the two are compared under Alternatives.
+Option 2 is near-equivalent to option 1 and is the choice where shorter markup is preferred; the two are compared under How to Choose.
 Option 3 suits controls that reference three or more properties internally.
 
 Options 1 and 2 are shown side by side inside the same control.
