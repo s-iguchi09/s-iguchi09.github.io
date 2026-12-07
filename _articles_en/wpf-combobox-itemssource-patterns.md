@@ -242,10 +242,6 @@ Which pattern applies is settled by the element type in `ItemsSource` and by wha
 
 Keeping the ViewModel property type aligned with the `ComboBox` configuration is what prevents missed initial selections and update failures.
 
----
-
-## Comparing the Patterns
-
 | Pattern | `ItemsSource` type | Retrieving the selection | Best suited for |
 | --- | --- | --- | --- |
 | A: string list | `ObservableCollection<string>` | `SelectedItem` (`string`) | Options that are plain labels |

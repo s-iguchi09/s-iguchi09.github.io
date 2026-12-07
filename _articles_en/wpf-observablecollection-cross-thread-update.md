@@ -246,10 +246,6 @@ The `Tag` set directly on the selected item's container was not on the container
 Before collapsing updates into one `Reset` notification, keep the state of visible items in the data (the ViewModel) and bind it back.
 These results are for a virtualized `ListBox` showing strings.
 
----
-
-## Comparing the Approaches
-
 | Approach | Pros | Cons | Best suited for |
 | --- | --- | --- | --- |
 | `Dispatcher.Invoke` / `InvokeAsync` | No extra setup; simple and easy to retrofit | With the synchronous `Invoke`, each item waits for its own run on the UI thread, so large volumes apply slowly (measured with `Invoke` for 50,000 items, more than 10 times slower than `EnableCollectionSynchronization` at the median) | Low update frequency and volume; occasional add or remove |

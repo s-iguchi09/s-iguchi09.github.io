@@ -246,10 +246,6 @@ public sealed class RangeObservableCollection<T> : ObservableCollection<T>
 表示中の項目の状態は、`Reset` 通知 1 回にまとめる前に、データ側（ViewModel）に持たせてバインドで戻すようにする。
 この結果は、仮想化した `ListBox` に文字列を並べた場合のものである。
 
----
-
-## 方法別の比較
-
 | 方法 | メリット | デメリット | 適するケース |
 | --- | --- | --- | --- |
 | `Dispatcher.Invoke` / `InvokeAsync` | 追加設定が不要で単純。既存コードに適用しやすい | 同期の `Invoke` では要素ごとに UI スレッドでの実行を待つため、大量だと反映が遅い（`Invoke` で 50,000 件を測ると、中央値で `EnableCollectionSynchronization` の 10 倍以上） | 更新頻度・件数が少ない。散発的な追加・削除 |
