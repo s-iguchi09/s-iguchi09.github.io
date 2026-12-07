@@ -7,26 +7,10 @@ image: /images/articles/csharp-operators-initialization-syntax-by-version/csharp
 excerpt: "C# operators and initialization syntax by version, compiled against net48: which need only LangVersion, which need BCL types, and how to supply them."
 ---
 
-## Overview
-
 This article covers the C# operators and initialization syntax sugar introduced across versions from C# 1.0 through C# 12.
 It explains which features are available in .NET Framework, which ones depend only on `LangVersion`, and which ones require additional BCL types or attributes.
 The goal is to help with implementation decisions when newer syntax cannot be used in a legacy build environment.
-
----
-
-## Prerequisites / Environment
-
-- Language: C# 1.0 to C# 12
-- Frameworks: .NET Framework 2.0 to 4.8 / .NET Core / .NET 5 and later
-- Target features: null-safe operators, index and range operators, type operators, and initialization syntax sugar
-- Verification environment: .NET SDK 10.0.302 / .NET Framework 4.8.9337.0 / Windows 11
-
-The tables in this article record **what actually compiled**.
-Each construct was compiled against `net10.0` with `LangVersion` lowered step by step to find the minimum the compiler accepts, and against `net48` to determine whether the BCL supplies the types it needs.
-For `^` and `..`, the compiled output was also executed on .NET Framework to confirm the returned values.
-
-That process surfaced **points that documentation alone does not reveal**: `init` is not a pure language feature, whether `with` needs a BCL type depends on the target type, and `required` needs different attributes with `init` and with `set`. They are explained in footnotes †3 to †5 of the table.
+It covers C# 1.0 to C# 12 on .NET Framework 2.0 to 4.8, .NET Core, and .NET 5 and later.
 
 ---
 
@@ -146,6 +130,10 @@ Measured with .NET SDK 10.0.302 against <code>net48</code>, raising <code>LangVe
 `LangVersion` has to be stated explicitly in the `.csproj`.
 
 In every case, defining the missing types locally makes the code compile. The definitions appear under "Option 3: Supply the missing types yourself" below.
+
+Compiling each construct surfaced **points that documentation alone does not reveal**:
+`init` is not a pure language feature, whether `with` needs a BCL type depends on the target type, and `required` needs different attributes with `init` and with `set`.
+They are explained in footnotes †3 to †5 of the table.
 
 ---
 
@@ -642,7 +630,7 @@ Primary constructors were introduced in C# 12.0 and require a compiler and SDK t
 
 ---
 
-## Notes
+## Build Environment, the `!` Operator, BCL Type Dependencies, and the Two Meanings of `..`
 
 - Even when targeting .NET Framework, language features such as `??=` and `!` can be used if the compiler and `LangVersion` support them.
 - `!` suppresses compile-time warnings only and does not perform a runtime null check.
@@ -670,7 +658,7 @@ The following table compares the approaches for handling compile errors caused b
 
 ---
 
-## Summary
+## Syntax Available per Environment, and How to Tell Whether Missing Types Must Be Supplied
 
 C# operators and initialization syntax have been added gradually across language versions.
 Whether a feature can be used depends mainly on the compiler configuration (`LangVersion`) and on any runtime-side types or attributes the feature requires.
@@ -688,3 +676,14 @@ Compiling against `net48` showed that **whether a construct is a pure language f
 
 The reliable way to tell whether raising `LangVersion` is enough, or whether types must be supplied, is to **compile against the target framework and see**.
 The compiler names the missing types in `CS0518` / `CS0656`, which can then be defined directly.
+
+---
+
+## Environment tested
+
+- Tested on: .NET SDK 10.0.302 / .NET Framework 4.8.9337.0 / Windows 11
+- Target control / feature: null-safe operators, index and range operators, type operators, and initialization syntax sugar
+- How it was measured: the two compatibility tables were measured with the `CSharpFrameworkMatrixScene` scene in `tools/screenshot-capture`.
+  The tables in this article record **what actually compiled**.
+  Each construct was compiled against `net10.0` with `LangVersion` lowered step by step to find the minimum the compiler accepts, and against `net48` to determine whether the BCL supplies the types it needs.
+  For `^` and `..`, the compiled output was also executed on .NET Framework to confirm the returned values.

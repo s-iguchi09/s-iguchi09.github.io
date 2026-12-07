@@ -7,24 +7,19 @@ image: /images/articles/wpf-ivalueconverter-visibility-enum-display-name/visibil
 excerpt: "IValueConverter for inverse Visibility, Hidden, and enum display names. ConverterParameter=True arrives as a string and won't invert; missing null checks throw."
 ---
 
-## Overview
-
 Showing or hiding an element from a view model `bool`, and showing enum values under readable display names, are both written with `IValueConverter` in WPF.
 The built-in `BooleanToVisibilityConverter` only has its default mapping of `true` to `Visible` and `false` to `Collapsed`; it cannot be told to invert or to produce `Hidden`.
-So a custom converter is needed, and the "invert with `ConverterParameter=True`" approach does not invert when the implementation compares `parameter` with a `bool`.
-This is because a `ConverterParameter` written as an attribute arrives as a string.
-
-This article writes a `BoolToVisibilityConverter` whose inversion and `Hidden` are set through converter properties, and an `EnumDescriptionConverter` that reads the display name from a `Description` attribute.
-It also measures the type in which `ConverterParameter` arrives, the layout difference between `Hidden` and `Collapsed`, the exceptions that an implementation without null checks throws for values without an attribute and for undefined values, and how the converter differs from a display property on the view model.
+So a custom converter is needed, and because a `ConverterParameter` written as an attribute arrives as a string, the "invert with `ConverterParameter=True`" approach does not invert when the implementation compares `parameter` with a `bool`.
+This article writes a `BoolToVisibilityConverter` whose inversion and `Hidden` are set through converter properties, and an `EnumDescriptionConverter` that reads the display name from a `Description` attribute, and also measures the type in which `ConverterParameter` arrives, the layout difference between `Hidden` and `Collapsed`, the exceptions that an implementation without null checks throws for values without an attribute and for undefined values, and how the converter differs from a display property on the view model.
+It targets WPF on .NET 5 or later (because `Enum.GetValues<T>()` is an API from .NET 5 onward), and the code assumes C# 8 or later and a project with nullable reference types enabled (`<Nullable>enable</Nullable>`).
 
 ---
 
-## Prerequisites and Environment
+## Basic Usage
 
-- Framework: WPF on .NET 5 or later (because `Enum.GetValues<T>()` is an API from .NET 5 onward). The code assumes C# 8 or later and a project with nullable reference types enabled (`<Nullable>enable</Nullable>`)
-- Architecture: MVVM. The view model base class `ObservableObject` is the minimal in-house implementation below; no external library is used
-- Verified on: .NET 10 / Windows 11. XAML was loaded with `XamlReader.Parse` for the measurements; compiled XAML was not measured. Not measured on .NET Framework 4.8 either
-- Scope: `IValueConverter` (converting a single value). Not covered: `IMultiValueConverter` for combining several values, the difference between the `ConvertBack` return values (`Binding.DoNothing` and `DependencyProperty.UnsetValue`), and number/date formats and cultures. The return values are measured in the [article on binding RadioButton to an enum](/articles/wpf-radiobutton-enum-binding/), and cultures in the [StringFormat article](/articles/wpf-binding-stringformat-number-currency-date/)
+The scope is `IValueConverter` (converting a single value).
+Not covered: `IMultiValueConverter` for combining several values, the difference between the `ConvertBack` return values (`Binding.DoNothing` and `DependencyProperty.UnsetValue`), and number/date formats and cultures.
+The return values are measured in the [article on binding RadioButton to an enum](/articles/wpf-radiobutton-enum-binding/), and cultures in the [StringFormat article](/articles/wpf-binding-stringformat-number-currency-date/).
 
 The C# code in this article refers to the following namespaces with `using`.
 In a project that uses the implicit `using` directives of .NET 6 and later (`<ImplicitUsings>enable</ImplicitUsings>`), the first two lines are unnecessary.
@@ -113,10 +108,6 @@ public sealed class OrderViewModel : ObservableObject
 
 `Statuses` feeds the choices of a `ComboBox`, and `StatusText` is the view-model-side display name compared with the converter later on.
 Why the `Status` setter also raises the change of `StatusText` is shown in that comparison.
-
----
-
-## Basic Usage
 
 `IValueConverter` has two methods: `Convert` from source to target, and `ConvertBack` from target to source.
 A converter from `bool` to `Visibility` looks like this.
@@ -451,7 +442,7 @@ With `Describe` as a static method, as in this article, both the converter and t
 
 ---
 
-## Summary
+## Set the Visibility Mapping Through Properties and the Display Name Through the Description Attribute
 
 For `bool` to `Visibility`, write one converter that holds the values for `true` and `false` in properties, and put instances with different property values in resources for the inverting and `Hidden` variants.
 Specifying inversion with `ConverterParameter=True` passes a string, so an implementation that compares with a `bool` does not invert and throws no exception.
@@ -459,3 +450,14 @@ To pass the value itself through `ConverterParameter`, pass an enum value with `
 
 Show enum display names with a converter that reads the `Description` attribute, and fall back to a displayable value instead of throwing for values without an attribute, undefined values, and `null`.
 Use a converter when the same conversion serves many screens or `ComboBox` items, and a view model property when it is also needed for tests or outside the screen; with the latter, raise the change of the display property in the setter of the property it depends on.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Architecture: MVVM.
+  The view model base class `ObservableObject` is the minimal in-house implementation shown in the Basic Usage section; no external library is used.
+- How it was measured: the eight tables and the screenshot were measured with the `ValueConverterScene` scene in `tools/screenshot-capture`.
+  XAML was loaded with `XamlReader.Parse` for the measurements; compiled XAML was not measured.
+  Not measured on .NET Framework 4.8 either.

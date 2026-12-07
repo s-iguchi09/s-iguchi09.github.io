@@ -7,24 +7,19 @@ image: /images/articles/wpf-ivalueconverter-visibility-enum-display-name/visibil
 excerpt: "IValueConverter で bool を Visibility に、enum を表示名に変える。反転と Hidden はプロパティで指定する。ConverterParameter=True が文字列で届いて反転しない落とし穴と、null を確かめない実装の例外を実測する。"
 ---
 
-## 概要
-
 ビューモデルの `bool` による要素の表示の切り替えと、列挙値の画面向けの表示名は、どちらも WPF では `IValueConverter` で書く。
 組み込みの `BooleanToVisibilityConverter` は `true` を `Visible`、`false` を `Collapsed` にする既定の変換しか持たず、反転も `Hidden` も指定できない。
-そのため自作することになるが、「`ConverterParameter=True` で反転を指定する」書き方は、`parameter` を `bool` と比べる実装では反転しない。
-XAML の属性に書いた `ConverterParameter` は文字列で届くからである。
-
-本記事では、反転と `Hidden` をコンバーターのプロパティで指定する `BoolToVisibilityConverter` と、`Description` 属性から表示名を引く `EnumDescriptionConverter` を書く。
-あわせて、`ConverterParameter` が届く型、`Hidden` と `Collapsed` の配置の違い、null を確かめない実装が属性の無い値や定義の無い値で投げる例外、ビューモデルに表示用のプロパティを持たせる方法との違いを実測で示す。
+そのため自作することになるが、XAML の属性に書いた `ConverterParameter` は文字列で届くため、「`ConverterParameter=True` で反転を指定する」書き方は、`parameter` を `bool` と比べる実装では反転しない。
+本記事では、反転と `Hidden` をコンバーターのプロパティで指定する `BoolToVisibilityConverter` と、`Description` 属性から表示名を引く `EnumDescriptionConverter` を書き、あわせて、`ConverterParameter` が届く型、`Hidden` と `Collapsed` の配置の違い、null を確かめない実装が属性の無い値や定義の無い値で投げる例外、ビューモデルに表示用のプロパティを持たせる方法との違いを実測で示す。
+対象は .NET 5 以降の WPF で（`Enum.GetValues<T>()` が .NET 5 以降の API であるため）、コード例は C# 8 以降と、null 許容参照型を有効にしたプロジェクト（`<Nullable>enable</Nullable>`）を前提にする。
 
 ---
 
-## 前提・対象環境
+## 基本の使い方
 
-- フレームワーク: .NET 5 以降の WPF（`Enum.GetValues<T>()` が .NET 5 以降の API であるため）。コード例は C# 8 以降と、null 許容参照型を有効にしたプロジェクト（`<Nullable>enable</Nullable>`）を前提にする
-- アーキテクチャ: MVVM。ビューモデルの基底クラス `ObservableObject` は下記の自前の最小実装で、外部のライブラリは使わない
-- 検証環境: .NET 10 / Windows 11。XAML は `XamlReader.Parse` で読み込んで測り、ビルドした XAML では測っていない。.NET Framework 4.8 でも測っていない
-- 扱う範囲: `IValueConverter`（値 1 つの変換）。複数の値を組み合わせる `IMultiValueConverter`、`ConvertBack` の戻り値（`Binding.DoNothing` と `DependencyProperty.UnsetValue`）の違い、数値や日付の書式とカルチャは扱わない。戻り値は [RadioButton を enum にバインドする記事](/ja/articles/wpf-radiobutton-enum-binding/)で、カルチャは [StringFormat の記事](/ja/articles/wpf-binding-stringformat-number-currency-date/)で測っている
+扱う範囲は `IValueConverter`（値 1 つの変換）である。
+複数の値を組み合わせる `IMultiValueConverter`、`ConvertBack` の戻り値（`Binding.DoNothing` と `DependencyProperty.UnsetValue`）の違い、数値や日付の書式とカルチャは扱わない。
+戻り値は [RadioButton を enum にバインドする記事](/ja/articles/wpf-radiobutton-enum-binding/)で、カルチャは [StringFormat の記事](/ja/articles/wpf-binding-stringformat-number-currency-date/)で測っている。
 
 本記事の C# のコードは、次の名前空間を `using` で参照する。
 .NET 6 以降の暗黙の `using`（`<ImplicitUsings>enable</ImplicitUsings>`）を使うプロジェクトでは、先頭の 2 行は不要である。
@@ -113,10 +108,6 @@ public sealed class OrderViewModel : ObservableObject
 
 `Statuses` は `ComboBox` の選択肢に、`StatusText` は後半でコンバーターと比べるビューモデル側の表示名に使う。
 `Status` のセッターが `StatusText` の変更も通知している理由は、後半の比較で示す。
-
----
-
-## 基本の使い方
 
 `IValueConverter` は、ソースからターゲットへの変換 `Convert` と、ターゲットからソースへの変換 `ConvertBack` の 2 つのメソッドを持つ。
 `bool` を `Visibility` に変えるコンバーターは次のとおりである。
@@ -451,7 +442,7 @@ public sealed class SilentOrderViewModel : ObservableObject
 
 ---
 
-## まとめ
+## Visibility の対応はプロパティで、表示名は Description 属性で指定する
 
 `bool` を `Visibility` にする変換は、`true` と `false` に対応する値をプロパティで持つコンバーターを 1 つ書き、反転用と `Hidden` 用はプロパティを変えたインスタンスをリソースに置いて使い分ける。
 `ConverterParameter=True` で反転を指定すると、値が文字列で届くため、`bool` と比べる実装では反転せず、例外も出ない。
@@ -459,3 +450,14 @@ public sealed class SilentOrderViewModel : ObservableObject
 
 列挙型の表示名は、`Description` 属性を読むコンバーターで出し、属性の無い値・定義の無い値・`null` でも例外を投げずに表示できる値に戻す。
 同じ変換を多くの画面や `ComboBox` の項目で使うならコンバーターを、テストや画面以外でも使うならビューモデルのプロパティを選び、後者では元のプロパティのセッターで表示用のプロパティの変更も通知する。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- アーキテクチャ: MVVM。
+  ビューモデルの基底クラス `ObservableObject` は「基本の使い方」の節に載せた自前の最小実装で、外部のライブラリは使わない。
+- 計測の方法: 8 つの表と画面の図は、`tools/screenshot-capture` の `ValueConverterScene` で計測した。
+  XAML は `XamlReader.Parse` で読み込んで測り、ビルドした XAML では測っていない。
+  .NET Framework 4.8 でも測っていない。

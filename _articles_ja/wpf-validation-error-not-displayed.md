@@ -8,36 +8,17 @@ excerpt: "検証コードは動いているのにエラーが画面に出ない�
 image: /images/articles/wpf-validation-error-not-displayed/validation-error-display.png
 ---
 
-## 概要
-
 必須チェックを書いたのに `TextBox` が赤くならない。
 症状はさらに 2 つに分かれる。
 検証コードにブレークポイントを置いても停止しない場合と、検証は動いていて `Validation.GetHasError` が `true` を返しているのに画面が変化しない場合である。
-
-いずれも検証ロジックの誤りではなく、WPF の入力検証が「エラーを発生させる経路」「エラーを保持する場所」「エラーを描画する場所」の 3 つに分かれていることに起因する。
-どれか 1 つが欠けても、残りは正常に動いたまま画面だけが無反応になる。
-
-本記事では、エラーが表示されない原因をこの 3 段階に分解して切り分け、`ValidationRule` / `IDataErrorInfo` / `INotifyDataErrorInfo` および例外・型変換による検証の使い分けを整理する。
-3 段階がすべて成立していても、既定の `ErrorTemplate` の仕様によりメッセージだけが出ないという症状も併せて扱う。
-記載した挙動・既定値は、いずれも .NET 10 / Windows 11 で実際に動かして確認した結果である（注意点の挙動は、その末尾の表にまとめた）。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF（挙動の確認環境は .NET 10 / Windows 11 の日本語環境）
-- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
-  記事の条件を再現した MVVM のサンプルで、「3 つの段階と、止まる場所」の節の実測の表の「`IDataErrorInfo` だけ」と「`INotifyDataErrorInfo` だけ」の 2 行と、`INotifyDataErrorInfo` の実装例を確かめ、.NET 10 と同じ結果を得た。
-  実装例では、起動直後に必須のメッセージが出て、21 文字で長さのメッセージに替わり、正しい値で消えた。
-  この実測の表の他の行と、「注意点」の節の表は .NET Framework では測っていない。
-- 言語: C# 12 以降 / XAML（コード例はコレクション式を使う。`net6.0` など既定の言語バージョンが C# 11 以前になる対象では、`[]` を `new()` に、スプレッド要素の `[.. messages]` を `new List<string>(messages)` に読み替える）
-- 対象機能: `Binding` の検証（`Validation` 添付プロパティ、`ValidationRule` 派生クラス、`IDataErrorInfo`、`INotifyDataErrorInfo`、`ValidatesOnExceptions`）
-- アーキテクチャ: MVVM（ViewModel が検証結果を保持する構成）
-- その他制約: 既定の `ErrorTemplate` を使う構成を基準とする。カスタムテンプレートは実装例で扱う
+本記事では、エラーが表示されない原因を、エラーの発生・保持・描画の 3 段階に分解して切り分け、`ValidationRule` / `IDataErrorInfo` / `INotifyDataErrorInfo` および例外・型変換による検証の使い分けを整理する。
+対象は .NET 6 以降の WPF で、コード例はコレクション式を使うため C# 12 以降が要る。
 
 ---
 
 ## 問題
+
+本記事は既定の `ErrorTemplate` を使う構成を基準とし、カスタムテンプレートは「3 段階を満たす実装」の節で扱う。
 
 同じ「名前が未入力」という状態に対して、バインディングの書き方と ViewModel が実装するインターフェイスだけを変えた 3 つの `TextBox` を縦に並べる。
 検証ロジックはいずれも「空文字なら必須エラーを 1 件返す」で同一である。
@@ -87,6 +68,9 @@ Notify.DataContext = new NotifyErrorAccount();  // INotifyDataErrorInfo を実�
 ---
 
 ## 3 つの段階と、止まる場所
+
+いずれも検証ロジックの誤りではなく、WPF の入力検証が「エラーを発生させる経路」「エラーを保持する場所」「エラーを描画する場所」の 3 つに分かれていることに起因する。
+どれか 1 つが欠けても、残りは正常に動いたまま画面だけが無反応になる。
 
 WPF の入力検証は、次の 3 段階が独立して成立して初めて画面に現れる。
 
@@ -231,6 +215,8 @@ WPF の入力検証は、次の 3 段階が独立して成立して初めて画�
 
 ## 3 段階を満たす実装
 
+`net6.0` など既定の言語バージョンが C# 11 以前になる対象では、コレクション式の `[]` を `new()` に、スプレッド要素の `[.. messages]` を `new List<string>(messages)` に読み替える。
+
 3 つを成立させたうえで、メッセージを表示する `ErrorTemplate` を用意する。
 既定の `ErrorTemplate` は赤枠だけであり、`Validation.Errors` の内容は画面に出ないためである。
 
@@ -297,7 +283,7 @@ public abstract class ValidatableBase : INotifyPropertyChanged, INotifyDataError
 各ライブラリでの書き方は次の記事で扱う（[WPF で CommunityToolkit.Mvvm と Prism のコマンドに InvalidateRequerySuggested が効かない理由](/ja/articles/wpf-mvvm-library-command-requery/)）。
 
 `SetErrors` に渡すプロパティ名は、バインディングのパスと完全に一致させる。
-不一致の場合の挙動は「注意点」で扱う。
+不一致の場合の挙動は「既定の ErrorTemplate・Mode・ErrorsChanged・例外・DataGrid などの落とし穴」で扱う。
 
 派生クラスでは、対象プロパティの検証だけを書く。
 
@@ -377,7 +363,7 @@ XAML 側では、メッセージを描く `ErrorTemplate` を定義して `Style
 
 ---
 
-## 注意点
+## 既定の ErrorTemplate・Mode・ErrorsChanged・例外・DataGrid などの落とし穴
 
 - **既定の `ErrorTemplate` はメッセージを表示しない。**
 既定のテンプレートはアドーナーレイヤー上の赤い枠だけを描く。
@@ -469,7 +455,7 @@ ViewModel の基底クラスが `INotifyDataErrorInfo` を実装していると�
 
 ---
 
-## まとめ
+## GetHasError の値で止まっている段階を切り分け、方式を選ぶ
 
 エラーが表示されないという症状は、まず `Validation.GetHasError` の値で切り分ける。
 
@@ -485,3 +471,17 @@ ViewModel の基底クラスが `INotifyDataErrorInfo` を実装していると�
 ViewModel が検証を担う新規実装では `INotifyDataErrorInfo` を採用する。
 入力書式のチェックを View 側で完結させたい場合に限り自作の `ValidationRule` を用い、ドメインモデルが setter で不変条件を守っている場合は `ValidatesOnExceptions` を併用する。
 既存資産が `IDataErrorInfo` に依存している場合は、`ValidatesOnDataErrors="True"` の指定漏れが無いかを最初に確認する。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11（日本語環境）
+- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
+  記事の条件を再現した MVVM のサンプルで、「3 つの段階と、止まる場所」の節の実測の表の「`IDataErrorInfo` だけ」と「`INotifyDataErrorInfo` だけ」の 2 行と、`INotifyDataErrorInfo` の実装例を確かめ、.NET 10 と同じ結果を得た。
+  実装例では、起動直後に必須のメッセージが出て、21 文字で長さのメッセージに替わり、正しい値で消えた。
+  この実測の表の他の行と、「既定の ErrorTemplate・Mode・ErrorsChanged・例外・DataGrid などの落とし穴」の節の表は .NET Framework では測っていない。
+- 対象コントロール・機能: `Binding` の検証（`Validation` 添付プロパティ、`ValidationRule` 派生クラス、`IDataErrorInfo`、`INotifyDataErrorInfo`、`ValidatesOnExceptions`）
+- アーキテクチャ: MVVM（ViewModel が検証結果を保持する構成）
+- 計測の方法: 2 つの画面の図と 2 つの表は、`tools/screenshot-capture` の `ValidationErrorNotDisplayedScene` で計測した。
+  記載した挙動・既定値は、いずれも .NET 10 / Windows 11 で実際に動かして確認した結果である（「既定の ErrorTemplate・Mode・ErrorsChanged・例外・DataGrid などの落とし穴」の節の挙動は、その末尾の表にまとめた）。
