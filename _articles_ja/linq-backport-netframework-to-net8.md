@@ -7,33 +7,11 @@ excerpt: ".NET 8 の ToDictionary 新オーバーロード（KeyValuePair 版・
 image: /images/articles/linq-backport-netframework-to-net8/linq-todictionary-without-selectors.png
 ---
 
-## 概要
-
 .NET 8 の LINQ には、新しい演算子がほとんど追加されていない。
 実質的な追加は、`KeyValuePair` やタプルのシーケンスをセレクタなしで辞書化する `ToDictionary` の**オーバーロード**である。
 つまりこのバージョンのバックポートで問われるのは、新しいアルゴリズムではなく「既存のメソッド群に新しいシグネチャを違和感なく同居させる」というシグネチャ設計である。
-
-本記事では、セレクタ不要の `ToDictionary`（`KeyValuePair` 版・タプル版）のポリフィル実装を示し、その設計判断を 3 つに分けて解説する。
-
-1. 既存の `ToDictionary(keySelector, valueSelector)` とのオーバーロード解決を衝突させない
-2. 実装内部の委譲では名前付き引数 `comparer:` で解決先を固定する
-3. `where TKey : notnull` 制約と戻り値型を本家に一致させ、null 許容解析の結果を揃える
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET Framework 4.8（バックポート先）/ .NET 8+（将来の移行先）
-- 対象: LINQ `ToDictionary` のセレクタ不要オーバーロード 4 シグネチャ（`KeyValuePair` 版・タプル版、それぞれ `IEqualityComparer<TKey>` オーバーロードを含む）
-- 方針: `#nullable enable` を適用し、`#if !NET8_0_OR_GREATER` で移行時に自動無効化する
-- 言語バージョン: `#nullable enable`・nullable 参照型注釈・`where TKey : notnull` 制約は C# 8.0 以上を要する。.NET Framework 4.8 の既定は C# 7.3 のため、`.csproj` の `LangVersion` を `8.0` 以上に設定する（`LangVersion` を明示しない古い非 SDK 形式プロジェクトでは特に注意する）
-- 検証環境: .NET 10 / Windows 11
-
-セレクタを省いた `ToDictionary`（比較子あり・なしの両方）を `net48`（ポリフィル）と `net10.0`（本家）で同じ入力に対して呼び、できあがった辞書と送出される例外を比べた。
-結果は次のとおり。
-
-- `KeyValuePair` 版とタプル版、およびそれぞれの `IEqualityComparer` オーバーロードは、両ターゲットで同じ結果になる。
-- キーが重複したときに送出される例外の型は、両ターゲットで一致する。
+対象は .NET Framework 4.8 で、.NET 8 以降へ移行すると `#if !NET8_0_OR_GREATER` で自動的に無効になる。
+`#nullable enable`・nullable 参照型注釈・`where TKey : notnull` 制約は C# 8.0 以上を要するため、`.csproj` の `LangVersion` を `8.0` 以上に設定する（.NET Framework 4.8 の既定は C# 7.3 で、`LangVersion` を明示しない古い非 SDK 形式プロジェクトでは特に注意する）。
 
 ---
 
@@ -88,7 +66,7 @@ image: /images/articles/linq-backport-netframework-to-net8/linq-todictionary-wit
 
 以下は、`KeyValuePair` 版とタプル版をそれぞれ比較子あり・なしで用意した、計 4 シグネチャのポリフィルである。
 `ICollection<T>` を実装するソースでは要素数から辞書の容量をあらかじめ確保し、本家と同様に不要な再ハッシュを避ける。
-既存の `ToDictionary` 呼び出しはそのまま残せるので、前提の `LangVersion` を設定したうえで、`LinqExtensions.Net8.cs` などのファイルを足すだけでよい。
+既存の `ToDictionary` 呼び出しはそのまま残せるので、冒頭の `LangVersion` を設定したうえで、`LinqExtensions.Net8.cs` などのファイルを足すだけでよい。
 .NET SDK 10.0.404 / Linux で、参照アセンブリを使って `net48` 向けに、このポリフィルと `keySelector` を渡す既存の呼び出し方 3 通り（`ToDictionary(k)`・`ToDictionary(k, v)`・`ToDictionary(k, comparer)`）を同じプロジェクトに並べたところ、曖昧さのエラーにならずにコンパイルが通った。
 
 ```csharp
@@ -299,7 +277,7 @@ var dictionary = query.ToDictionary(); // ここでソースが列挙される
 
 ---
 
-## 注意点
+## キーの重複と null、即時評価、既存の ToDictionary との使い分け
 
 - **既存の `ToDictionary` との使い分け**: 本オーバーロードは、要素がすでに `KeyValuePair` またはタプルの形になっている場合にのみ有効である。任意の要素型 `TSource` から辞書を作る場合は、従来どおりキーセレクタ（必要なら値セレクタ）を渡す既存の `ToDictionary` を使う。
 - **キーの重複は例外になる**: 実装は `Dictionary<TKey, TValue>.Add` を用いるため、キーが重複すると `ArgumentException` が発生する。この挙動は本家の `ToDictionary` と一致する。重複を許容して後勝ちにしたい場合は、`ToDictionary` ではなく手動で `dictionary[key] = value` を用いる。
@@ -320,7 +298,7 @@ var dictionary = query.ToDictionary(); // ここでソースが列挙される
 
 ---
 
-## まとめ
+## 第 1 引数型・名前付き引数・notnull 制約でシグネチャを本家に揃える
 
 .NET 8 のセレクタなし `ToDictionary` は「新しいアルゴリズム」ではなく「新しいシグネチャ」であり、バックポートの品質はシグネチャ設計で決まる。
 
@@ -332,6 +310,18 @@ var dictionary = query.ToDictionary(); // ここでソースが列挙される
 
 要素が対になっていない入力にはセレクタ付きの既存 `ToDictionary` を使い、対になっている入力にだけ本オーバーロードを使う。
 この使い分けを守れば、`#if !NET8_0_OR_GREATER` の移行ガードによって .NET 8 移行時にコード無修正で本家実装へ切り替わる。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: LINQ `ToDictionary` のセレクタ不要オーバーロード 4 シグネチャ（`KeyValuePair` 版・タプル版、それぞれ `IEqualityComparer<TKey>` オーバーロードを含む）
+- 計測の方法: `tools/screenshot-capture` の `LinqBackportNet8Scene` で、セレクタを省いた `ToDictionary`（比較子あり・なしの両方）を `net48`（ポリフィル）と `net10.0`（本家）で同じ入力に対して呼び、できあがった辞書と送出される例外を比べた。
+  結果は次のとおり。
+
+  - `KeyValuePair` 版とタプル版、およびそれぞれの `IEqualityComparer` オーバーロードは、両ターゲットで同じ結果になる。
+  - キーが重複したときに送出される例外の型は、両ターゲットで一致する。
 
 ---
 

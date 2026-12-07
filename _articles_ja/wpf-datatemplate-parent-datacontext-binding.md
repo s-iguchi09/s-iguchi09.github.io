@@ -8,24 +8,10 @@ excerpt: "DataTemplate 内でバインドしても親の ViewModel に届かな�
 image: /images/articles/wpf-datatemplate-parent-datacontext-binding/datatemplate-parent-binding.png
 ---
 
-## 概要
-
 `ItemsControl` や `ListBox` の `DataTemplate` に置いたボタンへ、親の ViewModel が持つコマンドをバインドしても実行されないことがある。
 バインド式の記述ミスが原因に見えるが、式は正しく評価されており、評価の起点となる `DataContext` が各アイテムへ切り替わっているために目的のメンバーへ届いていない。
 本記事では、この現象の原因を `DataContext` の継承の仕組みから説明し、`RelativeSource` / `ElementName` / `x:Reference` / `PlacementTarget` という 4 つの到達手段について、`DataTemplate` 内と `ContextMenu` / `ToolTip` 内での可否を実測した結果をもとに選択基準を整理する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF
-- 言語: C# 9 以降 / XAML（コード例は target-typed new と nullable 参照型の有効化を前提とする。C# 8 以前では型を明示し `!` を外して読み替える）
-- 対象機能: `ItemsControl` 系コントロールの `ItemTemplate` / `DataTemplate`、および `ContextMenu` / `ToolTip`
-- アーキテクチャ: MVVM（コマンドや共通の表示情報を、各アイテムではなく親の ViewModel が持つ構成）
-- 挙動の確認環境: .NET 10 / Windows 11
-- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
-  記事の条件を再現した MVVM のサンプルで、「原因・背景」の節の表のうち `{Binding DeleteCommand}` と `RelativeSource AncestorType=ItemsControl` の 2 行と、実装例の図の単位の表示、削除ボタンを押した結果を確かめ、.NET 10 と同じ結果を得た。
-  `ElementName=Root` の行は .NET Framework では測っていない。
+対象は .NET 6 以降の WPF で、コマンドや共通の表示情報を各アイテムではなく親の ViewModel が持つ MVVM の構成である。
 
 ---
 
@@ -206,7 +192,7 @@ public sealed class MeasurementListViewModel
 
 ---
 
-## 注意点
+## ElementName・ContextMenu・ToolTip・x:Reference で到達できる範囲と制約
 
 - **`ElementName` も `DataTemplate` の内側から解決できる。**
 `DataTemplate` は独自の XAML ネームスコープを持つが、WPF の `ElementName` 解決は外側のネームスコープまで探索するため、`{Binding DataContext.DeleteCommand, ElementName=RootWindow}` のような記述は `DataTemplate` 内でも機能する（.NET 10 / Windows 11 で確認）。
@@ -248,7 +234,7 @@ public sealed class MeasurementListViewModel
 | `x:Reference` | 到達可 | 到達可 | ポップアップの境界を越えられる | XAML 2009 の機能でドキュメント上の制約がある |
 | `PlacementTarget` + `Tag` | 該当なし | 到達可 | ポップアップで確実に動く | `Tag` を占有する。開くまで `PlacementTarget` が `null` |
 
-到達可否で選択肢を絞ったうえで、どの条件でどれを採るかは「まとめ」の選択基準に従う。
+到達可否で選択肢を絞ったうえで、どの条件でどれを採るかは「通常は RelativeSource、ポップアップの中では PlacementTarget.Tag で親へ届く」の選択基準に従う。
 
 `ContextMenu` から親の ViewModel へ到達する場合は、所有要素の `Tag` に親の `DataContext` を退避し、`PlacementTarget` 経由で読み出す。
 
@@ -286,7 +272,7 @@ public sealed class MeasurementListViewModel
 
 ---
 
-## まとめ
+## 通常は RelativeSource、ポップアップの中では PlacementTarget.Tag で親へ届く
 
 `DataTemplate` の中で親の ViewModel へバインドできない原因は、バインド式の記述ではなく `DataContext` の起点がアイテムへ切り替わっていることである。
 `Command` の場合はボタンが無効化されずに無反応となるため、症状ではなく出力ウィンドウの `DataItem` を見て判別する。
@@ -309,6 +295,19 @@ public sealed class MeasurementListViewModel
 
 構成として最も安定するのは、アイテムに対する操作をアイテム自身の ViewModel が持つ形にすることである。
 親のコマンドへ到達する記述が増えている場合は、そのコマンドをアイテムの ViewModel へ移せないかを先に検討する。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
+  記事の条件を再現した MVVM のサンプルで、「原因・背景」の節の表のうち `{Binding DeleteCommand}` と `RelativeSource AncestorType=ItemsControl` の 2 行と、実装例の図の単位の表示、削除ボタンを押した結果を確かめ、.NET 10 と同じ結果を得た。
+  `ElementName=Root` の行は .NET Framework では測っていない。
+- 対象コントロール・機能: `ItemsControl` 系コントロールの `ItemTemplate` / `DataTemplate`、および `ContextMenu` / `ToolTip`
+  コード例は C# 9 以降 / XAML で、target-typed new と nullable 参照型の有効化を前提とする（C# 8 以前では型を明示し `!` を外して読み替える）。
+- アーキテクチャ: MVVM（コマンドや共通の表示情報を、各アイテムではなく親の ViewModel が持つ構成）
+- 計測の方法: 「原因・背景」の節の表と、「実装例」の節の図は、`tools/screenshot-capture` の `DataTemplateParentBindingScene` で計測した。
 
 ---
 

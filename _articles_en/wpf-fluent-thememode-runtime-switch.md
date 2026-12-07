@@ -8,36 +8,11 @@ excerpt: "Parts of a WPF app stay Light after a ThemeMode switch to Dark. Measur
 image: /images/articles/wpf-fluent-thememode-runtime-switch/switched-main-window.png
 ---
 
-## Overview
-
 `Application.ThemeMode` can be rewritten while the app is running, which makes it usable for a light/dark toggle in a settings screen.
 For control colors and styles, however, the rewrite reaches only the Fluent resource dictionary placed in `Application.Resources`.
 Any part whose colors are decided without going through that dictionary stays Light after the switch.
-No exception is thrown and no binding error is written, so finding what failed to follow means searching the screen.
-
-In the configurations measured, the parts that do not follow fell into three groups of causes: the window carries its own Fluent dictionary, the Fluent dictionary is nested inside another dictionary, or a brush is pinned with `StaticResource`.
-A fourth case looks like a correct reference: a color taken from a `SystemColors` key does not follow even through `DynamicResource`, because the `SystemColors` values do not change with `ThemeMode`.
 This article measures what the `ThemeMode` switch actually replaces, derives a procedure for narrowing down the cause from that, and organizes the fix for each cause.
-
----
-
-## Prerequisites / Environment
-
-- Framework: WPF on .NET 9 or later (`net9.0-windows` or later; `ThemeMode` was added in .NET 9)
-- APIs covered: `Application.ThemeMode`, `Window.ThemeMode`, and the Fluent theme resource dictionaries
-- Architecture: the same for MVVM and code-behind (the switch itself is performed from code)
-- Verified on: .NET 10.0.10 / Windows 11 (the OS app mode is set to dark)
-- Build check: a new WPF project created with .NET SDK 10.0.302
-- Measurement: windows were opened with the whole app set to Light, then `Application.ThemeMode` was switched to Dark. Before and after the switch, the value of a brush referenced through `DynamicResource`, the order of the merged dictionaries in `Application.Resources`, and the type of the `Foreground` local value were read. The measurement is implemented as a scene in `tools/screenshot-capture`
-
-`ThemeMode` is published as an experimental API, and as [What's new in WPF for .NET 9](https://learn.microsoft.com/dotnet/desktop/wpf/whats-new/net90#thememode) states, accessing the `ThemeMode` properties from code produces error `WPF0001`.
-The project above confirmed that the `ThemeMode="Dark"` attribute in `App.xaml` alone does not trigger the error, while assigning `this.ThemeMode` in code-behind produces `error WPF0001`.
-A runtime switch is always performed from code, so suppressing this error cannot be avoided.
-The attribute is also on the `ThemeMode` struct ([ThemeMode Struct](https://learn.microsoft.com/dotnet/api/system.windows.thememode)), and in an ordinary class equivalent to a ViewModel, merely referencing `ThemeMode.Dark` produced the error.
-Inside a class derived from `Window`, on the other hand, referencing `ThemeMode.Dark` alone did not produce the error; it appeared on the line that accessed the property.
-With suppression in the project file, both built without errors.
-The code in this article wraps the relevant lines in `#pragma warning disable WPF0001`.
-When references are spread across classes, as in MVVM, specifying `<NoWarn>$(NoWarn);WPF0001</NoWarn>` in the project file is easier to manage.
+It targets WPF on .NET 9 or later (`net9.0-windows` or later; `ThemeMode` was added in .NET 9).
 
 ---
 
@@ -85,9 +60,14 @@ The second window keeps a light background and light buttons.
   <figcaption>SettingsWindow after the same switch (Window.ThemeMode="Light" is set). The entire window stays Light. Captured on .NET 10 / Windows 11.</figcaption>
 </figure>
 
+No exception is thrown and no binding error is written, so finding what failed to follow means searching the screen.
+
 ---
 
 ## What the Symptom Narrows Down
+
+In the configurations measured, the parts that do not follow fell into three groups of causes: the window carries its own Fluent dictionary, the Fluent dictionary is nested inside another dictionary, or a brush is pinned with `StaticResource`.
+A fourth case looks like a correct reference: a color taken from a `SystemColors` key does not follow even through `DynamicResource`, because the `SystemColors` values do not change with `ThemeMode`.
 
 The starting point for diagnosis is what gets replaced when `Application.ThemeMode` changes.
 The following table shows the contents of `Application.Resources.MergedDictionaries` read after setting the application-wide `ThemeMode` in sequence.
@@ -243,6 +223,15 @@ The difference between `StaticResource` and `DynamicResource` itself is covered 
 
 ## Implementation Example
 
+`ThemeMode` is published as an experimental API, and as [What's new in WPF for .NET 9](https://learn.microsoft.com/dotnet/desktop/wpf/whats-new/net90#thememode) states, accessing the `ThemeMode` properties from code produces error `WPF0001`.
+The project described in the "Environment tested" section confirmed that the `ThemeMode="Dark"` attribute in `App.xaml` alone does not trigger the error, while assigning `this.ThemeMode` in code-behind produces `error WPF0001`.
+A runtime switch is always performed from code, so suppressing this error cannot be avoided.
+The attribute is also on the `ThemeMode` struct ([ThemeMode Struct](https://learn.microsoft.com/dotnet/api/system.windows.thememode)), and in an ordinary class equivalent to a ViewModel, merely referencing `ThemeMode.Dark` produced the error.
+Inside a class derived from `Window`, on the other hand, referencing `ThemeMode.Dark` alone did not produce the error; it appeared on the line that accessed the property.
+With suppression in the project file, both built without errors.
+The code in this article wraps the relevant lines in `#pragma warning disable WPF0001`.
+When references are spread across classes, as in MVVM, specifying `<NoWarn>$(NoWarn);WPF0001</NoWarn>` in the project file is easier to manage.
+
 Removing per-window pinning in one place requires centralizing the switch and clearing each window's setting every time the application-level `ThemeMode` changes.
 The following `ApplyTheme` sets the application-wide `ThemeMode`, then for every window in `Application.Windows` resets `Window.ThemeMode` to `None` and removes Fluent dictionaries merged into `Window.Resources` by hand.
 
@@ -303,7 +292,7 @@ Brushes pinned by `StaticResource` are not fixed by this method either.
 
 ---
 
-## Caveats
+## Per-window fixes being cleared, how None behaves, the experimental API, and ThemeMode.System
 
 - **Windows that intentionally pin their colors are released as well.** `ApplyTheme` resets `Window.ThemeMode` to `None` without exception. If a window must always appear in Light, a condition that excludes it is needed.
 - **Once the application sets `ThemeMode`, setting `None` on a window does not remove Fluent.** When the application-level value is not `None`, the application's Fluent theme is applied even to a window set to `None` ([ThemeMode.None remarks](https://learn.microsoft.com/dotnet/api/system.windows.thememode.none)).
@@ -320,7 +309,7 @@ Merged dictionary and TextFillColorPrimaryBrush value when Application.ThemeMode
 
 ---
 
-## Summary
+## Switching swaps the Fluent dictionary, so set ThemeMode only on the application
 
 Switching `Application.ThemeMode` swaps the Fluent dictionary directly under `Application.Resources` from the Light version to the Dark version.
 The cause of any part that does not follow can be identified by reading `Window.ThemeMode`, the merged dictionary structure, and the type of the `Foreground` local value, as `DumpThemeState` does.
@@ -329,6 +318,18 @@ When a window holds a Fluent dictionary, the code that resets `Window.ThemeMode`
 When the Fluent dictionary is nested, the dictionary structure needs fixing so that `ThemeMode` alone manages it.
 When a brush is pinned, the pinned reference is replaced with `DynamicResource` or `SetResourceReference`.
 For an app that expects runtime switching, the appropriate default is to set `ThemeMode` only at the application level, not to merge Fluent dictionaries by hand, and to reference theme-dependent colors through `DynamicResource`.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10.0.10 / Windows 11 (the OS app mode is set to dark)
+  The build was checked with a new WPF project created with .NET SDK 10.0.302.
+- Target control / feature: `Application.ThemeMode`, `Window.ThemeMode`, and the Fluent theme resource dictionaries
+- Architecture: the same for MVVM and code-behind (the switch itself is performed from code)
+- How it was measured: windows were opened with the whole app set to Light, then `Application.ThemeMode` was switched to Dark.
+  Before and after the switch, the value of a brush referenced through `DynamicResource`, the order of the merged dictionaries in `Application.Resources`, and the type of the `Foreground` local value were read.
+  The measurement is implemented as the `FluentThemeModeSwitchScene` scene in `tools/screenshot-capture`
 
 ---
 

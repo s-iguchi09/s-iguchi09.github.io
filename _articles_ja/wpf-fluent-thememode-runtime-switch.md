@@ -7,36 +7,11 @@ excerpt: "Application.ThemeMode を Dark に切り替えても、一部のウィ
 image: /images/articles/wpf-fluent-thememode-runtime-switch/switched-main-window.png
 ---
 
-## 概要
-
 `Application.ThemeMode` は実行中にも書き換えられるため、設定画面にライトとダークの切り替えを置く実装に使える。
 ただし、コントロールの色とスタイルについて書き換えが届くのは、`Application.Resources` に置かれた Fluent のリソースディクショナリだけである。
 その辞書を経由せずに色を決めている部分は、切り替えても Light のまま残る。
-例外は発生せず、バインディングエラーも出力されないため、どこが追従していないのかを画面から探すことになる。
-
-測った構成では、追従しない原因は 3 系統に分かれた。ウィンドウ側が自前の Fluent 辞書を持っている場合、Fluent 辞書を別の辞書の中にネストしている場合、ブラシを `StaticResource` で固定している場合である。
-このほか、参照の書き方は正しく見える 4 つ目の場合がある。`SystemColors` のキーから取った色は、`DynamicResource` で参照していても追従しない。`SystemColors` の値が `ThemeMode` で変わらないためである。
 本記事では、`ThemeMode` の切り替えが何を差し替えているかを実測で示し、そこから原因を絞り込む手順と、原因ごとの対処を整理する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 9 以降の WPF（`net9.0-windows` 以降。`ThemeMode` は .NET 9 で追加された）
-- 対象 API: `Application.ThemeMode`、`Window.ThemeMode`、Fluent テーマのリソースディクショナリ
-- アーキテクチャ: MVVM・コードビハインドのいずれでも同じ（切り替え処理はコードから行う）
-- 検証環境: .NET 10.0.10 / Windows 11（OS の「アプリのモード」はダーク）
-- ビルドの確認: .NET SDK 10.0.302 で新規作成した WPF プロジェクト
-- 計測方法: アプリ全体を Light にした状態でウィンドウを開き、`Application.ThemeMode` を Dark へ切り替えた。切り替えの前後で、`DynamicResource` で参照したブラシの値、`Application.Resources` のマージ辞書の並び、`Foreground` のローカル値の型を読み出した。この計測は `tools/screenshot-capture` のシーンとして実装している
-
-`ThemeMode` は実験的 API として公開されており、[.NET 9 の WPF における変更点](https://learn.microsoft.com/dotnet/desktop/wpf/whats-new/net90#thememode)が述べるとおり、コードから `ThemeMode` プロパティにアクセスするとエラー `WPF0001` になる。
-上記のプロジェクトで確かめたところ、`App.xaml` の `ThemeMode="Dark"` 属性だけではエラーにならず、コードビハインドで `this.ThemeMode` に代入した時点で `error WPF0001` となった。
-実行時の切り替えは必ずコードから行うため、このエラーの抑制は避けられない。
-属性は `ThemeMode` 構造体にも付いており（[ThemeMode 構造体](https://learn.microsoft.com/dotnet/api/system.windows.thememode)）、ViewModel に相当する通常のクラスでは `ThemeMode.Dark` を参照しただけでエラーになった。
-一方、`Window` の派生クラスの中では、`ThemeMode.Dark` の参照だけではエラーにならず、プロパティにアクセスした行でエラーになった。
-プロジェクトファイルで抑制した場合は、どちらもエラーなくビルドできた。
-本記事のコードは該当箇所を `#pragma warning disable WPF0001` で囲んでいる。
-MVVM のように参照箇所がクラスをまたいで散らばる場合は、プロジェクトファイルに `<NoWarn>$(NoWarn);WPF0001</NoWarn>` を指定するほうが扱いやすい。
+対象は .NET 9 以降の WPF（`net9.0-windows` 以降で、`ThemeMode` は .NET 9 で追加された）である。
 
 ---
 
@@ -84,9 +59,17 @@ Application.Current.ThemeMode = ThemeMode.Dark;
   <figcaption>同じ切り替えの後の SettingsWindow（Window.ThemeMode="Light" を指定）。ウィンドウ全体が Light のまま残る。.NET 10 / Windows 11 で撮影。</figcaption>
 </figure>
 
+例外は発生せず、バインディングエラーも出力されないため、どこが追従していないのかを画面から探すことになる。
+
 ---
 
 ## 症状から絞り込めること
+
+測った構成では、追従しない原因は 3 系統に分かれた。
+ウィンドウ側が自前の Fluent 辞書を持っている場合、Fluent 辞書を別の辞書の中にネストしている場合、ブラシを `StaticResource` で固定している場合である。
+このほか、参照の書き方は正しく見える 4 つ目の場合がある。
+`SystemColors` のキーから取った色は、`DynamicResource` で参照していても追従しない。
+`SystemColors` の値が `ThemeMode` で変わらないためである。
 
 切り分けの起点は、`Application.ThemeMode` を変えたときに何が差し替わるかである。
 アプリ全体の `ThemeMode` を順に設定し、`Application.Resources.MergedDictionaries` の中身を読み出した結果を次に示す。
@@ -242,6 +225,15 @@ TextFillColorPrimaryBrush を参照方法ごとに Foreground へ設定し、Sys
 
 ## 実装例
 
+`ThemeMode` は実験的 API として公開されており、[.NET 9 の WPF における変更点](https://learn.microsoft.com/dotnet/desktop/wpf/whats-new/net90#thememode)が述べるとおり、コードから `ThemeMode` プロパティにアクセスするとエラー `WPF0001` になる。
+「検証した環境」に書いたプロジェクトで確かめたところ、`App.xaml` の `ThemeMode="Dark"` 属性だけではエラーにならず、コードビハインドで `this.ThemeMode` に代入した時点で `error WPF0001` となった。
+実行時の切り替えは必ずコードから行うため、このエラーの抑制は避けられない。
+属性は `ThemeMode` 構造体にも付いており（[ThemeMode 構造体](https://learn.microsoft.com/dotnet/api/system.windows.thememode)）、ViewModel に相当する通常のクラスでは `ThemeMode.Dark` を参照しただけでエラーになった。
+一方、`Window` の派生クラスの中では、`ThemeMode.Dark` の参照だけではエラーにならず、プロパティにアクセスした行でエラーになった。
+プロジェクトファイルで抑制した場合は、どちらもエラーなくビルドできた。
+本記事のコードは該当箇所を `#pragma warning disable WPF0001` で囲んでいる。
+MVVM のように参照箇所がクラスをまたいで散らばる場合は、プロジェクトファイルに `<NoWarn>$(NoWarn);WPF0001</NoWarn>` を指定するほうが扱いやすい。
+
 ウィンドウ側の固定をまとめて外すには、切り替えの処理を 1 か所に集め、アプリ側の `ThemeMode` を変えるたびに各ウィンドウの指定も外す。
 次の `ApplyTheme` は、アプリ全体の `ThemeMode` を設定したうえで、`Application.Windows` のすべてのウィンドウについて `Window.ThemeMode` を `None` に戻し、`Window.Resources` に手でマージされた Fluent 辞書を取り除く。
 
@@ -302,7 +294,7 @@ Light のアプリで ApplyTheme(ThemeMode.Dark) を呼んだときの、ウィ�
 
 ---
 
-## 注意点
+## ウィンドウ単位の固定の解除、None の効き方、実験的 API、ThemeMode.System
 
 - **ウィンドウ単位で意図的に配色を固定しているウィンドウも解除される。** `ApplyTheme` は例外なく `Window.ThemeMode` を `None` に戻す。常に Light で表示したいウィンドウがある場合は、そのウィンドウを除外する条件を加える必要がある。
 - **アプリ側で `ThemeMode` を設定すると、ウィンドウに `None` を指定しても Fluent は外れない。** アプリ側が `None` 以外のときは、`None` のウィンドウにもアプリ側の Fluent テーマが適用される（[ThemeMode.None の解説](https://learn.microsoft.com/dotnet/api/system.windows.thememode.none)）。
@@ -319,7 +311,7 @@ Application.ThemeMode に System を設定したときの、マージされた�
 
 ---
 
-## まとめ
+## 切り替えは Fluent 辞書の入れ替えであり、ThemeMode はアプリ側だけに置く
 
 `Application.ThemeMode` の切り替えは、`Application.Resources` 直下の Fluent 辞書を Light 版から Dark 版へ入れ替える操作である。
 追従しない部分の原因は、`DumpThemeState` のように `Window.ThemeMode`・マージ辞書の構成・`Foreground` のローカル値の型を読み出せば特定できる。
@@ -328,6 +320,18 @@ Application.ThemeMode に System を設定したときの、マージされた�
 Fluent 辞書がネストしている場合は、辞書の構成を直して `ThemeMode` に管理を一本化する。
 ブラシを固定している場合は、`DynamicResource` または `SetResourceReference` に置き換える。
 実行時の切り替えを前提とするアプリでは、`ThemeMode` をアプリ側だけに設定し、Fluent 辞書を手でマージせず、テーマで変わる色を `DynamicResource` で参照する構成を既定とするのが妥当である。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10.0.10 / Windows 11（OS の「アプリのモード」はダーク）
+  ビルドの確認には、.NET SDK 10.0.302 で新規作成した WPF プロジェクトを使った。
+- 対象コントロール・機能: `Application.ThemeMode`、`Window.ThemeMode`、Fluent テーマのリソースディクショナリ
+- アーキテクチャ: MVVM・コードビハインドのいずれでも同じ（切り替え処理はコードから行う）
+- 計測の方法: アプリ全体を Light にした状態でウィンドウを開き、`Application.ThemeMode` を Dark へ切り替えた。
+  切り替えの前後で、`DynamicResource` で参照したブラシの値、`Application.Resources` のマージ辞書の並び、`Foreground` のローカル値の型を読み出した。
+  この計測は `tools/screenshot-capture` の `FluentThemeModeSwitchScene` として実装している
 
 ---
 

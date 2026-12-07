@@ -7,26 +7,12 @@ excerpt: "Why a WPF Label hides underscores: ContentPresenter.RecognizesAccessKe
 image: /images/articles/wpf-label-underscore-issue/label-underscore-rendering.png
 ---
 
-## Overview
-
 When a string containing `_` (underscore) is set as the `Content` of a WPF `Label` control, the underscore is not rendered and disappears from the display.
-This behavior is by design in WPF. This article explains the cause and the representative workarounds.
+This behavior is by design in WPF.
+This article explains the cause and the representative workarounds.
 
 The issue is commonly treated as specific to `Label`, but the same result occurs on several other controls including `Button` and `CheckBox`.
 This article establishes the affected range of controls through measurement, then presents four workarounds and the criteria for choosing among them.
-
----
-
-## Prerequisites / Environment
-
-- Framework / Language: .NET 10 / C# / WPF / XAML
-- Target controls: standard controls whose default template sets `ContentPresenter.RecognizesAccessKey` to `True` — `Label`, `Button`, `CheckBox`, `RadioButton`, `ToggleButton`, and the `Header` of `GroupBox`, `Expander`, `TabItem`, and `MenuItem`
-- Architecture: Applies to both MVVM and code-behind approaches
-- Verification environment: Windows 11, default theme (Aero2), display scaling 100%
-- Prior knowledge: WPF basics, XAML fundamentals
-
-The figures and measured values in this article were captured by actually running an application in the environment above.
-**Other versions and themes were not verified.** Because the behavior depends on `RecognizesAccessKey` in the default templates, results can differ where the theme or `ControlTemplate` has been replaced.
 
 ---
 
@@ -321,7 +307,7 @@ The relationship between control choice and rendering cost is covered in detail 
 
 ---
 
-## Notes and Limitations
+## Workaround 3's scope, double substitution, other controls, and keyboard operation
 
 - A `ContentTemplate` in Workaround 3 also applies when `Content` is something other than a string, so confirm that the bound data type is `string` before applying it.
 - When substituting `_` with `__` on the ViewModel side, leave the original property that value objects and business logic read untouched and add a separate display-only property. Applying the substitution twice to the same value yields `____`.
@@ -331,13 +317,25 @@ The relationship between control choice and rendering cost is covered in detail 
 
 ---
 
-## Summary
+## The cause is RecognizesAccessKey; the deciding question is the access key
 
 An underscore disappears from a WPF `Label` because the `ContentPresenter` in the default template has `RecognizesAccessKey="True"` and renders the string as `AccessText`.
 This is not specific to `Label`: `Button`, `CheckBox` and `RadioButton`, as well as the `Header` of `GroupBox`, `Expander`, `TabItem` and `MenuItem`, all behave the same way.
 
 The deciding question is whether access keys are used. If they are, Workaround 1 is the answer; if not, pick among Workarounds 2 through 4 by how much of `Label`'s appearance you want to keep.
 On screens handling dynamic data, Workaround 3 is the default choice, addressing both display correctness and rendering cost.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11, default theme (Aero2), display scaling 100%
+- Target control / feature: standard controls whose default template sets `ContentPresenter.RecognizesAccessKey` to `True` — `Label`, `Button`, `CheckBox`, `RadioButton`, `ToggleButton`, and the `Header` of `GroupBox`, `Expander`, `TabItem`, and `MenuItem`
+- Architecture: Applies to both MVVM and code-behind approaches
+- How it was measured: the figures were captured with the `LabelUnderscoreScene` scene in `tools/screenshot-capture`, and the layout times in "Side Effect on Rendering Cost" were measured with `LabelVsTextBlockScene`.
+  The figures and measured values in this article were captured by actually running an application in the environment above.
+  **Other versions and themes were not verified.**
+  Because the behavior depends on `RecognizesAccessKey` in the default templates, results can differ where the theme or `ControlTemplate` has been replaced.
 
 ---
 
