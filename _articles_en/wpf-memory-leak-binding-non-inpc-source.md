@@ -12,7 +12,7 @@ After a report window is opened and closed, the view model of the closed window 
 In this measurement on .NET 10, one cause was a `OneWay` or `TwoWay` binding to a property of an object that does not implement `INotifyPropertyChanged` (INPC below).
 It targets WPF on .NET, and the code examples use collection expressions and therefore assume C# 12 or later (available by default when targeting .NET 8 or later).
 This article traces the reference path that still leads to the source after the window closes by reading WPF's internal table, then compares by measurement which bindings leave the source behind and which do not.
-The fix is to implement INPC on per-window sources, or to bind values that do not change while displayed with `OneTime`.
+The fix is to implement INPC on per-window sources, or to bind display-only values that do not change while displayed with `OneTime`.
 
 ---
 
@@ -312,7 +312,7 @@ This approach is limited to display-only elements.
 
 ---
 
-## Implement INPC on per-window sources and use OneTime for values that do not change while displayed
+## Implement INPC on per-window sources and use OneTime for display-only values that do not change
 
 In the measurement, when the object owning a property bound with `OneWay` or `TwoWay` did not implement INPC, that object became a key in the registration table of a `PropertyDescriptor` that was reused for that property.
 That object is not necessarily the `DataContext`; it can be an object in the middle of the path, such as the `List<T>` in `{Binding Rows.Count}`.

@@ -11,7 +11,7 @@ image: /images/articles/wpf-memory-leak-binding-non-inpc-source/binding-non-inpc
 今回の .NET 10 の計測では、原因の一つは、`INotifyPropertyChanged`（以下 INPC）を実装していないオブジェクトのプロパティへの `OneWay`・`TwoWay` のバインドだった。
 対象は WPF（.NET）で、コード例はコレクション式を使うため、C# 12 以降（.NET 8 以降を対象にすれば既定で使える）を前提とする。
 本記事では、閉じた後もソースへたどれる参照の経路を WPF の内部の表を読んで確かめたうえで、どの書き方でソースが残り、どの書き方で残らないかを実測で比べる。
-対処は、画面ごとのソースに INPC を実装するか、表示中に変化しない値を `OneTime` でバインドすることである。
+対処は、画面ごとのソースに INPC を実装するか、書き戻しの要らない、表示中に変化しない値を `OneTime` でバインドすることである。
 
 ---
 
@@ -311,7 +311,7 @@ XAML は `{Binding RowCount}` にする。
 
 ---
 
-## 画面ごとのソースには INPC を実装し、表示中に変化しない値は OneTime にする
+## 画面ごとのソースには INPC を実装し、書き戻さない不変の値は OneTime にする
 
 計測では、`OneWay`・`TwoWay` でバインドしたプロパティを持つオブジェクトが INPC を実装していないと、そのオブジェクトは同じプロパティに対して使い回される `PropertyDescriptor` の登録表に、キーとして入っていた。
 このオブジェクトは `DataContext` とは限らず、`{Binding Rows.Count}` の `List<T>` のようにパスの途中のオブジェクトのこともある。
