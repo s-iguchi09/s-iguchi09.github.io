@@ -432,7 +432,7 @@ namespace System.Linq
   `TakeLast` / `SkipLast` は件数指定の端の扱いを自作の実装で誤りやすいため、0・要素数（5）を超える件数（10）・負数を重点的に比べている。
   あわせて、4 メソッドがそれぞれどのターゲット（`net46`・`net47`・`net471`・`net48`・`net10.0`）の BCL にあるかと、プロジェクト形式（`net48` の SDK 形式と従来形式の `v4.8`）によるシンボル定義の違いも、実際にビルドして調べた。
   従来形式の構成は、`dotnet build` ではなく Visual Studio に付属する MSBuild でビルドした。
-  計測シーンの外では、`DisableImplicitFrameworkDefines` を切り替えた `NETCOREAPP` の定義、独自名前空間の `using` を残したときの `CS0246`、列挙の途中でソースを書き換えたときの `TakeLast` の結果は、`net10.0` の小さなコンソールアプリを .NET SDK 10.0.402 でビルドして確かめた。
+  計測シーンの外では、`DisableImplicitFrameworkDefines` を切り替えた `NETCOREAPP` の定義、単一階層の独自名前空間の `using` を残したときの `CS0246`、列挙の途中でソースを書き換えたときの `TakeLast` の結果は、`net10.0` の小さなコンソールアプリを .NET SDK 10.0.402 でビルドして確かめた。
 
 ---
 

@@ -434,7 +434,7 @@ When methods from .NET 6 and later are also needed, the same principles carry ov
   Edge counts are easy to get wrong in a hand-written `TakeLast` / `SkipLast`, so 0, a count (10) beyond the element count (5), and negative counts were compared in particular.
   Which targets (`net46`, `net47`, `net471`, `net48`, `net10.0`) have the four methods in the BCL, and how the project format (`net48` as an SDK-style project and as a legacy-format `v4.8` project) affects symbol definitions, were also checked by actually building.
   The legacy-format configurations were built with the MSBuild that ships with Visual Studio, not with `dotnet build`.
-  Outside the measurement scene, the definition of `NETCOREAPP` with `DisableImplicitFrameworkDefines` toggled, the `CS0246` from leaving a `using` for a custom namespace, and the result of `TakeLast` when the source is rewritten mid-enumeration were checked by building a small `net10.0` console app with .NET SDK 10.0.402.
+  Outside the measurement scene, the definition of `NETCOREAPP` with `DisableImplicitFrameworkDefines` toggled, the `CS0246` from leaving a `using` for a single-level custom namespace, and the result of `TakeLast` when the source is rewritten mid-enumeration were checked by building a small `net10.0` console app with .NET SDK 10.0.402.
 
 ---
 
