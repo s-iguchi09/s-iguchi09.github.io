@@ -13,11 +13,15 @@ verifies:
   - "空の並びに対する TakeLast"
   - "SkipLast(0) が元の配列そのものを返すか（本家は別のイテレーターを返す）"
   - "NET471_OR_GREATER が SDK 形式の暗黙定義に依存しており、それを切った場合と従来形式では同じソースが CS0121 になること、および DefineConstants で明示すれば通ること"
+  - "列挙の途中でソースの配列を書き換えたときの TakeLast の結果が、本家とポリフィルで異なること"
+  - "net10.0 で、NETCOREAPP が SDK の暗黙定義であり、DisableImplicitFrameworkDefines で切ると System.Linq に置いたポリフィルが本家と衝突すること"
+  - "net10.0 で、ポリフィルだけを置いた独自名前空間の using を残すと、単一階層では CS0246、親の名前空間が残る入れ子では CS0234 になり、using を消せば通ること"
 images:
   - "images/articles/linq-backport-netframework-to-net5/linq-append-prepend-takelast-skiplast.png"
   - "images/articles/linq-backport-netframework-to-net5/linq-net5-bcl-availability.svg"
   - "images/articles/linq-backport-netframework-to-net5/linq-net5-polyfill-parity.svg"
   - "images/articles/linq-backport-netframework-to-net5/linq-net5-project-format.svg"
+  - "images/articles/linq-backport-netframework-to-net5/linq-net5-migration.svg"
 tables:
   - "_includes/tables/articles/linq-backport-netframework-to-net5/linq-net5-bcl-availability.en.md"
   - "_includes/tables/articles/linq-backport-netframework-to-net5/linq-net5-bcl-availability.ja.md"
@@ -25,3 +29,5 @@ tables:
   - "_includes/tables/articles/linq-backport-netframework-to-net5/linq-net5-polyfill-parity.ja.md"
   - "_includes/tables/articles/linq-backport-netframework-to-net5/linq-net5-project-format.en.md"
   - "_includes/tables/articles/linq-backport-netframework-to-net5/linq-net5-project-format.ja.md"
+  - "_includes/tables/articles/linq-backport-netframework-to-net5/linq-net5-migration.en.md"
+  - "_includes/tables/articles/linq-backport-netframework-to-net5/linq-net5-migration.ja.md"

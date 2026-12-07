@@ -32,7 +32,9 @@ Whether these four exist in the .NET Framework BCL is settled by compiling again
 
 {% include tables/articles/linq-backport-netframework-to-net5/linq-net5-bcl-availability.en.md %}
 
-Code calling each method without a polyfill, compiled and recorded as to whether it built. <code>yes</code> means the method exists in the BCL of that TFM. Measured with .NET SDK 10.0.302.
+Code calling each method without a polyfill, compiled and recorded as to whether it built.
+<code>yes</code> means the method exists in the BCL of that TFM.
+Measured with .NET SDK 10.0.402.
 {: .table-caption}
 
 **`Append` and `Prepend` are available from .NET Framework 4.7.1 onward**: the "Applies to" list of [`Enumerable.Append`](https://learn.microsoft.com/dotnet/api/system.linq.enumerable.append) names .NET Framework 4.7.1 and later, where the methods are part of the framework itself.
@@ -209,10 +211,14 @@ Two structural traits carry the design principles explained below: every method 
 
 {% include tables/articles/linq-backport-netframework-to-net5/linq-net5-polyfill-parity.en.md %}
 
-The four methods applied to <code>1..5</code>, and <code>TakeLast</code> to an empty sequence, with <code>net48</code> (polyfill for <code>TakeLast</code> / <code>SkipLast</code>, BCL for <code>Append</code> / <code>Prepend</code>) and the <code>net10.0</code> built-in run through the same driver. Whether <code>SkipLast(0)</code> returns the original sequence itself (the same instance) was compared too. They agree including counts of <code>0</code>, <code>10</code> (beyond the element count of 5), and negative. Measured with .NET SDK 10.0.302.
+The four methods applied to <code>1..5</code>, and <code>TakeLast</code> to an empty sequence, with <code>net48</code> (polyfill for <code>TakeLast</code> / <code>SkipLast</code>, BCL for <code>Append</code> / <code>Prepend</code>) and the <code>net10.0</code> built-in run through the same driver.
+Whether <code>SkipLast(0)</code> returns the original sequence itself (the same instance) was compared too.
+They agree including counts of <code>0</code>, <code>10</code> (beyond the element count of 5), and negative.
+The last row rewrites the last element of the array to <code>9</code> after reading the first item of <code>TakeLast(2)</code> on <code>&#123; 1, 2, 3 &#125;</code>, and only that row differs.
+Measured with .NET SDK 10.0.402.
 {: .table-caption}
 
-Agreement including the edge cases is the point of this table.
+Agreement including the edge cases, except for the last row that rewrites the source mid-enumeration, is the point of this table.
 Behaviors such as `TakeLast(-1)` returning an empty sequence and `SkipLast(-1)` returning everything do not follow automatically from matching the signatures.
 
 ---
@@ -376,6 +382,17 @@ namespace System.Linq
 
 In an SDK-style project, the SDK defines the `NETCOREAPP` symbol implicitly when building for .NET Core or .NET 5+ ([preprocessor symbols](https://learn.microsoft.com/dotnet/standard/frameworks#preprocessor-symbols)).
 As with `NET471_OR_GREATER`, turning the implicit definitions off with `DisableImplicitFrameworkDefines` leaves it undefined, so the polyfill stays after migration.
+The following table shows the results of building on the target `net10.0` with the polyfill's namespace, whether its `using` remains, and the implicit definitions varied.
+
+{% include tables/articles/linq-backport-netframework-to-net5/linq-net5-migration.en.md %}
+
+The polyfill (<code>TakeLast</code>) wrapped in <code>#if !NETCOREAPP</code>, built for <code>net10.0</code> in five configurations that vary its namespace, whether the <code>using</code> for it remains, and <code>DisableImplicitFrameworkDefines</code>.
+The "symbol" column is judged from which branch the <code>#warning</code> placed in the source came from.
+Measured with .NET SDK 10.0.402.
+{: .table-caption}
+
+With the implicit definitions off, the polyfill in `System.Linq` collides with the built-in method and fails with `CS0121` (row 2).
+With the polyfill in a custom namespace, leaving its `using` in place fails with `CS0246` for a single-level namespace and with `CS0234` for a nested one whose parent remains (rows 3 and 4).
 
 | Build environment | Result of `#if !NETCOREAPP` | Behavior |
 | --- | --- | --- |
@@ -399,7 +416,7 @@ The choice of version-specific symbols (`NET6_0_OR_GREATER` and friends) is cove
 - **Performance optimizations are simpler than the originals**: the built-in implementations special-case `IList<T>` sources and more.
   This polyfill is generic-only.
   Certain collection types may run slower than on modern .NET.
-  The results matched for the inputs compared in the table.
+  The results matched for the inputs in the polyfill-versus-built-in table, except for its last row.
   Rewriting the source in the middle of enumeration, however, gives different results.
   With `TakeLast(2)` on the array `{ 1, 2, 3 }`, setting the last element to `9` after reading the first item made the built-in method, which reads each element from the array when it fetches it, return `2, 9`, while the polyfill returned the `2, 3` it had already read.
 
@@ -427,14 +444,14 @@ When methods from .NET 6 and later are also needed, the same principles carry ov
 
 ## Environment tested
 
-- Tested on: .NET 10 / Windows 11 (.NET SDK 10.0.302)
+- Tested on: .NET 10 / Windows 11 (.NET SDK 10.0.402)
 - Target control / feature: LINQ `Append`, `Prepend`, `TakeLast`, `SkipLast`
-- How it was measured: the BCL availability table, the project format table, the polyfill-versus-built-in table, and the figure come from `LinqBackportNet5Scene` in `tools/screenshot-capture`.
+- How it was measured: the BCL availability table, the project format table, the polyfill-versus-built-in table, the post-migration build table, and the figure come from `LinqBackportNet5Scene` in `tools/screenshot-capture`.
   A `net48` build (the polyfill for `TakeLast` / `SkipLast`, and the BCL versions of `Append` / `Prepend`, which exist from .NET Framework 4.7.1) was run on the same input as a `net10.0` build, and the results compared.
   Edge counts are easy to get wrong in a hand-written `TakeLast` / `SkipLast`, so 0, a count (10) beyond the element count (5), and negative counts were compared in particular.
   Which targets (`net46`, `net47`, `net471`, `net48`, `net10.0`) have the four methods in the BCL, and how the project format (`net48` as an SDK-style project and as a legacy-format `v4.8` project) affects symbol definitions, were also checked by actually building.
   The legacy-format configurations were built with the MSBuild that ships with Visual Studio, not with `dotnet build`.
-  Outside the measurement scene, the definition of `NETCOREAPP` with `DisableImplicitFrameworkDefines` toggled, the `CS0246` from leaving a `using` for a single-level custom namespace, and the result of `TakeLast` when the source is rewritten mid-enumeration were checked by building a small `net10.0` console app with .NET SDK 10.0.402.
+  The post-migration build table builds configurations targeting `net10.0`, varying the polyfill's namespace, whether the `using` for it remains, and `DisableImplicitFrameworkDefines`, with `dotnet build`.
 
 ---
 
