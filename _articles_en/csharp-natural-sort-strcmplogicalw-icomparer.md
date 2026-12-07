@@ -8,31 +8,10 @@ excerpt: "The default string sort orders \"item10\" before \"item2\". This shows
 image: /images/articles/csharp-natural-sort-strcmplogicalw-icomparer/natural-sort-comparison.png
 ---
 
-## Overview
-
 When Windows Explorer lists file names, it displays them in a natural (logical) order such as `item1`, `item2`, `item10`, treating digit runs as numeric values.
 The default string sort in .NET, however, produces `item1`, `item10`, `item2`, which does not match Explorer.
 This article covers how to call the Win32 API `StrCmpLogicalW` through P/Invoke inside a class that implements `IComparer<string>` (and the non-generic `IComparer`) to reproduce Explorer's ordering.
-It also summarizes the pros and cons of this approach and compares it with the alternatives.
-
----
-
-## Prerequisites / Environment
-
-- Language: C# 9.0 or later (the runnable examples in this article use top-level statements; the comparer class itself needs C# 7.0 or later for `is null`, and P/Invoke works on any version)
-- Framework: .NET Framework 4.x / .NET 5 or later
-- Runtime: Windows only (depends on `shlwapi.dll`)
-- Use case: APIs that accept an `IComparer<string>`, such as `List<T>.Sort` and LINQ `OrderBy`
-- Verification environment: .NET 10 / Windows 11
-
-The figure and tables in this article were measured in the environment above.
-The figure and the order table come from sorting the same input with each comparer.
-The pair table comes from passing two strings at a time to each comparer and reading the sign of the result.
-The following points were confirmed in that environment:
-
-- Under the default culture of the verification environment, both ordinal and culture-sensitive comparison place `item10` before `item2`.
-- `StrCmpLogicalW` treats a run of digits as a single number when comparing.
-- `StrCmpLogicalW` is case-insensitive.
+It targets .NET Framework 4.x and .NET 5 or later, and it is Windows only because it depends on `shlwapi.dll`.
 
 ---
 
@@ -57,7 +36,7 @@ As a result, comparing `item10` and `item2` decides the order by the fifth chara
 
 ---
 
-## Cause / Background
+## Cause: default string comparison compares digits one character at a time
 
 For ASCII strings such as this example, an ordinary string comparison—whether ordinal or culture-based—walks both strings character by character to decide the order.
 `item10` and `item2` are equal up to `item`, and the next characters are `1` (U+0031) and `2` (U+0032).
@@ -104,7 +83,7 @@ Implementing the non-generic `IComparer` as well allows older APIs such as `List
 
 The following comparer wraps `StrCmpLogicalW`.
 To bind the Unicode version of the `shlwapi.dll` function exactly, specify `CharSet.Unicode` and `ExactSpelling = true`.
-`null` is handled explicitly before the call, because `StrCmpLogicalW` does not handle it as a comparer must (see Notes).
+`null` is handled explicitly before the call, because `StrCmpLogicalW` does not handle it as a comparer must (see "Constraints: Windows only, case, null, and more" below).
 
 ```csharp
 using System;
@@ -162,7 +141,7 @@ Note that `OrderBy` and `ToList` require `using System.Linq;`.
 
 ---
 
-## Notes
+## Constraints: Windows only, case, null, and more
 
 - **Windows only.** `shlwapi.dll` is a Windows library; on Linux or macOS the call throws `DllNotFoundException`. The approach cannot be used where cross-platform execution is required.
 - **Not based on linguistic collation.** `StrCmpLogicalW` is not a locale-aware linguistic sort. The official documentation states it "should not be used for canonical sorting applications" and that its return values "can change from release to release." It is unsuitable for persisted key ordering or collations that require strict reproducibility.
@@ -184,7 +163,7 @@ Note that `OrderBy` and `ToList` require `using System.Linq;`.
 
 ---
 
-## Summary
+## StrCmpLogicalW for Explorer's look, a custom implementation for portability
 
 For a Windows desktop app that must display file lists and similar data in an order close to Explorer's, wrapping `StrCmpLogicalW` in an `IComparer<string>` implementation is the simplest approach.
 A few lines of code yield an order close to the shell's, and the comparer passes directly to both `List<T>.Sort` and `OrderBy`.
@@ -192,3 +171,20 @@ Note, however, that the official documentation discourages this function for can
 When cross-platform execution, case sensitivity, or a stable order for persisted keys is required, the constraints of this API (Windows only, not locale-aware linguistic collation, behavior that can change between releases) become problematic.
 In that case, choose an implementation that splits digit tokens and compares them numerically.
 Prefer `StrCmpLogicalW` when matching Explorer's appearance is the top priority, and a custom implementation when portability and control matter more.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: `StrCmpLogicalW` (P/Invoke) and the `IComparer<string>` implementation that wraps it
+  The runnable examples in this article use top-level statements and need C# 9.0 or later.
+  The comparer class itself needs C# 7.0 or later for `is null`, and P/Invoke works on any version.
+- How it was measured: the figure, the order table, and the pair table were measured by the `NaturalSortScene` scene in `tools/screenshot-capture`.
+  The scene calls `StrCmpLogicalW` directly, not the `IComparer<string>` implementation in this article.
+  The figure and the order table come from sorting strings with each comparison method (the figure's input has `item1` and the table's has `Item1`, so the case differs).
+  The pair table comes from passing two strings at a time and reading the sign of the result.
+  The following points were confirmed in that environment:
+  - Under the default culture of the verification environment, both ordinal and culture-sensitive comparison place `item10` before `item2`.
+  - `StrCmpLogicalW` treats a run of digits as a single number when comparing.
+  - `StrCmpLogicalW` is case-insensitive.

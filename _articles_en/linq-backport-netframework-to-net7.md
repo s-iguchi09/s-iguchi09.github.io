@@ -8,35 +8,11 @@ excerpt: "A delegation-only polyfill for Order and OrderDescending, focused on T
 image: /images/articles/linq-backport-netframework-to-net7/linq-order-orderdescending.png
 ---
 
-## Overview
-
 The polyfill for `Order` and `OrderDescending`, added in .NET 7, needs only one line of body per method.
 No iterator, no `Queue<T>` — each method simply delegates to the existing `OrderBy` / `OrderByDescending` with an identity lambda.
-
 Precisely because the implementation is trivial, what decides the quality of this polyfill is not the algorithm but **compatibility details**.
-This article presents the delegation-based implementation and then examines the two questions that determine compatibility.
-
-- Returning anything other than `IOrderedEnumerable<T>` breaks `ThenBy` chaining and diverges from the original API
-- The exception thrown for types with no default ordering differs between .NET Framework and .NET Core-based runtimes
-
-A polyfill built purely on delegation to existing APIs is the counterpart to the hand-written iterator style (see the [foundation article](/articles/linq-backport-netframework-to-net5/)), and this article doubles as the reference example for that pattern.
-
----
-
-## Prerequisites / Environment
-
-- Frameworks: .NET Framework 4.8 (backport target) / .NET 7+ (future migration target)
-- APIs: LINQ `Order` / `OrderDescending` (4 signatures, including the `IComparer<T>` overloads)
-- Approach: apply `#nullable enable`; disable automatically on migration via `#if !NET7_0_OR_GREATER`
-- Language version: `#nullable enable` and nullable reference annotations require C# 8.0 or later. The .NET Framework 4.8 default is C# 7.3, so set `LangVersion` to `8.0` or later in the `.csproj` (dropping `#nullable enable` and the `?` annotations allows C# 7.3)
-- Verification environment: .NET 10 / Windows 11
-
-Because `Order` delegates to `OrderBy`, two questions matter: whether the return type matches the BCL, and whether the delegate target behaves differently across runtimes.
-The same sorts were run on `net48` (polyfill) and `net10.0` (BCL), confirming the following:
-
-- The return value is an `IOrderedEnumerable`, so `ThenBy` can be chained onto it.
-- Elements that compare equal keep their relative order (a stable sort).
-- Culture-sensitive comparison follows the comparison engine the runtime uses (NLS on .NET Framework; on .NET 5 and later the default depends on the Windows version, and NLS can also be selected by configuration), and for non-comparable items the exception type differs only when the whole sequence is sorted.
+It targets .NET Framework 4.8, and the polyfill disables itself through `#if !NET7_0_OR_GREATER` after migrating to .NET 7 or later.
+`#nullable enable` and nullable reference annotations require C# 8.0 or later, so set `LangVersion` to `8.0` or later in the `.csproj` (the .NET Framework 4.8 default is C# 7.3; dropping `#nullable enable` and the `?` annotations allows C# 7.3).
 
 ---
 
@@ -65,7 +41,7 @@ A dedicated method with the identity function baked in removes that noise, and .
 Here are the four `Order` / `OrderDescending` signatures as a single polyfill.
 Each method just passes an identity lambda to `OrderBy` / `OrderByDescending`, so sort stability matches the originals. Culture-sensitive comparison, however, is whatever the runtime provides: .NET Framework compares with NLS. On .NET 5 and later, the default depends on the Windows version (on Windows Server 2019, for example, ICU became the default only in .NET 7), and an app can also be configured to use NLS. On the test machine (.NET 10 on Windows 11), net48 used NLS and net10.0 used ICU (the `comparison engine` row of the table), and a ja-JP comparer ordered `co_op, coop, co-op, Co-op` on net48 but `co_op, co-op, Co-op, coop` on net10.0 (the `ja-JP comparer` row).
 Since it only hands off to `OrderBy`, it needs no extra types or helper methods.
-Put it in a file such as `LinqExtensions.Net7.cs` and set the `LangVersion` from the prerequisites.
+Put it in a file such as `LinqExtensions.Net7.cs` and set the `LangVersion` described in the introduction.
 
 ```csharp
 #nullable enable
@@ -218,7 +194,7 @@ The general rule for choosing version symbols is laid out in the [.NET 6 backpor
 
 ---
 
-## Caveats
+## Stable sorting, lazy evaluation, and reliance on the default comparer
 
 - **Sorting is stable**: the underlying `OrderBy` is a stable sort, so elements with equal keys keep their input order. This matches the built-in `Order`.
 - **Evaluation is lazy**: like `OrderBy`, the sort runs at `foreach` / `.ToList()` time. The `ArgumentNullException` for a `null` source is thrown immediately at call time.
@@ -239,7 +215,7 @@ With the polyfill in place, code uses `Order` from day one, and conditional comp
 
 ---
 
-## Summary
+## Keep the return type and pass explicit comparers
 
 The `Order` / `OrderDescending` polyfill is the minimal possible implementation — pure delegation to an existing API.
 Its quality therefore hinges on compatibility, which reduces to two points.
@@ -251,6 +227,19 @@ Its quality therefore hinges on compatibility, which reduces to two points.
 
 Choosing between a hand-written iterator polyfill ([foundation article](/articles/linq-backport-netframework-to-net5/)) and this delegation style comes down to whether the target behavior is expressible by composing existing APIs.
 When it is, delegation is the safer choice; write an iterator only when it is not.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: LINQ `Order` / `OrderDescending` (4 signatures, including the `IComparer<T>` overloads)
+- How it was measured: the `LinqBackportNet7Scene` scene in `tools/screenshot-capture` ran the same sorts on `net48` (polyfill) and `net10.0` (BCL).
+  Because `Order` delegates to `OrderBy`, two questions matter: whether the return type matches the BCL, and whether the delegate target behaves differently across runtimes.
+  It confirmed the following:
+  - The return value is an `IOrderedEnumerable`, so `ThenBy` can be chained onto it.
+  - Elements that compare equal keep their relative order (a stable sort).
+  - Culture-sensitive comparison follows the comparison engine the runtime uses (NLS on .NET Framework; on .NET 5 and later the default depends on the Windows version, and NLS can also be selected by configuration), and for non-comparable items the exception type differs only when the whole sequence is sorted.
 
 ---
 
