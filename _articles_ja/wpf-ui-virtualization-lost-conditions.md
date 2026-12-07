@@ -371,7 +371,7 @@ VirtualizationReport.Write(OrdersList);
 
 ---
 
-## IsVirtualizing・コンテナーを渡す場合・ComboBox・環境によるコンテナーの数の違い
+## IsVirtualizing・コンテナーを渡す場合・ComboBox・環境によるコンテナーの数の違いなど
 
 - **件数が少ないうちは気付きにくい。** 仮想化が外れても、コンテナーの数は件数と同じになるだけで、例外は出ない。開発中のサンプルデータが少ないと、件数の多いデータで初めて表に出る。件数を増やした状態で `VirtualizationReport` を一度呼んでおくと、早く気付ける。
 - **`IsVirtualizing` が `True` でも仮想化されているとは限らない。** パネルが `VirtualizingStackPanel` でないか、テンプレートの中で論理スクロールする `ScrollViewer` に包まれていなければ働かない。判断はコンテナーの数で行う。

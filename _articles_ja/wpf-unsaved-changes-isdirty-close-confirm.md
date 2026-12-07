@@ -141,6 +141,8 @@ public sealed class CustomerLedgerViewModel : ObservableObject
 
 ## 第二の壁: × と Alt+F4 では入力がビューモデルに届いていない
 
+閉じる前の判定には、[WPF の Window.Closing で await すると e.Cancel が効かない理由と、先に止めて閉じ直す実装](/ja/articles/wpf-window-closing-async-cancel/)の `IClosingGuard` と添付プロパティ `ClosingGuard` を使う。
+
 第一の壁を越えた `IsDirty` を閉じる前の判定に使っても、問題の図の状態で × を押すと確認が出ない。
 `TextBox.Text` のバインドの既定の `UpdateSourceTrigger` は `LostFocus` で、入力はフォーカスが離れたときにソースへ送られる（[UpdateSourceTrigger のリファレンス](https://learn.microsoft.com/ja-jp/dotnet/api/system.windows.data.binding.updatesourcetrigger)、[WPF TextBox の UpdateSourceTrigger で入力がソースへ反映されるタイミングを制御する](/ja/articles/wpf-textbox-updatesourcetrigger-binding-timing/)）。
 既定のバインドでは、`DataGrid` の編集中のセルも、セルと行の編集を確定するまでソースを更新しない（[WPF の DataGrid で編集中の値が保存ボタンで ViewModel に届かない原因と CommitEdit の使い方](/ja/articles/wpf-datagrid-edit-not-committed-on-save/)）。
@@ -243,7 +245,6 @@ public static class PendingEdits
 
 ## 全体の実装
 
-閉じる前の判定には、[WPF の Window.Closing で await すると e.Cancel が効かない理由と、先に止めて閉じ直す実装](/ja/articles/wpf-window-closing-async-cancel/)の `IClosingGuard` と添付プロパティ `ClosingGuard` を使う。
 確認ダイアログは [WPF MVVM でダイアログを出す: IDialogService の最小実装と Owner・戻り値の落とし穴](/ja/articles/wpf-mvvm-dialog-service/)の `IDialogService.Confirm` で出す。
 
 ビューモデルは、第一の壁の `CustomerLedgerViewModel` に `IClosingGuard` を実装させ、変更があるときだけ確認ダイアログを出す。

@@ -131,7 +131,7 @@ How `ItemsControl` switches the `DataContext` of a container to its data item is
 
 On C# 11 or earlier, replace the collection expression `[]` with a target-typed `new()`.
 `TreeView` does not virtualize by default.
-Differences under virtualization are covered in "Pitfalls: Scrolling, Expanding Ancestors, How the Setter Is Written, Exclusivity, and Virtualization."
+Differences under virtualization are covered in "Pitfalls: Scrolling, Expanding Ancestors, How the Setter Is Written, Exclusivity, Virtualization, and More."
 
 The node view model carries display data plus the selection state, the expansion state, and a reference to its parent.
 The parent reference is used to expand every ancestor so the target becomes visible.
@@ -314,7 +314,7 @@ Running the XAML and the code above and calling `SelectAndReveal` on `drivers`, 
 
 ---
 
-## Pitfalls: Scrolling, Expanding Ancestors, How the Setter Is Written, Exclusivity, and Virtualization
+## Pitfalls: Scrolling, Expanding Ancestors, How the Setter Is Written, Exclusivity, Virtualization, and More
 
 - **Selecting a node does not scroll it into view.**
 In a `TreeView` holding 200 nodes, selecting one near the end left the `ScrollViewer`'s `VerticalOffset` at `0`.

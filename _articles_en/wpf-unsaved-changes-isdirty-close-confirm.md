@@ -9,7 +9,7 @@ excerpt: "A change-flag IsDirty rises on load, stays set after a revert, and mis
 
 A screen that edits a list should ask "Discard unsaved changes and close?" when the user tries to close the window without saving.
 A common way to do this is to put an `IsDirty` property on the view model and set it to `true` whenever something changes.
-This article measures both mistakes, what `IsDirty` means and when input reaches the view model, then implements, in MVVM, an `IsDirty` that compares against the values at the time of the last save and a step that commits pending input before the closing check.
+This article measures two mistakes, in what `IsDirty` means and in when input reaches the view model, then implements, in MVVM, an `IsDirty` that compares against the values at the time of the last save and a step that commits pending input before the closing check.
 It targets WPF on .NET 8 or later and C# 12 or later (the code uses collection expressions `[]`; C# 12 is the default language version for .NET 8), with nullable reference types enabled.
 
 ---
@@ -140,6 +140,8 @@ A `List<T>` or array in `CustomerState` is compared by reference, so make nested
 
 ## Second Obstacle: With × and Alt+F4, the Input Has Not Reached the View Model
 
+The closing check uses the `IClosingGuard` interface and the `ClosingGuard` attached property from [WPF Window.Closing: Why e.Cancel Has No Effect After await, and How to Close Again Safely](/articles/wpf-window-closing-async-cancel/).
+
 Even with the `IsDirty` from the first obstacle used in the closing check, pressing × in the state shown in the problem figure produces no prompt.
 The default `UpdateSourceTrigger` of a `TextBox.Text` binding is `LostFocus`, so the input is sent to the source when focus leaves the box ([UpdateSourceTrigger reference](https://learn.microsoft.com/en-us/dotnet/api/system.windows.data.binding.updatesourcetrigger), [Controlling When TextBox Input Reaches the Source with UpdateSourceTrigger in WPF](/articles/wpf-textbox-updatesourcetrigger-binding-timing/)).
 With the default binding, a `DataGrid` cell in edit mode also does not update its source until the cell and row edits are committed ([Why a WPF DataGrid Edit Does Not Reach the ViewModel When Save Is Clicked, and How to Use CommitEdit](/articles/wpf-datagrid-edit-not-committed-on-save/)).
@@ -242,7 +244,6 @@ With nothing typed, `IsDirty` stayed `False` even with the commit added, and the
 
 ## Complete Implementation
 
-The closing check uses the `IClosingGuard` interface and the `ClosingGuard` attached property from [WPF Window.Closing: Why e.Cancel Has No Effect After await, and How to Close Again Safely](/articles/wpf-window-closing-async-cancel/).
 The confirmation dialog is shown through `IDialogService.Confirm` from [WPF MVVM Dialogs: A Minimal IDialogService and the Owner and Result Pitfalls](/articles/wpf-mvvm-dialog-service/).
 
 The view model is the `CustomerLedgerViewModel` from the first obstacle, now implementing `IClosingGuard` so that it shows the confirmation dialog only when there are changes.

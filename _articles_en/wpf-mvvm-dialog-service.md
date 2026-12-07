@@ -11,7 +11,7 @@ excerpt: "MessageBox.Show in a view model blocks tests; a non-Topmost owner-less
 In MVVM, actions such as "confirm before deleting", "pick a file to import", and "edit in a child window" tempt the view model to open dialogs itself.
 Calling `MessageBox.Show` from the view model works, but the same code blocks when it runs on a test thread.
 Moving the dialog code into a separate class raises the next problem: the view model does not know any window, so it cannot decide the dialog's owner (`Owner`).
-This article works through these three obstacles in order and builds a self-written `IDialogService` that handles confirmations, file selection, and child windows.
+This article works through these obstacles in order and builds a self-written `IDialogService` that handles confirmations, file selection, and child windows.
 It targets WPF on .NET 5 or later, and the code requires C# 9 or later (`is not null` and target-typed `new()`).
 
 ---
@@ -403,7 +403,7 @@ The view model knows only `IDialogService` and references none of `MessageBox`, 
 
 ---
 
-## Limits: The DataContext Match, Duplicate View Models, Modal Dialogs Only, and the Wait in ShowDialog
+## Limits: The DataContext Match, a View Model Shared by Two Windows, Modal Dialogs Only, and the Wait in ShowDialog
 
 - **The calling view model must be the window's `DataContext` itself.** A view model that is no window's `DataContext` (such as a separate view model held by a `UserControl`) passing `this` finds no owner and gets `InvalidOperationException` (last three rows of the results table; the last row is the comparison service with the other order). In that case the window's view model should be passed instead.
 - **If two windows share the same view model as `DataContext`, `First` returns whichever is found first.** The implementation here assumes one view model per window.

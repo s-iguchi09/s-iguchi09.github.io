@@ -371,7 +371,7 @@ The output is read with the diagnosis procedure and the table in "What the Sympt
 
 ---
 
-## Pitfalls: IsVirtualizing, Containers as Items, ComboBox, and Environment-Dependent Counts
+## Pitfalls: IsVirtualizing, Containers as Items, ComboBox, Environment-Dependent Counts, and More
 
 - **It is hard to notice with few items.** When virtualization turns off, the number of containers simply equals the number of items, and no exception is raised. With small sample data during development, the problem appears only with large data. Calling `VirtualizationReport` once with many items catches it early.
 - **`IsVirtualizing` being `True` does not mean the list is virtualized.** It has no effect unless the panel is a `VirtualizingStackPanel` inside a logically scrolling `ScrollViewer` in the template. The number of containers is what decides.

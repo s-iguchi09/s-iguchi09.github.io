@@ -378,3 +378,9 @@ For input controls that write values back from inside, add `FrameworkPropertyMet
 - How it was measured: the two screenshots and the three tables were measured with the `UserControlDependencyPropertyScene` scene in `tools/screenshot-capture`.
   Every value reported here as measured was obtained by running the code in the environment above (collected in the two tables at the end of the "Pitfalls: DataContext = this, One-Way Updates, ContextMenu, Popup, and More" section).
   Each caption states how its table was measured.
+  The following points were confirmed in the environment above:
+
+  - The `DataContext` seen from elements inside the `UserControl` is the consuming view model.
+  - In a `UserControl` that inherits the consumer's `DataContext`, a plain `Binding` on an inner element does not reach the control's own dependency property.
+  - Writing `RelativeSource Self` on an inner element points at that element itself, so it does not reach it either.
+  - `RelativeSource AncestorType=UserControl` does reach it.

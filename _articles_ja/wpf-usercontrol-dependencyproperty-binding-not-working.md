@@ -381,3 +381,9 @@ XAML の解析とバインディングは、`Title` の setter ではなく `Set
 - 計測の方法: 2 つの画面の図と 3 つの表は、`tools/screenshot-capture` の `UserControlDependencyPropertyScene` で計測した。
   本記事に「実測」と記した値は、すべて上記の検証環境で実際に動かして得た結果である（「DataContext = this・片方向の更新・ContextMenu・Popup などの落とし穴」の節の末尾の 2 つの表にまとめた）。
   計測の条件は、それぞれの表の説明に書いた。
+  上記の検証環境で確認しているのは次の点である。
+
+  - `UserControl` 内部の要素から見た `DataContext` は、利用側の ViewModel である。
+  - 利用側の `DataContext` を継承している `UserControl` では、内部の素の `Binding` が自身の依存関係プロパティに届かない。
+  - 内部要素に `RelativeSource Self` を書くとその要素自身を指すため、やはり届かない。
+  - `RelativeSource AncestorType=UserControl` では届く。

@@ -139,7 +139,7 @@ error MC3065: 'SelectedItem' property is read-only and cannot be set from markup
 
 C# 11 以前では、コレクション式の `[]` を target-typed new（`new()`）に読み替える。
 `TreeView` は既定で仮想化しない。
-仮想化を有効にした場合の差異は「スクロール・祖先の展開・Setter の書き方・排他・仮想化の落とし穴」で扱う。
+仮想化を有効にした場合の差異は「スクロール・祖先の展開・Setter の書き方・排他・仮想化などの落とし穴」で扱う。
 
 ノードの ViewModel には、表示用の情報に加えて選択状態・展開状態、および親への参照を持たせる。
 親への参照は、目的のノードを表示するために祖先をすべて展開する処理で使う。
@@ -323,7 +323,7 @@ public static class RevealSelectedItemBehavior
 
 ---
 
-## スクロール・祖先の展開・Setter の書き方・排他・仮想化の落とし穴
+## スクロール・祖先の展開・Setter の書き方・排他・仮想化などの落とし穴
 
 - **選択しただけでは表示範囲へスクロールしない。**
 200 件のノードを持つ `TreeView` で末尾付近のノードを選択しても、`ScrollViewer` の `VerticalOffset` は `0` のまま変化しなかった。
