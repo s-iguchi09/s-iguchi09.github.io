@@ -202,7 +202,7 @@ Also note that setting `Switch.Level` to `Critical` or `Off` stops failure trace
 
 ---
 
-## Assumptions and limits when reading the trace
+## Trace assumptions and limits, and another use of the Output window
 
 - **A binding error is not an exception.**
 It cannot be caught with `try/catch` and does not stop execution, so read the Output window trace before guessing when a binding fails.

@@ -237,7 +237,7 @@ Raising every notification on the UI thread and keeping `CanExecute` lightweight
   A separate MVVM sample that reproduces the article's conditions confirmed the three rows of the table for an implementation with its own `CanExecuteChanged` event (`InvalidateRequerySuggested`, `RaiseCanExecuteChanged`, and a key typed into a `TextBox`), with the same results as on .NET 10.
   The article changes the condition in code and then types one key into a neighboring `TextBox`; the sample types the condition (the name) itself.
   The rows for the implementation that delegates to `RequerySuggested`, the own-event row that calls nothing, and the `Command = null` row were not measured on .NET Framework.
-- How it was measured: the table in this article comes from displaying buttons, with the `RelayCommandCanExecuteScene` scene in `tools/screenshot-capture`, while toggling what `CanExecute` returns, and reading `Button.IsEnabled`.
+- How it was measured: the table in the Cause section comes from displaying buttons, with the `RelayCommandCanExecuteScene` scene in `tools/screenshot-capture`, while toggling what `CanExecute` returns, and reading `Button.IsEnabled`.
   The following points were confirmed in that environment:
   - Changing what `CanExecute` returns does not, by itself, change `Button.IsEnabled`.
   - `InvalidateRequerySuggested` only updates implementations that delegate to `RequerySuggested`.

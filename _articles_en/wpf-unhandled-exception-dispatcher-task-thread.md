@@ -12,7 +12,6 @@ A common safety net for unhandled exceptions in a WPF application is to subscrib
 Even with that handler in place, depending on how the exception occurs, the application can still terminate without warning, or nothing may reach the log.
 The cause is not how the handler is written: **where an exception ends up is decided by the layer that first catches it.**
 It targets WPF on .NET 6 or later (C#, using `async` / `await`); measurements were taken on .NET 10, and .NET Framework 4.8.1 only within the "Also tested on" item of Environment tested.
-The result is the same for MVVM and code-behind (the destination of an exception depends on the layer that catches it, not on how the UI is built).
 
 ---
 
@@ -248,7 +247,7 @@ Subscribe to `AppDomain.UnhandledException` for a final record before terminatio
 - How it was measured: a probe application that subscribes to all three handlers in `Startup` was started as a separate process for each route, and each route was run once.
   The kind of thread that threw and every handler call were written to a file, and the process was marked as "keeps running" if the UI thread was still alive two seconds after the route started.
   `Click` was raised asynchronously through `ButtonAutomationPeer`'s `Invoke`, so the `Click` handler runs inside the processing of the UI thread's `Dispatcher`.
-  The measurement is implemented as a scene in `tools/screenshot-capture`; the table is re-measured on every run, and the run fails if any result differs from what the article states
+  The measurement is implemented as the `UnhandledExceptionRoutesScene` scene in `tools/screenshot-capture`; the table is re-measured on every run, and the run fails if any result differs from what the article states
 
 ---
 

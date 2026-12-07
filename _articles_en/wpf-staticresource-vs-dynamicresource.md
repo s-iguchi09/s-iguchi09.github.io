@@ -220,7 +220,7 @@ This strategy balances maintainability and rendering performance.
 - Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
   A separate MVVM sample that reproduces the article's conditions confirmed the four before-and-after rows for `StaticResource` and `DynamicResource` in the measured table of the Cause section (the sample uses different colors from the article), with the same results as on .NET 10.
   The two rows that change `brush.Color` were not measured on .NET Framework.
-- How it was measured: the figure and table in this article come from displaying, with the `StaticVsDynamicResourceScene` scene in `tools/screenshot-capture`, a screen that references the same resource through both `StaticResource` and `DynamicResource`, then swapping the resource at run time.
+- How it was measured: the figure and the measured table in the Cause section come from displaying, with the `StaticVsDynamicResourceScene` scene in `tools/screenshot-capture`, a screen that references the same resource through both `StaticResource` and `DynamicResource`, then swapping the resource at run time.
   The following points were confirmed in that environment:
   - Before the swap, both sides hold the same value.
   - After the swap, the value referenced through `StaticResource` does not change.

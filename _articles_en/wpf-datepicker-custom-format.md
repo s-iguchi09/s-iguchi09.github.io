@@ -197,8 +197,7 @@ To change the picker's own text, use the Style + StringFormat approach; setting 
 
 - Tested on: .NET 10 / Windows 11 (Japanese regional settings)
 - Target control / feature: WPF `DatePicker` (`System.Windows.Controls`)
-- How it was measured: the tables in this article were measured by the `DatePickerFormatScene` scene in `tools/screenshot-capture`.
-  Each caption states how its table was measured.
+- How it was measured: the tables whose captions state how they were measured were measured by the `DatePickerFormatScene` scene in `tools/screenshot-capture`.
   The following points were confirmed in that environment:
   - `SelectedDateFormat` offers only `Short` and `Long`, so it cannot produce an arbitrary format.
   - `SelectedDateFormat` defaults to `Short`, and that default comes from the default style rather than from the dependency property metadata.

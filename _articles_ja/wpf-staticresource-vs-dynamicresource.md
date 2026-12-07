@@ -215,7 +215,7 @@ private void SwitchTheme(string themeName)
 - 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
   記事の条件を再現した MVVM のサンプルで、「原因」の節の実測の表のうち、`StaticResource` と `DynamicResource` の差し替え前と差し替え後の 4 行（サンプルは記事と別の色を使う）を確かめ、.NET 10 と同じ結果を得た。
   `brush.Color` を変更する 2 行は .NET Framework では測っていない。
-- 計測の方法: 本記事の図と表は、`tools/screenshot-capture` の `StaticVsDynamicResourceScene` で、同じリソースを `StaticResource` と `DynamicResource` の両方から参照した画面を実際に表示し、実行中にリソースを差し替えて得たものである。
+- 計測の方法: 図と「原因」の節の実測の表は、`tools/screenshot-capture` の `StaticVsDynamicResourceScene` で、同じリソースを `StaticResource` と `DynamicResource` の両方から参照した画面を実際に表示し、実行中にリソースを差し替えて得たものである。
   この環境で確認しているのは次の点である。
   - 差し替える前は、両者とも同じ値になる。
   - 差し替えると、`StaticResource` で参照した側の値は変わらない。

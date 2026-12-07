@@ -205,8 +205,7 @@ public class DateFormatConverter : IValueConverter
 
 - 検証環境: .NET 10 / Windows 11（日本語環境）
 - 対象コントロール・機能: WPF `DatePicker`（`System.Windows.Controls`）
-- 計測の方法: 本記事の表は、`tools/screenshot-capture` の `DatePickerFormatScene` で計測した。
-  計測の条件は、それぞれの表の説明に書いた。
+- 計測の方法: 表の説明に計測の条件を書いた表は、`tools/screenshot-capture` の `DatePickerFormatScene` で計測した。
   この環境で確認しているのは次の点である。
   - `SelectedDateFormat` は `Short` と `Long` の 2 つしか持たず、任意の書式にはできない。
   - `SelectedDateFormat` の既定値は `Short` であり、これは依存関係プロパティのメタデータではなく既定スタイルに由来する。

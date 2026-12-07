@@ -236,7 +236,7 @@ UI 操作なら `CommandManager.RequerySuggested` へ委譲し、ViewModel の�
   記事の条件を再現した MVVM のサンプルで、表のうち、`CanExecuteChanged` を独自のイベントとして実装した場合の 3 行（`InvalidateRequerySuggested`・`RaiseCanExecuteChanged`・`TextBox` へのキー入力）を確かめ、.NET 10 と同じ結果を得た。
   記事は条件をコードで変えてから隣の `TextBox` に 1 キー入力したが、サンプルは条件（名前）そのものをキーで入力している。
   `RequerySuggested` に委譲した実装の行、独自のイベントで何も呼ばない行、`Command = null` の行は .NET Framework では測っていない。
-- 計測の方法: 本記事の表は、`tools/screenshot-capture` の `RelayCommandCanExecuteScene` で、`CanExecute` の戻り値を切り替えながら実際にボタンを表示し、`Button.IsEnabled` を読み出して得たものである。
+- 計測の方法: 「原因」の節の表は、`tools/screenshot-capture` の `RelayCommandCanExecuteScene` で、`CanExecute` の戻り値を切り替えながら実際にボタンを表示し、`Button.IsEnabled` を読み出して得たものである。
   この環境で確認しているのは次の点である。
   - `CanExecute` の戻り値を変えただけでは、`Button.IsEnabled` は変わらない。
   - `InvalidateRequerySuggested` で更新されるのは、`RequerySuggested` に委譲した実装だけである。
