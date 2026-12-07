@@ -12,6 +12,7 @@ Keeping the open state of `TreeView` nodes in a view model and binding `IsExpand
 When the binding is written without `Mode`, however, a node that the user opened once with the expander button no longer follows the view model.
 No exception is thrown, and no binding error appears in the Output window.
 This article measures the default direction of properties that are often bound without `Mode` and what happens to the binding under real mouse and keyboard input, and then shows the conditions under which the binding is removed and how to write it so that it stays.
+It applies to WPF (.NET Framework 4.0 or later / .NET Core 3.0 or later).
 
 ---
 
@@ -244,7 +245,7 @@ A property with neither a binding nor a value set from the start also appears th
 
 ---
 
-## Write Mode=TwoWay for values the user changes
+## A binding without Mode detaches when a one-way default meets a user write
 
 A binding written without `Mode` is removed by user input when the following two conditions are both met.
 
@@ -264,12 +265,12 @@ Whether the binding has been removed can be checked with `BindingOperations.GetB
 - Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
   A separate MVVM sample that reproduces the article's conditions confirmed eight rows of the first table, with the same results as on .NET 10: six rows where `IsExpanded` is bound through `ItemContainerStyle` (with `Mode` omitted and with `Mode=TwoWay`) and the node is expanded with each of three inputs, and two rows that drag a `GridSplitter` to resize a bound `ColumnDefinition.Width`.
   The other rows of the first table, the table of defaults, and the table of bindings inside templates were not measured on .NET Framework.
-- Target control / feature: `{Binding}` without `Mode`, `TreeViewItem.IsExpanded`, `ColumnDefinition.Width` with `GridSplitter`, `Expander.IsExpanded`, and similar properties (WPF on .NET Framework 4.0 or later / .NET Core 3.0 or later)
+- Target control / feature: `{Binding}` without `Mode`, `TreeViewItem.IsExpanded`, `ColumnDefinition.Width` with `GridSplitter`, `Expander.IsExpanded`, and similar properties
 - Architecture: MVVM (the view model implements `INotifyPropertyChanged`)
 - How it was measured: each condition was operated once with operating system mouse and keyboard input (`SendInput`).
   After each input, `BindingOperations.GetBindingExpressionBase`, `DependencyPropertyHelper.GetValueSource`, and the source value were read.
   A value was then assigned to the source (raising a change notification) and the displayed value was read, and the binding errors and warnings raised during the input were counted through `PresentationTraceSources.DataBindingSource`.
-  The measurement is implemented as a scene in `tools/screenshot-capture`.
+  The measurement is implemented as the `BindingModeOmittedScene` scene in `tools/screenshot-capture`.
 
 ---
 

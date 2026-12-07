@@ -214,7 +214,7 @@ No notification call is needed in the setter, so a setter that only calls `SetPr
 
 ---
 
-## Declare every dependent property, and what a migration hides
+## Dependent properties, other paths, what a migration hides, and InvalidateRequerySuggested
 
 - **Every dependent property needs it.**
   `[NotifyCanExecuteChangedFor]` notifies the command from the setter of the property it is attached to, and `ObservesProperty` from the change notification of the property it registers.
@@ -255,7 +255,7 @@ To update the button, the command's own `CanExecuteChanged` has to be raised.
   The two rows that call a notification in the setter, the two hand-written command rows, the "after moving focus" column, the assembly reference table, and the figure were not measured on .NET Framework.
 - Target control / feature: CommunityToolkit.Mvvm 8.4.0 / Prism.Core 8.1.97 (the package is Prism.Core and the assembly is Prism; 8.1.97 is the last version released under the MIT license, and the license changed from version 9)
 - Architecture: MVVM (the view works only through bindings and has no code-behind)
-- How it was measured: the figure and the two tables were measured by the `MvvmLibraryCommandRequeryScene` scene in `tools/screenshot-capture`.
+- How it was measured: the figure and the two tables whose captions state how they were measured were measured by the `MvvmLibraryCommandRequeryScene` scene in `tools/screenshot-capture`.
 
 ---
 

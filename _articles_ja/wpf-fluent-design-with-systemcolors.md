@@ -7,7 +7,7 @@ excerpt: "追加ライブラリなしで WPF に Fluent の外観を適用する
 image: /images/articles/wpf-fluent-design-with-systemcolors/fluent-systemcolors-card.png
 ---
 
-本記事では、WPF アプリに Fluent デザインの要素を取り入れる方法を扱う。
+本記事では、WPF アプリ（.NET 9 / C# 13）に Fluent デザインの要素を取り入れる方法を扱う。
 対象は「追加ライブラリを導入しない」構成であり、WPF 標準のテンプレート、余白設計、角丸、階層表現と、Fluent テーマ自身のブラシで、ライトとダークに追従する一貫した外観を構築する。
 `SystemColors` が何に追従し、何に追従しないかも示す。
 
@@ -258,7 +258,7 @@ WPF で Fluent デザインを適用する実装は、追加ライブラリな�
 ## 検証した環境
 
 - 検証環境: .NET 10 / Windows 11
-- 対象コントロール・機能: WPF Window / UserControl / Button / TextBlock（フレームワーク／言語は .NET 9 / C# 13。外部 UI ライブラリ（MahApps.Metro、ModernWpf など）は追加しない）
+- 対象コントロール・機能: WPF Window / UserControl / Button / TextBlock（外部 UI ライブラリ（MahApps.Metro、ModernWpf など）は追加しない）
 - アーキテクチャ: MVVM またはコードビハインド（本稿の XAML はどちらでも適用可能）
 - 計測の方法: 本記事の実測は、上記の環境で、Windows をダークモードにした PC で行った。
   3 つの表は順に、各 `SystemColors` キーが返す色とその相対輝度、アプリケーションリソースを差し替えた前後の参照値、`ThemeMode` の `Light` と `Dark` でのブラシのキーの値を読み出している。

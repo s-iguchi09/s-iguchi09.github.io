@@ -264,7 +264,7 @@ The choice depends on whether the empty-field error should be visible as soon as
   Using a language version newer than the default for the target framework is [unsupported by Microsoft](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-versioning).
 - Target control / feature: CommunityToolkit.Mvvm 8.4.0 (Prism.Core 8.1.97 for comparison; the package is Prism.Core and the assembly is Prism; 8.1.97 is the last version released under the MIT license, and the license changed from 9 onward)
 - Architecture: MVVM (the view works only through bindings and has no code-behind)
-- How it was measured: the figure and the two tables were measured by the `ObservableValidatorStartupScene` scene in `tools/screenshot-capture`.
+- How it was measured: the figure and the two tables whose captions state how they were measured were measured by the `ObservableValidatorStartupScene` scene in `tools/screenshot-capture`.
 
 ---
 

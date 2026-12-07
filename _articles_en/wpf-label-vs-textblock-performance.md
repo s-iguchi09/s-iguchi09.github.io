@@ -218,7 +218,7 @@ An `AccessText` is constructed in this example because the access key is intenti
 
 ---
 
-## What replacing with TextBlock gives up, and what the measurements cover
+## What replacing gives up, what to check before replacing, and what the measurements cover
 
 - Replacing `Label` with `TextBlock` loses access keys (`_`) and focus integration through `Target`.
 - For long text, `TextWrapping="Wrap"` or `TextTrimming` must be specified on the `TextBlock` side, or the display may not match expectations.
@@ -263,7 +263,7 @@ Rather than "avoid `Label` because it is slow," first confirm whether virtualiza
 - Tested on: .NET 10 / C# / WPF, Windows 11, default theme (Aero2), display scaling 100%
 - Target control / feature: `Label`, `TextBlock`, `ContentPresenter` (the target screens are lists, dashboards, and other screens displaying many text elements)
 - Architecture: MVVM (the same applies to code-behind)
-- How it was measured: the values in this article were obtained by running an actual application in the environment above and timing the interval from `Measure` to `UpdateLayout`.
+- How it was measured: the layout-time values in this article were obtained by running an actual application in the environment above and timing the interval from `Measure` to `UpdateLayout`.
   Each condition was run 15 times in alternation, and the minimum was taken.
   Elapsed time depends on the execution environment, so read the values **as ratios between conditions rather than as absolute numbers**.
 

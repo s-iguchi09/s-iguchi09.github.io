@@ -214,7 +214,7 @@ setter に通知の呼び出しを書かなくてよいので、`SetProperty` �
 
 ---
 
-## 依存するプロパティごとの宣言と、移行で見落としやすい点
+## 依存するプロパティとほかの経路での通知、移行の見落とし、InvalidateRequerySuggested の扱い
 
 - **依存するプロパティごとに書く。**
   `[NotifyCanExecuteChangedFor]` は付けたプロパティの setter から、`ObservesProperty` は登録したプロパティの変更通知から、コマンドに知らせる。
@@ -255,7 +255,7 @@ Toolkit では `[NotifyCanExecuteChangedFor]` を、Prism では `ObservesProper
   setter で通知を呼ぶ 2 行、自作のコマンドの 2 行、フォーカスを移した後の列、参照するアセンブリの表と図は、.NET Framework では測っていない。
 - 対象コントロール・機能: CommunityToolkit.Mvvm 8.4.0 / Prism.Core 8.1.97（パッケージ名は Prism.Core、アセンブリ名は Prism。8.1.97 は MIT ライセンスで提供された最後の版で、9 以降はライセンスが変わった）
 - アーキテクチャ: MVVM（ビューはバインドだけで動かし、コードビハインドを持たない）
-- 計測の方法: 図と 2 つの表は、`tools/screenshot-capture` の `MvvmLibraryCommandRequeryScene` で計測した。
+- 計測の方法: 図と、表の説明に計測の条件を書いた 2 つの表は、`tools/screenshot-capture` の `MvvmLibraryCommandRequeryScene` で計測した。
 
 ---
 

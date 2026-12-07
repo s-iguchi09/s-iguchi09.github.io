@@ -264,7 +264,7 @@ Prism の `ErrorsContainer` で setter からだけ検証する書き方も、�
   対象のフレームワークの既定より新しい言語バージョンを使うことは、[Microsoft のサポート外](https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/language-versioning)である。
 - 対象コントロール・機能: CommunityToolkit.Mvvm 8.4.0（比較に Prism.Core 8.1.97、パッケージ名は Prism.Core、アセンブリ名は Prism。8.1.97 は MIT ライセンスで提供された最後の版で、9 以降はライセンスが変わった）
 - アーキテクチャ: MVVM（ビューはバインドだけで動かし、コードビハインドを持たない）
-- 計測の方法: 図と 2 つの表は、`tools/screenshot-capture` の `ObservableValidatorStartupScene` で計測した。
+- 計測の方法: 図と、表の説明に計測の条件を書いた 2 つの表は、`tools/screenshot-capture` の `ObservableValidatorStartupScene` で計測した。
 
 ---
 

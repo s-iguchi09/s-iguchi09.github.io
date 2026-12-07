@@ -11,7 +11,7 @@ image: /images/articles/wpf-datagrid-edit-not-committed-on-save/datagrid-toolbar
 画面のセルには入力した値が見えているため、利用者には保存したのに値が戻ったように見える。
 例外は出ない。
 原因は、保存のコマンドが実行された時点で、`DataGrid` がまだ編集を確定していないことにある。
-本記事では、確定を妨げる 3 つの壁を、実際のマウスとキーボードで保存を押した実測とともに順に越え、保存の前に行を確定する実装を示す。
+本記事では、WPF（.NET Framework 4.0 以降 / .NET Core 3.0 以降で、`DataGrid` が標準に含まれる範囲）を対象に、確定を妨げる 3 つの壁を、実際のマウスとキーボードで保存を押した実測とともに順に越え、保存の前に行を確定する実装を示す。
 
 ---
 
@@ -67,9 +67,9 @@ image: /images/articles/wpf-datagrid-edit-not-committed-on-save/datagrid-toolbar
 {: .table-caption}
 
 確定を呼ばない場合、「ToolBar の外の Button をクリック」では入力した値が届き、ツールバー・メニュー・`Ctrl+S` では届かない。
+以下、届かない側を順に直していく。
 保存処理で確定を呼べば済むように見えるが、セルの編集中に引数なしの `CommitEdit()` を 1 回呼ぶだけでは、ソースに値が届かない。
 さらに、型に変換できない入力がある行は、確定そのものが失敗する。
-以下、届かない側を順に直していく。
 
 ---
 
@@ -251,12 +251,12 @@ null 許容参照型を有効にしたプロジェクトでは、`CommitPendingE
   記事の条件を再現した MVVM のサンプルで、最初の表のうち、保存処理で何も呼ばない 4 行（`IsFocusScope="False"` の 2 行を除く）、`CommitEdit(DataGridEditingUnit.Row, true)` を呼ぶ 4 行、`Quantity` に `"abc"` を入れる 2 行、セルを編集していない行を確かめ、.NET 10 と同じ結果を得た。
   比べたのは「ソースの値」「Refresh」「保存後の編集中: セル / 行」の列で、「DataGrid から出たフォーカスの移り先」「保存時のキーボードフォーカス」「戻り値」「EndEdit」の列は比べていない。
   最初の表の他の行（引数の無い `CommitEdit()`、`IsFocusScope="False"`、`IEditableObject` の無いアイテム、`UpdateSourceTrigger=PropertyChanged`）と、フォーカス スコープの表、Esc の表は .NET Framework では測っていない。
-- 対象コントロール・機能: `DataGrid` の `DataGridTextColumn`、`ToolBar`・`Menu`・ツールバーの外の `Button`・`Window` の `KeyBinding` に置いた保存のコマンド、`DataGrid.CommitEdit`（WPF の .NET Framework 4.0 以降 / .NET Core 3.0 以降。`DataGrid` が標準に含まれる範囲）
+- 対象コントロール・機能: `DataGrid` の `DataGridTextColumn`、`ToolBar`・`Menu`・ツールバーの外の `Button`・`Window` の `KeyBinding` に置いた保存のコマンド、`DataGrid.CommitEdit`
 - アーキテクチャ: MVVM（ビューモデルは `INotifyPropertyChanged` を実装し、保存を `ICommand` で公開する）
 - 計測の方法: セルの編集を `BeginEdit()` で始め、文字を WPF の `InputManager` を通して入力した。
   保存の操作は OS のマウスとキーボードの入力（`SendInput`）で、各行 1 回（入力を直して保存し直す行だけ 2 回）行った。
   保存のコマンドの実行時に、キーボードフォーカス・`CommitEdit` の戻り値・ソースの値・`IEditableObject.EndEdit` の回数・既定のビューの `ICollectionView.Refresh` の結果・セルと行の `IsEditing` を読んだ。
-  この計測は `tools/screenshot-capture` のシーンとして実装している。
+  この計測は `tools/screenshot-capture` の `DataGridEditNotCommittedScene` として実装している。
 
 ---
 

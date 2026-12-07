@@ -7,7 +7,7 @@ excerpt: "Fluent styling in WPF with built-in features only: App.xaml theme setu
 image: /images/articles/wpf-fluent-design-with-systemcolors/fluent-systemcolors-card.png
 ---
 
-This article describes how to bring Fluent-style visual design to a WPF application without adding external UI libraries.
+This article describes how to bring Fluent-style visual design to a WPF application (.NET 9 / C# 13) without adding external UI libraries.
 The approach uses built-in WPF styling, spacing, corner radius, visual hierarchy, and the Fluent theme's own brushes so the UI follows the light or dark theme.
 It also shows what `SystemColors` do and do not follow.
 
@@ -257,7 +257,7 @@ This approach is generally the most maintainable option for long-lived WPF appli
 ## Environment tested
 
 - Tested on: .NET 10 / Windows 11
-- Target control / feature: WPF `Window`, `UserControl`, `Button`, `TextBlock` (framework and language: .NET 9 / C# 13; no external Fluent UI library such as MahApps.Metro or ModernWpf)
+- Target control / feature: WPF `Window`, `UserControl`, `Button`, `TextBlock` (no external Fluent UI library such as MahApps.Metro or ModernWpf)
 - Architecture: MVVM or code-behind (the XAML patterns in this article work for both)
 - How it was measured: the measurements in this article were taken in the environment above, on a machine set to the Windows dark mode.
   The three tables read, in order, the color each `SystemColors` key returns and its relative luminance, the referenced values before and after an application resource is swapped, and the brush keys under `ThemeMode` `Light` and `Dark`.

@@ -11,6 +11,7 @@ image: /images/articles/wpf-binding-mode-omitted-detached/binding-mode-user-inpu
 ところが `Mode` を書かずにバインドすると、ユーザーが展開ボタンで一度開いたノードは、以後ビューモデルから閉じても反映されなくなる。
 例外は出ず、出力ウィンドウにもバインドのエラーは出ない。
 本記事では、`Mode` を書かずにバインドされやすいプロパティの既定の向きと、実際のマウスとキーボードで操作したときのバインドの変化を実測し、バインドが外れる条件と、外さないための書き方を示す。
+対象は WPF（.NET Framework 4.0 以降 / .NET Core 3.0 以降）である。
 
 ---
 
@@ -243,7 +244,7 @@ BindingReport.Write(item, TreeViewItem.IsExpandedProperty);
 
 ---
 
-## ユーザーが変える値には Mode=TwoWay を書く
+## Mode を書かないバインドは、片方向の既定とユーザーの書き込みがそろうと外れる
 
 `Mode` を書かないバインドがユーザー操作で外れるのは、次の 2 つがそろったときである。
 
@@ -263,12 +264,12 @@ BindingReport.Write(item, TreeViewItem.IsExpandedProperty);
 - 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
   記事の条件を再現した MVVM のサンプルで、最初の表のうち、`ItemContainerStyle` で `{Binding IsExpanded}`（`Mode` の省略と `Mode=TwoWay`）を書いたノードを 3 通りの操作で開いた 6 行と、`GridSplitter` で `ColumnDefinition.Width` を動かした 2 行を確かめ、.NET 10 と同じ結果を得た。
   最初の表の他の行と、既定値の表、テンプレートの中のバインドの表は .NET Framework では測っていない。
-- 対象コントロール・機能: `Mode` を省略した `{Binding}`、`TreeViewItem.IsExpanded`、`ColumnDefinition.Width` と `GridSplitter`、`Expander.IsExpanded` など（WPF の .NET Framework 4.0 以降 / .NET Core 3.0 以降）
+- 対象コントロール・機能: `Mode` を省略した `{Binding}`、`TreeViewItem.IsExpanded`、`ColumnDefinition.Width` と `GridSplitter`、`Expander.IsExpanded` など
 - アーキテクチャ: MVVM（ビューモデルは `INotifyPropertyChanged` を実装する）
 - 計測の方法: OS のマウスとキーボードの入力（`SendInput`）で、各条件を 1 回ずつ操作した。
   操作の後に、`BindingOperations.GetBindingExpressionBase`・`DependencyPropertyHelper.GetValueSource`・ソースの値を読んだ。
   さらにソースに値を代入して（変更を通知させて）表示を読み、操作の間に出たバインドのエラーと警告を `PresentationTraceSources.DataBindingSource` で数えた。
-  この計測は `tools/screenshot-capture` のシーンとして実装している。
+  この計測は `tools/screenshot-capture` の `BindingModeOmittedScene` として実装している。
 
 ---
 
