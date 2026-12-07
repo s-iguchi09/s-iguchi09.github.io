@@ -96,10 +96,7 @@ Without this glyph update the header arrow still points at the previous column, 
 
 For comparison rules that `SortDescriptions` cannot express — such as an ordinal, culture-independent string comparison (a `SortDescription` compares strings with culture-aware rules) or sorting by an expression not exposed as a public property — use `ListCollectionView.CustomSort`. (`SortDescriptions` can still sort by a public property whose getter computes a value; the limit is comparisons not exposed as a property.) Multi-level sorting does not need it: add several `SortDescription` entries instead.  
 `CollectionViewSource.GetDefaultView` returns an `ICollectionView`, which does not expose `CustomSort`.
-Unless the source is itself a view, the type of the default view is decided by the source's type in the following order (per [`ViewManager`](https://github.com/dotnet/wpf/blob/v10.0.0/src/Microsoft.DotNet.Wpf/src/PresentationFramework/MS/Internal/Data/ViewManager.cs) in WPF for .NET 10).
-A source that implements `ICollectionViewFactory` gets the view it creates (as a `CompositeCollection` does).
-Otherwise, if the source (or, for an `IListSource`, the list returned by `GetList()`) implements `IBindingList`, the view is a `BindingListCollectionView`, and if it implements `IList`, a `ListCollectionView`.
-A `List<T>` or an `ObservableCollection<T>` gets a `ListCollectionView`, and a `DataView` gets a `BindingListCollectionView`.
+The default view of a `List<T>` or an `ObservableCollection<T>` is a `ListCollectionView`, that of a `DataView` is a `BindingListCollectionView`, and other kinds of source can get other views (per the checks in [`ViewManager`](https://github.com/dotnet/wpf/blob/v10.0.0/src/Microsoft.DotNet.Wpf/src/PresentationFramework/MS/Internal/Data/ViewManager.cs) in WPF for .NET 10).
 So narrow the type with a pattern match rather than an unconditional cast that could throw `InvalidCastException`:
 
 ```csharp

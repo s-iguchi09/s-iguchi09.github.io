@@ -100,10 +100,7 @@ priceCol.SortDirection = ListSortDirection.Descending;
 なお、複数キーによる多段ソートは `SortDescriptions` に複数の `SortDescription` を追加すれば表現できるため、`CustomSort` は不要である。
 ここで注意が必要なのは戻り値の型である。
 `CollectionViewSource.GetDefaultView` が返すのは `ICollectionView` であり、この型は `CustomSort` を公開していない。
-ソースがビューそのものでなければ、既定のビューの型はソースの型で次の順に決まる（.NET 10 の WPF の [`ViewManager`](https://github.com/dotnet/wpf/blob/v10.0.0/src/Microsoft.DotNet.Wpf/src/PresentationFramework/MS/Internal/Data/ViewManager.cs) による）。
-ソースが `ICollectionViewFactory` を実装していれば、そのソースが作るビュー（`CompositeCollection` など）になる。
-そうでなければ、ソース（`IListSource` なら `GetList()` が返すリスト）が `IBindingList` を実装していれば `BindingListCollectionView`、`IList` を実装していれば `ListCollectionView` になる。
-`List<T>` と `ObservableCollection<T>` は `ListCollectionView` に、`DataView` は `BindingListCollectionView` になる。
+`List<T>` と `ObservableCollection<T>` の既定のビューは `ListCollectionView` に、`DataView` の既定のビューは `BindingListCollectionView` になり、ソースの型によってはほかのビューになる（.NET 10 の WPF の [`ViewManager`](https://github.com/dotnet/wpf/blob/v10.0.0/src/Microsoft.DotNet.Wpf/src/PresentationFramework/MS/Internal/Data/ViewManager.cs) の判定による）。
 そのため、例外を投げうる無条件のキャストではなく、パターンマッチで型を絞り込む。
 
 ```csharp
