@@ -10,7 +10,7 @@ WPF で入力の確定を「送信」ボタンなどのタイミングまで遅�
 この呼び出し自体は 1 行だが、実務では `GetBindingExpression` が `null` を返して `NullReferenceException` になったり、複数の入力欄を一括で書き戻せずに一部だけ古い値が残ったりと、呼ぶ側に固有の落とし穴がある。
 本記事では、`UpdateSource()` を View から呼ぶ実装を軸に、`null` を返す条件・複数バインディングの一括更新・`UpdateTarget()` との方向の違い・MVVM を崩さない設計を、公式ドキュメントの挙動に基づいて整理する。
 更新の「タイミング」を決める `UpdateSourceTrigger` 三値そのものの使い分けは扱わない。
-本記事は .NET 8 / C# 12 を対象とし、`UpdateSource` は .NET Framework 3.0 以降の WPF で利用できる。
+対象は .NET 8 / C# 12 で、`UpdateSource` は .NET Framework 3.0 以降の WPF で利用できる。
 
 ---
 
