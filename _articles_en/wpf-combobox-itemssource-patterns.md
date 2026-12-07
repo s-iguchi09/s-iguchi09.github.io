@@ -278,7 +278,7 @@ Measured on .NET 10 / Windows 11 with three items whose <code>Id</code> values a
 
 ---
 
-## Choose the pattern by the ItemsSource type, and make initial values match an item or its SelectedValuePath value
+## Choose the pattern by the ItemsSource type
 
 The implementation pattern for a `ComboBox` follows from the type passed to `ItemsSource`.
 Simple values call for `SelectedItem`; for objects, choose between `SelectedItem` and `SelectedValue` by whether the whole object is needed or one field suffices.
