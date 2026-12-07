@@ -8,29 +8,11 @@ image: /images/articles/wpf-login-window-startup-app-exits/login-startup-exit-ma
 excerpt: "A login window in OnStartup can end a WPF app before its main window appears. This article measures why OnMainWindowClose fails and OnExplicitShutdown works."
 ---
 
-## Overview
-
 A common way to show a login window before the main window in WPF is to remove `StartupUri` from `App.xaml`, call `ShowDialog` on the login window in `OnStartup`, and then call `Show` on the main window.
 Written that way, the app exits right after the user signs in, and the main window never appears.
 No exception is thrown and `Show()` returns normally, so the code itself gives no hint of the cause.
-
-The cause depends on `ShutdownMode`.
-With the default `OnLastWindowClose`, the login window is the application's last window during the login.
-Switching to `OnMainWindowClose` does not help, because the login window, created first, becomes `MainWindow`.
-In both cases, shutdown has already begun by the time the login window closes and `ShowDialog` returns.
-
-This article measures these two causes and the conditions under which the fixes derived from the `ShutdownMode` documentation fail.
-Finally, it implements, in MVVM, a startup sequence that sets `ShutdownMode` to `OnExplicitShutdown` only while the login window is open.
-
----
-
-## Prerequisites and Environment
-
-- Framework: WPF on .NET 5 or later is assumed. The behavior was measured only in the environment below; .NET 5–9 and .NET Framework 4.8 were not measured
-- Language: the code uses nullable reference type annotations (`object?`), so it requires C# 8 or later
-- Architecture: MVVM. The view model base class `ObservableObject` (with a `SetProperty` that returns `true` when the value changes) and `RelayCommand` are the minimal hand-written implementations shown below, with no external library. The views' code-behind contains only `InitializeComponent`; the code that builds the windows lives in `App.OnStartup`
-- Verified on: .NET 10 / Windows 11. Each configuration was launched as a separate process, and the test app recorded when `Application.Exit` was raised and whether the process ended
-- Scenario: the user enters a user name in the login window, signs in, and the main window shows the signed-in user
+This article measures the two causes, which depend on `ShutdownMode`, and the conditions under which the fixes derived from the `ShutdownMode` documentation fail, and finally implements, in MVVM, a startup sequence that sets `ShutdownMode` to `OnExplicitShutdown` only while the login window is open.
+It targets WPF on .NET 5 or later, and the code uses nullable reference type annotations (`object?`), so it requires C# 8 or later.
 
 ---
 
@@ -162,6 +144,11 @@ protected override void OnStartup(StartupEventArgs e)
 When the user signs in with this code, `ShowDialog` returns `true` and execution reaches `main.Show()`.
 Even so, the main window does not appear, `Application.Exit` is raised, and the process ends.
 `Show()` did not throw, and `main.IsVisible` was `false` immediately after the call (the "OnLastWindowClose (default), Show after login" row of the table below).
+
+The cause depends on `ShutdownMode`.
+With the default `OnLastWindowClose`, the login window is the application's last window during the login.
+Switching to `OnMainWindowClose` does not help, because the login window, created first, becomes `MainWindow`.
+In both cases, shutdown has already begun by the time the login window closes and `ShowDialog` returns.
 
 ---
 
@@ -363,7 +350,7 @@ The main window's code-behind also contains only `InitializeComponent`.
 
 ---
 
-## Notes
+## The return of Show(), when to change ShutdownMode, forgetting to switch back, and a modeless login window
 
 - **The return from `Show()` does not reveal the failure.** `Show()` returned without throwing after shutdown had begun. When investigating a main window that never appears, read `IsVisible` right after `Show()`, or set a breakpoint in an `Application.Exit` event handler (or an `OnExit` override)
 - **Change `ShutdownMode` before `ShowDialog`.** In the "OnExplicitShutdown set after ShowDialog returns" row, shutdown had already begun, so setting `ShutdownMode` itself threw an `InvalidOperationException`. The exception skipped the rest of `OnStartup`, and the app shut down without ever creating the main window (the test app marked the exception as handled in `DispatcherUnhandledException`; an app without a handler was not measured)
@@ -372,7 +359,7 @@ The main window's code-behind also contains only `InitializeComponent`.
 
 ---
 
-## Summary
+## Use OnExplicitShutdown only during login, then switch to OnMainWindowClose on success
 
 The app exits right after the login window closes because, with the default `OnLastWindowClose`, the login window is the last window, and with `OnMainWindowClose`, the login window is `MainWindow`.
 Either way, shutdown has already begun when the login window closes and `ShowDialog` returns, and the following `Show()` returns without displaying anything.
@@ -381,6 +368,19 @@ Creating the main window first leaves the process running if `Shutdown()` is for
 For an application that shows a login window first, set `ShutdownMode` to `OnExplicitShutdown` only for the duration of the login.
 On successful sign-in, assign the main window to `MainWindow` and switch to `OnMainWindowClose`; on cancel, call `Shutdown()`.
 With this configuration, the application ends exactly when the code says it should, whether the login succeeds, is canceled, or is closed with ×.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Architecture: MVVM.
+  The view model base class `ObservableObject` (with a `SetProperty` that returns `true` when the value changes) and `RelayCommand` are the minimal hand-written implementations shown in the Implementation Example section, with no external library.
+  The views' code-behind contains only `InitializeComponent`; the code that builds the windows lives in `App.OnStartup`
+- How it was measured: the table was measured with the `LoginStartupExitScene` scene in `tools/screenshot-capture`.
+  Each configuration was launched as a separate process, and the test app recorded when `Application.Exit` was raised and whether the process ended.
+  The scenario: the user enters a user name in the login window, signs in, and the main window shows the signed-in user.
+  The behavior was measured only in the environment above; .NET 5–9 and .NET Framework 4.8 were not measured.
 
 ---
 

@@ -8,23 +8,10 @@ excerpt: "A ViewModel holds the right enum value, yet its radio button appears c
 image: /images/articles/wpf-radiobutton-enum-binding/radiobutton-enum-groupname.png
 ---
 
-## Overview
-
 A WPF UI that lets the user pick an enum value is usually built by binding `RadioButton.IsChecked` to an enum property through a converter.
 With this arrangement, the ViewModel can hold the correct value while the matching `RadioButton` is displayed as cleared.
 Using measured results, this article traces that behavior to a grouping mistake — the omission of `GroupName` — and then covers how to set `GroupName`, what `ConvertBack` should return, and how to choose among four approaches: a converter, wrapper properties, an attached behavior, and replacing the radio buttons with a selection control.
-
----
-
-## Prerequisites / Environment
-
-- Framework: WPF (checked on .NET 10 and .NET Framework 4.8)
-- Verified on: Windows 11. The measured results come from running this article's XAML, view model, and converter unchanged on .NET 10 and .NET Framework 4.8, and every measured item gave the same result on both (see the table below). The screenshot was taken on .NET 10
-- Language: C# / XAML (code samples assume nullable reference types are enabled)
-- Target controls: `System.Windows.Controls.RadioButton`, `System.Windows.Data.IValueConverter`
-- Architecture: MVVM, with the selection held in an enum property on the ViewModel
-- Namespaces: `System`, `System.ComponentModel`, `System.Globalization`, `System.Windows.Data`
-- The `local` prefix in XAML: the CLR namespace that declares the enums and the converter (for example, `xmlns:local="clr-namespace:PrintSettingsApp"`)
+The code samples are in C# / XAML and assume nullable reference types are enabled.
 
 ---
 
@@ -148,7 +135,7 @@ The measured run confirmed this: `ConvertBack` ran exactly once with `value: fal
 </figure>
 
 What follows traces the case this article assumes: a converter that returns `Binding.DoNothing`.
-The other three return values are covered individually under Notes.
+The other three return values are covered individually under Pitfalls: GroupName, ConverterParameter, ConvertBack Return Values, and the Logical Parent.
 
 If `ConvertBack` returns `Binding.DoNothing`, the binding transfers no value and uses neither `FallbackValue` nor the default value ([Binding.DoNothing Field](https://learn.microsoft.com/dotnet/api/system.windows.data.binding.donothing)).
 Since nothing is written to the source, no read-back follows the write either, so the target stays cleared.
@@ -206,6 +193,11 @@ Setting `GroupName` makes the group boundary explicit, and that is why it is the
 
 ## Implementation
 
+The code samples use the following namespaces and XAML prefix.
+
+- Namespaces: `System`, `System.ComponentModel`, `System.Globalization`, `System.Windows.Data`
+- The `local` prefix in XAML: the CLR namespace that declares the enums and the converter (for example, `xmlns:local="clr-namespace:PrintSettingsApp"`)
+
 The converter turns an equality check between the enum value and the parameter into a `bool`, and returns the parameter from `ConvertBack` only when the control is checked.
 The `value` argument arrives as a boxed `bool` or as `null`.
 The pattern `value is true` rejects both `null` and a boxed `false` in a single expression.
@@ -253,7 +245,7 @@ Selecting `Draft` changes only `Quality`, leaving the `PageLayout` selection int
 
 ---
 
-## Notes
+## Pitfalls: GroupName, ConverterParameter, ConvertBack Return Values, and the Logical Parent
 
 - **`GroupName` groups across parent elements.**
   Radio buttons that carry a `GroupName` join the same group even when they sit in separate `Border` elements or separate panels.
@@ -364,7 +356,7 @@ The ways to retrieve the selected value are compared in [WPF ComboBox ItemsSourc
 
 ---
 
-## Summary
+## Setting GroupName and Choosing Among the Four Approaches
 
 A missing initial selection is not a flaw in the binding or the converter; it follows from omitting `GroupName`, which merges radio buttons for different enums into one group.
 Choose as follows.
@@ -383,6 +375,18 @@ Choose as follows.
 
 The point at which a two-way binding pushes to the source is governed by `UpdateSourceTrigger`, and the default for `IsChecked` is `PropertyChanged`.
 How that default affects the timing of input reaching the source is covered in [Controlling When TextBox Input Reaches the Source with UpdateSourceTrigger in WPF](/articles/wpf-textbox-updatesourcetrigger-binding-timing/).
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Also tested on: .NET Framework 4.8 / Windows 11
+- Target control / feature: `System.Windows.Controls.RadioButton`, `System.Windows.Data.IValueConverter`
+- Architecture: MVVM, with the selection held in an enum property on the ViewModel
+- How it was measured: the screenshot and the table of `ConvertBack` calls and checked states were measured with the `RadioButtonEnumBindingScene` scene in `tools/screenshot-capture`.
+  The measured results come from running this article's XAML, view model, and converter unchanged on .NET 10 and .NET Framework 4.8, and every measured item gave the same result on both (see the table under Cause / Background).
+  The screenshot was taken on .NET 10.
 
 ---
 

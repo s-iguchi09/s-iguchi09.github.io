@@ -7,34 +7,10 @@ excerpt: "ListBox の仮想化有効時に選択状態が維持されない理�
 image: /images/articles/wpf-listbox-virtualization-selecteditems/listbox-selection-sync-measurement.png
 ---
 
-## 概要
-
 WPF の `ListBox` は、大量データを表示するとき `VirtualizingStackPanel` による UI 仮想化が有効になる。
 仮想化が有効だと、画面外にあるアイテムのコンテナ(`ListBoxItem`)は破棄され、必要になった時点で再生成される。
 このとき、選択状態の管理をコンテナに依存していると、スクロール後に「以前選択した項目が `SelectedItems` に残っていない」ように見えることがある。
-
-対策として広く知られているのは、各アイテムの ViewModel に `IsSelected` を持たせ、`ItemContainerStyle` で `ListBoxItem.IsSelected` を TwoWay バインドする方法である。
-ただし**この構成だけでは不十分である**。
-実体化されていないコンテナにはバインドが存在しないため、`Ctrl + A` や `Shift` による範囲選択が画面外に及ぶと、その選択はデータ側に届かない。
-さらに悪いことに、後からスクロールしてコンテナが実体化されると、データ側の `false` が UI へ書き戻され、**いったん成立していた選択の一部が失われる**。
-
-本記事では、この非対称性を実測で示したうえで、`SelectionChanged` を併用して両方向の同期を成立させる構成を示す。
-
----
-
-## 前提・対象環境
-
-- フレームワーク / 言語: .NET 10 / C# 14
-- 対象コントロール: WPF `ListBox`(`System.Windows.Controls`)
-- アーキテクチャ: MVVM(各アイテム ViewModel が `IsSelected` を公開する)
-- OS: Windows 11(WPF は Windows 専用)
-- 検証環境: 表示スケール 100%、既定テーマ(Aero2)
-
-以降の例では、UI 仮想化が有効な状態(`ListBox` の既定)で、1 万件規模のコレクションを `ListBox` にバインドすることを前提とする。
-`SelectionMode` は複数選択を扱う `Extended` を用いる。
-挙動は .NET 10 で確かめた。他のバージョンでは確認していない。
-
-本記事の数値は、この環境で実際にアプリケーションを起動し、`SelectedItems.Count` とデータ側の `IsSelected` が真である件数を数えて得たものである。
+本記事では、`IsSelected` を `ItemContainerStyle` でバインドするだけの構成では UI からデータへの書き戻しが実体化済みのコンテナでしか働かない非対称性を実測で示したうえで、`SelectionChanged` を併用して両方向の同期を成立させる構成を示す。
 
 ---
 
@@ -71,6 +47,9 @@ WPF の `ListBox` は、大量データを表示するとき `VirtualizingStackP
 ---
 
 ## 解決策: 各アイテムに IsSelected を持たせる
+
+以降の例では、UI 仮想化が有効な状態(`ListBox` の既定)で、1 万件規模のコレクションを `ListBox` にバインドすることを前提とする。
+`SelectionMode` は複数選択を扱う `Extended` を用いる。
 
 複数選択を MVVM で扱う土台として、各アイテム ViewModel に `IsSelected` を持たせる。
 選択状態がデータ側にあれば、コンテナが破棄・再生成されても値は保持される。
@@ -178,6 +157,11 @@ public class MainViewModel
 ---
 
 ## ItemContainerStyle のバインドだけでは選択が失われる
+
+対策として広く知られているのは、各アイテムの ViewModel に `IsSelected` を持たせ、`ItemContainerStyle` で `ListBoxItem.IsSelected` を TwoWay バインドする方法である。
+ただし**この構成だけでは不十分である**。
+実体化されていないコンテナにはバインドが存在しないため、`Ctrl + A` や `Shift` による範囲選択が画面外に及ぶと、その選択はデータ側に届かない。
+さらに悪いことに、後からスクロールしてコンテナが実体化されると、データ側の `false` が UI へ書き戻され、**いったん成立していた選択の一部が失われる**。
 
 上の構成に対して、`Ctrl + A`(`SelectAll`)で全件を選択し、そのままページ送りでスクロールしたときに何が起きるかを計測した。
 比較のため、`SelectionChanged` でデータ側へ明示的に書き戻す構成と、両方を併用する構成も同時に測った。
@@ -329,7 +313,7 @@ ViewModel で `IsSelected` を書き換えた場合、その効果は実体化�
 
 ---
 
-## 注意点
+## SelectedItems の扱い・コンテナ依存・件数・ItemTemplate の落とし穴
 
 ### 1. SelectedItems を直接 TwoWay バインドしない
 
@@ -368,7 +352,7 @@ ViewModel で `IsSelected` を書き換えた場合、その効果は実体化�
 
 ---
 
-## まとめ
+## 選択状態をデータ側に持たせ、バインドと SelectionChanged で両方向に同期する
 
 WPF の `ListBox` で仮想化を有効にした場合、選択状態をコンテナに依存して管理していると、スクロール後に `SelectedItems` が消えたように見えることがある。
 対処の要点は、選択状態をデータ側に持たせることと、**その同期を両方向で成立させること**である。
@@ -383,6 +367,18 @@ WPF の `ListBox` で仮想化を有効にした場合、選択状態をコン�
 バインドだけ、あるいは `SelectionChanged` だけでは片方向しか成立しない。
 数千〜数万件規模のリストで複数選択を扱う場合は、両方を組み合わせる。
 選択が少数かつ仮想化が不要な小さいリストであれば、標準の `SelectedItems` をそのまま使う方が簡潔である。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / C# 14 / Windows 11(WPF は Windows 専用)、表示スケール 100%、既定テーマ(Aero2)
+- 対象コントロール・機能: WPF `ListBox`(`System.Windows.Controls`)
+- アーキテクチャ: MVVM(各アイテム ViewModel が `IsSelected` を公開する)
+- 計測の方法: 3 つの表は、`tools/screenshot-capture` の `ListBoxSelectionSyncScene` で計測した。
+  本記事の数値は、上記の検証環境で実際にアプリケーションを起動し、`SelectedItems.Count` とデータ側の `IsSelected` が真である件数を数えて得たものである。
+  挙動は .NET 10 で確かめた。
+  他のバージョンでは確認していない。
 
 ---
 

@@ -7,57 +7,18 @@ excerpt: "WPF の Fluent テーマを適用しても、独自の Style を当て
 image: /images/articles/wpf-fluent-theme-custom-style-not-applied/implicit-style-shadows-fluent.png
 ---
 
-## 概要
-
 既存の WPF アプリへ Fluent テーマを導入すると、一部のコントロールだけが Fluent の外観にならず、従来どおりの角ばった外観のまま残ることがある。
 この現象は、アプリ側が `Style` を当てていて、その `Style` が Fluent のスタイルへ `BasedOn` で連なっていないコントロールで発生する。
-`<Style TargetType="Button">` のような**暗黙スタイル**は、書いた本人が意識しないままこの状態に陥る代表例である。
-`Style="{x:Null}"` でスタイルの適用そのものを外した場合も、同じく旧外観のままである。
 例外も警告も出ず、出力ウィンドウにも何も現れないため、テーマ適用の書き方が誤っていると誤解されやすい。
-
-本記事では、この現象が起きる理由を Fluent テーマの供給方式から説明し、`BasedOn` による解決策を示す。
-あわせて、`BasedOn` を書いたにもかかわらず解決されず旧外観のままになる配置パターンがあることを、実測した対応表とともに整理する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 9 / .NET 10 の WPF（`net9.0-windows` / `net10.0-windows`）
-- OS: Windows 11（通常配色。ハイコントラストは対象外）
-- テーマ適用方法: `ThemeMode` プロパティ、または `Fluent.xaml` リソースディクショナリの直接マージ
-- 対象: `Application.Resources` / `Window.Resources` / 別ファイルのリソースディクショナリに定義したスタイル
-- アーキテクチャ: MVVM・コードビハインドのいずれでも挙動は同じ
-- 検証環境: .NET 10 / Windows 11
-- 追検証: `BasedOn` の解決は .NET 9 でも同じ結果を確認
-
-`ThemeMode` は `Application` と `Window` の双方に用意されており、アプリ全体にもウィンドウ単位にも設定できる。
-本記事の対応表では、どちらに設定したかで結果が変わる組み合わせも扱う。
-
-`Fluent.xaml` を直接マージする場合の pack URI は次のとおりである。
-
-```text
-pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.xaml
-```
-
-この URI を `ResourceDictionary` の `Source` に指定する。
-一方 `ThemeMode` を使う場合、この記述は不要である。
-実測では、`ThemeMode` を設定すると、明暗を確定した `Fluent.Light.xaml` または `Fluent.Dark.xaml` が自動でマージされた。
-
-`ThemeMode` は実験的 API として公開されている。
-本記事の実装例はすべて XAML の属性で設定するため抑制は不要だが、[.NET 9 の WPF における変更点](https://learn.microsoft.com/dotnet/desktop/wpf/whats-new/net90#thememode)が述べるとおり、コードから参照するとエラー `WPF0001` が発生する。
-その場合はプロジェクトファイルで `<NoWarn>$(NoWarn);WPF0001</NoWarn>` を指定するか、`#pragma warning disable WPF0001` で抑制する。
-
-本記事の実測は、上記の環境でコントロールに供給されたテンプレートと `Style` プロパティを読み出して行った。
-この環境で確認しているのは次の点である。
-
-- `ThemeMode` を設定しない場合と `Light` を設定した場合とで、コントロールに供給されるテンプレートが変わる。
-- アプリ側の暗黙スタイルが当たったかどうかは、この測定では `Style` プロパティで判別している。
-- `BasedOn` を持たない暗黙スタイルを同じキーに置くと、Fluent のテンプレートが供給されなくなる。
-- テンプレートの出どころは、そのテンプレートに固有の名前付きパーツで判別している。
+本記事では、この現象が起きる理由を Fluent テーマの供給方式から説明して `BasedOn` による解決策を示し、あわせて、`BasedOn` を書いたにもかかわらず解決されず旧外観のままになる配置パターンがあることを、実測した対応表とともに整理する。
+対象は .NET 9 / .NET 10 の WPF（`net9.0-windows` / `net10.0-windows`）で、Windows 11 の通常配色（ハイコントラストは対象外）を前提とする。
 
 ---
 
 ## 問題
+
+`<Style TargetType="Button">` のような**暗黙スタイル**は、書いた本人が意識しないままこの状態に陥る代表例である。
+`Style="{x:Null}"` でスタイルの適用そのものを外した場合も、同じく旧外観のままである。
 
 Fluent テーマの導入自体は属性 1 つで済む。
 `App.xaml` の `Application` に `ThemeMode` を設定すれば、アプリ全体が Fluent の外観になる。
@@ -94,6 +55,23 @@ Fluent テーマの導入自体は属性 1 つで済む。
 ---
 
 ## 原因・背景
+
+`ThemeMode` は `Application` と `Window` の双方に用意されており、アプリ全体にもウィンドウ単位にも設定できる。
+本記事の対応表では、どちらに設定したかで結果が変わる組み合わせも扱う。
+
+`Fluent.xaml` を直接マージする場合の pack URI は次のとおりである。
+
+```text
+pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.xaml
+```
+
+この URI を `ResourceDictionary` の `Source` に指定する。
+一方 `ThemeMode` を使う場合、この記述は不要である。
+実測では、`ThemeMode` を設定すると、明暗を確定した `Fluent.Light.xaml` または `Fluent.Dark.xaml` が自動でマージされた。
+
+`ThemeMode` は実験的 API として公開されている。
+本記事の実装例はすべて XAML の属性で設定するため抑制は不要だが、[.NET 9 の WPF における変更点](https://learn.microsoft.com/dotnet/desktop/wpf/whats-new/net90#thememode)が述べるとおり、コードから参照するとエラー `WPF0001` が発生する。
+その場合はプロジェクトファイルで `<NoWarn>$(NoWarn);WPF0001</NoWarn>` を指定するか、`#pragma warning disable WPF0001` で抑制する。
 
 原因は、Fluent テーマがコントロールへ届く経路にある。
 
@@ -328,7 +306,7 @@ Style? basedOn = style?.BasedOn;
 
 ---
 
-## 注意点
+## エラーが出ないこと、ThemeMode の設定先、マージの順序など移行時に確かめること
 
 - **エラーが出ない。** `BasedOn` が解決されなくても例外は発生せず、出力ウィンドウにも警告は出ない。見た目の違いだけが手がかりである。移行時は、角の丸みなど Fluent 固有の要素で目視確認する。
 - **`ThemeMode` は `Application` に設定する。** `Window` 単位で設定すると、スタイルを別ファイルへ分けても `BasedOn` が Fluent ではなく既定テーマのスタイルへ解決される配置が生じる。さらに、`Window` 側へ `ThemeMode` を設定したまま `Application.Resources` へ自前のスタイルをマージすると、外観は Fluent になるものの自前の `Setter` が効かない。`ThemeMode` が `Window.Resources` へ入れた Fluent の暗黙スタイルが、より外側の `Application.Resources` にある自前のスタイルより先に見つかり、自前のスタイル自体が適用されないためである。ウィンドウごとに明暗を変える必要がない限り、`Application` 側へ統一する。なお `Application` 側に `None` 以外を設定すると、`Window` 側で `None` へ戻すことはできなくなる。
@@ -353,7 +331,7 @@ Style? basedOn = style?.BasedOn;
 
 ---
 
-## まとめ
+## ThemeMode は Application に設定し、別ファイルのスタイルから BasedOn で継承する
 
 Fluent テーマは、スタイルの供給経路について言えば、テーマスタイルではなくリソースディクショナリ内の暗黙スタイルとして届く。
 そのため、アプリ側が同じ `{x:Type Button}` キーのスタイルを定義すると Fluent のスタイルが隠れ、コントロールは Aero2 の外観へフォールバックする。
@@ -362,6 +340,24 @@ Fluent テーマは、スタイルの供給経路について言えば、テー�
 既存アプリを移行する場合は、`ThemeMode` を `Application` に設定したうえで、スタイルを専用のリソースディクショナリファイルへ切り出し、`App.xaml` からマージする構成を既定とするのが妥当である。
 `ThemeMode` を `Window` 単位で設定すると、スタイルを別ファイルへ分けても Fluent へ継承されない配置が生じる。
 `App.xaml` の構成を変更できない事情がある場合に限り `DefaultButtonStyle` を参照し、影響範囲を一部に限定したい場合はキー付きスタイルと明示適用を選ぶ。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 追検証: `BasedOn` の解決は .NET 9 でも同じ結果を確認
+- 対象コントロール・機能: `Application.Resources` / `Window.Resources` / 別ファイルのリソースディクショナリに定義したスタイル
+  テーマは、`ThemeMode` プロパティか、`Fluent.xaml` リソースディクショナリの直接マージで適用する。
+- アーキテクチャ: MVVM・コードビハインドのいずれでも挙動は同じ
+- 計測の方法: 2 つの画面の図は `tools/screenshot-capture` の `FluentCustomStyleScene` で撮影し、`TextBox` のパーツの表は `FluentClearButtonScene` で計測した。
+  本記事の実測は、上記の環境でコントロールに供給されたテンプレートと `Style` プロパティを読み出して行った。
+  この環境で確認しているのは次の点である。
+
+  - `ThemeMode` を設定しない場合と `Light` を設定した場合とで、コントロールに供給されるテンプレートが変わる。
+  - アプリ側の暗黙スタイルが当たったかどうかは、この測定では `Style` プロパティで判別している。
+  - `BasedOn` を持たない暗黙スタイルを同じキーに置くと、Fluent のテンプレートが供給されなくなる。
+  - テンプレートの出どころは、そのテンプレートに固有の名前付きパーツで判別している。
 
 ---
 

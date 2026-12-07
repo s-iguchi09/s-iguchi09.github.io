@@ -7,23 +7,10 @@ excerpt: "ViewModel が正しい列挙体の値を保持しているのにラジ
 image: /images/articles/wpf-radiobutton-enum-binding/radiobutton-enum-groupname.png
 ---
 
-## 概要
-
 WPF で列挙体の値を選ばせる UI は、`RadioButton.IsChecked` をコンバーター経由で列挙体のプロパティにバインドして組むことが多い。
 この構成では、ViewModel が正しい値を保持しているにもかかわらず、画面上では対応する `RadioButton` が選択されていない、という状態が発生する。
 本記事では、この現象が `GroupName` の省略によるグループの統合に起因することを実測で示し、`GroupName` の指定方針と `ConvertBack` の戻り値の選び方、さらにコンバーター・ラッパープロパティ・添付ビヘイビア・選択コントロールへの置き換えという 4 方式の使い分けを整理する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: WPF（.NET 10 と .NET Framework 4.8 で確認）
-- 検証環境: Windows 11。本記事の実測は、記事の XAML・ViewModel・コンバーターをそのまま .NET 10 と .NET Framework 4.8 で実行して得たもので、測った項目はすべて両方で同じ結果になった（後掲の表）。画面の図は .NET 10 で取得した
-- 言語: C# / XAML（コード例は nullable 参照型有効を前提とする）
-- 対象コントロール: `System.Windows.Controls.RadioButton`、`System.Windows.Data.IValueConverter`
-- アーキテクチャ: MVVM（選択状態を ViewModel の列挙体プロパティで保持する構成）
-- 名前空間: `System`、`System.ComponentModel`、`System.Globalization`、`System.Windows.Data`
-- XAML の `local` 接頭辞: 列挙体とコンバーターを定義した CLR 名前空間を指す（例: `xmlns:local="clr-namespace:PrintSettingsApp"`）
+コード例は C# / XAML で、nullable 参照型を有効にすることを前提とする。
 
 ---
 
@@ -147,7 +134,7 @@ WPF の `RadioButton.GroupName` の既定値は空文字列である。
 </figure>
 
 以下では、本記事が前提としている `Binding.DoNothing` を返す実装の場合を追う。
-残る 3 通りの戻り値は「注意点」で個別に扱う。
+残る 3 通りの戻り値は「GroupName・ConverterParameter・ConvertBack の戻り値・論理親の落とし穴」で個別に扱う。
 
 コンバーターが `Binding.DoNothing` を返す実装であれば、[Binding.DoNothing フィールド](https://learn.microsoft.com/dotnet/api/system.windows.data.binding.donothing)の定義どおり値はソースへ転送されず、`FallbackValue` も既定値も使われない。
 ソースへの書き込みが行われないため、書き込み後の読み戻しも起きない。
@@ -207,6 +194,11 @@ Windows 11 で、記事の XAML・ViewModel・コンバーターをそのまま 
 
 ## 実装例
 
+コード例は次の名前空間と XAML の接頭辞を使う。
+
+- 名前空間: `System`、`System.ComponentModel`、`System.Globalization`、`System.Windows.Data`
+- XAML の `local` 接頭辞: 列挙体とコンバーターを定義した CLR 名前空間を指す（例: `xmlns:local="clr-namespace:PrintSettingsApp"`）
+
 コンバーターは、`Convert` で列挙体の値とパラメーターの一致を `bool` に変換し、`ConvertBack` では選択された場合にのみパラメーターを返す。
 `value` にはボックス化された `bool`、または `null` が渡る。
 `value is true` のパターンマッチは、`null` とボックス化された `false` をまとめて弾く。
@@ -254,7 +246,7 @@ XAML では、列挙体のプロパティごとに異なる `GroupName` を与�
 
 ---
 
-## 注意点
+## GroupName・ConverterParameter・ConvertBack の戻り値・論理親の落とし穴
 
 - **`GroupName` は親要素をまたいでグループ化する。**
   `GroupName` を設定したラジオボタンは、別々の `Border` や別のパネルに分かれていても同一グループになる。
@@ -364,7 +356,7 @@ private void Raise(string propertyName)
 
 ---
 
-## まとめ
+## GroupName の指定と 4 方式の選び方
 
 ラジオボタンの初期選択が画面に出ないのは、バインディングやコンバーターの不備ではなく、`GroupName` を省いたことで別々の列挙体のラジオボタンが 1 つのグループに統合されたことが原因である。
 選択基準は次のとおりである。
@@ -383,6 +375,18 @@ private void Raise(string propertyName)
 
 双方向バインディングがソースを更新するタイミングは `UpdateSourceTrigger` で決まり、`IsChecked` の既定は `PropertyChanged` である。
 この既定値の違いが入力の反映タイミングにどう影響するかは、[WPF TextBox の UpdateSourceTrigger で入力がソースへ反映されるタイミングを制御する](/ja/articles/wpf-textbox-updatesourcetrigger-binding-timing/)で扱っている。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 追検証: .NET Framework 4.8 / Windows 11
+- 対象コントロール・機能: `System.Windows.Controls.RadioButton`、`System.Windows.Data.IValueConverter`
+- アーキテクチャ: MVVM（選択状態を ViewModel の列挙体プロパティで保持する構成）
+- 計測の方法: 画面の図と、`ConvertBack` の呼び出しとチェック状態の表は、`tools/screenshot-capture` の `RadioButtonEnumBindingScene` で計測した。
+  本記事の実測は、記事の XAML・ViewModel・コンバーターをそのまま .NET 10 と .NET Framework 4.8 で実行して得たもので、測った項目はすべて両方で同じ結果になった（「原因・背景」の表）。
+  画面の図は .NET 10 で取得した。
 
 ---
 

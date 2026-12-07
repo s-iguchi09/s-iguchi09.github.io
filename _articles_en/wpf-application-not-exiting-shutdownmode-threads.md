@@ -7,41 +7,19 @@ category: WPF
 excerpt: "The window is gone but the process stays in Task Manager. WPF shutdown has two gates, app shutdown and process exit, and the fix depends on which one stalled."
 ---
 
-## Overview
-
 A rebuild fails because the output file is locked by a debug session that was never stopped.
 Task Manager shows the application still listed as a running process, with no window attached to it.
 This is a routine occurrence in WPF development.
 
-The symptom does not have a single cause.
-WPF shutdown passes through two distinct gates — **the application shutting down** and **the process exiting** — and the cause and the fix differ completely depending on which gate stalled.
-Cases where changing `ShutdownMode` has no effect, or where the process survives an explicit `Application.Current.Shutdown()` call, usually come from misidentifying the gate.
-
 This article establishes a single test that separates the two gates, and reports process lifetimes measured for representative configurations.
-Every value quoted here was obtained by running the code in the environment described below.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF (the measured table and figures were produced on .NET 10 / Windows 11)
-- Language: C# (all code shown uses syntax valid from C# 7.0 onward)
-- Target features: `Application.ShutdownMode`, `Application.Windows`, `System.Threading.Thread`, `Dispatcher`
-- Architecture: standalone desktop application (identical for MVVM and code-behind)
-- Diagnostic tool: `dotnet-stack`, installed separately with `dotnet tool install --global dotnet-stack`
-- Verification environment: .NET 10 / Windows 11
-- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
-  A separate MVVM sample that reproduces the article's conditions confirmed the `new Thread(...)` row and the `IsBackground = true` row of the measured table in the "Measured progress through the gates" section, with the same results as on .NET 10.
-  The time until the process exited was not compared as a value; only whether the process exited right after the window closed or stayed until the sleep ended was compared.
-  The other rows of the measured table were not measured on .NET Framework.
-- Measurement method: a test application with an explicit `Main` closes its window automatically after a fixed delay and records the process lifetime and the timestamp of each event to a file. The measurement is implemented as a `tools/screenshot-capture` scene, so the figure is re-measured every time it is captured
-
-The code below is reduced to the parts relevant to the topic.
-`Trace` lives in `System.Diagnostics`; `Thread`, `ManualResetEventSlim` and `ApartmentState` in `System.Threading`; `Application`, `Window` and `ExitEventArgs` in `System.Windows`; and `Dispatcher` in `System.Windows.Threading`.
+It targets WPF on .NET 6 or later, and all code shown uses syntax valid from C# 7.0 onward.
 
 ---
 
 ## Problem
+
+The code below is reduced to the parts relevant to the topic.
+`Trace` lives in `System.Diagnostics`; `Thread`, `ManualResetEventSlim` and `ApartmentState` in `System.Threading`; `Application`, `Window` and `ExitEventArgs` in `System.Windows`; and `Dispatcher` in `System.Windows.Threading`.
 
 Closing the window succeeds and the window disappears from the screen.
 The process, however, remains, and surfaces in one of the following ways.
@@ -58,6 +36,10 @@ Changing `ShutdownMode` without distinguishing the two leaves the second state u
 ---
 
 ## Two Gates
+
+The symptom does not have a single cause.
+WPF shutdown passes through two distinct gates — **the application shutting down** and **the process exiting** — and the cause and the fix differ completely depending on which gate stalled.
+Cases where changing `ShutdownMode` has no effect, or where the process survives an explicit `Application.Current.Shutdown()` call, usually come from misidentifying the gate.
 
 Two gates stand in series between closing a window and the process disappearing.
 
@@ -152,7 +134,7 @@ The process terminates immediately even with a six-second sleep outstanding, mea
 
 The first step is not a fix but a test.
 As the measurements above show, **whether `Application.Exit` is raised** is by itself enough to identify the stalled gate, as long as the UI thread is responsive.
-The case of a blocked UI thread is covered under Notes.
+The case of a blocked UI thread is covered under "Pitfalls with forced exit, OnExit, modal dialogs, ShutdownMode, IsBackground, and Application.Windows."
 
 - Not raised — gate 1.
   The cause is a window left in `Application.Windows`, or the `ShutdownMode` setting.
@@ -211,7 +193,9 @@ private static void DumpOpenWindows()
 }
 ```
 
-Several constraints apply to this enumeration, all covered under Notes.
+Several constraints apply to this enumeration, all covered under "Pitfalls with forced exit, OnExit, modal dialogs, ShutdownMode, IsBackground, and Application.Windows."
+
+Diagnosis uses `dotnet-stack`, installed separately with `dotnet tool install --global dotnet-stack`.
 
 When the stall is at gate 2, `dotnet-stack` identifies the surviving thread.
 It prints the managed stack of every thread in the process, which shows directly where execution is parked.
@@ -323,7 +307,7 @@ For work that must complete, the real fix is an implementation that reliably hon
 
 ---
 
-## Notes
+## Pitfalls with forced exit, OnExit, modal dialogs, ShutdownMode, IsBackground, and Application.Windows
 
 - **Treat `Environment.Exit` as a last resort.**
   It terminates the process reliably, but `Application.Exit` is not raised and any persistence logic placed there does not run.
@@ -356,7 +340,7 @@ For work that must complete, the real fix is an implementation that reliably hon
 
 ---
 
-## Summary
+## Decide the gate by whether OnExit runs, then fix it
 
 For a process that survives its window, first check whether `Application.Exit` (`OnExit`) is raised and settle which of the two gates has stalled.
 Until that is decided, both `ShutdownMode` changes and thread reviews are guesswork.
@@ -368,6 +352,20 @@ When window presence does not track application lifetime, move to `ShutdownMode`
 If `OnExit` is called and the process still survives, the stall is at gate 2.
 Identify the surviving thread with `dotnet-stack report` or the debugger's Threads window, and replace it with `IsBackground = true` for work that may be cut short, cancellation plus `Join` for work that must complete, or `Dispatcher.InvokeShutdown()` for a second UI thread.
 Work passed to `Task.Run` does not obstruct this gate and can be excluded from the investigation.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
+  A separate MVVM sample that reproduces the article's conditions confirmed the `new Thread(...)` row and the `IsBackground = true` row of the measured table in the "Measured progress through the gates" section, with the same results as on .NET 10.
+  The time until the process exited was not compared as a value; only whether the process exited right after the window closed or stayed until the sleep ended was compared.
+  The other rows of the measured table were not measured on .NET Framework.
+- Target control / feature: `Application.ShutdownMode`, `Application.Windows`, `System.Threading.Thread`, `Dispatcher`
+- Architecture: standalone desktop application (identical for MVVM and code-behind)
+- How it was measured: a test application with an explicit `Main` closes its window automatically after a fixed delay and records the process lifetime and the timestamp of each event to a file.
+  The measurement is implemented as the `ShutdownLifetimeScene` scene in `tools/screenshot-capture`, so the figure is re-measured every time it is captured.
 
 ---
 

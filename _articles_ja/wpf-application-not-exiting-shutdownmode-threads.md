@@ -6,41 +6,19 @@ category: WPF
 excerpt: "ウィンドウを閉じたのにタスクマネージャーにプロセスが残る。WPF の終了は「アプリケーションの終了」と「プロセスの終了」の 2 段階であり、どちらで止まったかで原因も対処も変わる。ShutdownMode と前景スレッドの切り分け手順を .NET 10 の実測で示す。"
 ---
 
-## 概要
-
 デバッグ実行を止め忘れたまま再ビルドしようとして、出力ファイルがロックされていることに気付く。
 タスクマネージャーを開くと、閉じたはずのアプリケーションのプロセスがウィンドウを持たないまま残っている。
 WPF アプリケーションの開発で頻繁に起きる状況である。
 
-この症状は 1 つの原因から起きるわけではない。
-WPF の終了処理には**「アプリケーションが終了する」段階**と**「プロセスが終了する」段階**という性質の異なる 2 つの関門があり、どちらで止まったかによって原因も対処もまったく異なる。
-`ShutdownMode` を変えても直らない、`Application.Current.Shutdown()` を呼んでも残る、といった状況の多くは、止まっている関門を取り違えたことによる。
-
 本記事では、この 2 段階を切り分けるための判定基準を示し、代表的なパターンごとにプロセスの寿命を計測した結果を掲載する。
-掲載した値は、すべて後述の環境で実際に動かして得たものである。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF（実測の表と図は .NET 10 / Windows 11 で取得）
-- 言語: C#（掲載するコードは C# 7.0 以降で動作する構文のみを使う）
-- 対象機能: `Application.ShutdownMode`、`Application.Windows`、`System.Threading.Thread`、`Dispatcher`
-- アーキテクチャ: 単体で動作するデスクトップアプリケーション（MVVM・コードビハインドのいずれでも同じ）
-- 診断ツール: `dotnet-stack`（`dotnet tool install --global dotnet-stack` で別途インストールする）
-- 検証環境: .NET 10 / Windows 11
-- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
-  記事の条件を再現した MVVM のサンプルで、「実測: 条件別の到達段階」の節の実測の表のうち、`new Thread(...)` の行と `IsBackground = true` を足した行を確かめ、.NET 10 と同じ結果を得た。
-  プロセスが終わるまでの時間は、値そのものではなく、閉じた直後に終わるかスリープが尽きるまで残るかで比べた。
-  実測の表の他の行は .NET Framework では測っていない。
-- 計測方法: 明示的な `Main` を持つ検証用アプリケーションで、ウィンドウを一定時間後に自動で閉じ、プロセスの生存時間と各イベントの発生時刻をファイルへ記録した。この計測は `tools/screenshot-capture` のシーンとして実装しており、図は撮影のたびに測り直している
-
-掲載するコードは記事の主題に関わる部分だけを抜き出している。
-`Trace` は `System.Diagnostics`、`Thread` と `ManualResetEventSlim` と `ApartmentState` は `System.Threading`、`Application` と `Window` と `ExitEventArgs` は `System.Windows`、`Dispatcher` は `System.Windows.Threading` にある。
+対象は .NET 6 以降の WPF で、掲載するコードは C# 7.0 以降で動作する構文のみを使う。
 
 ---
 
 ## 問題
+
+掲載するコードは記事の主題に関わる部分だけを抜き出している。
+`Trace` は `System.Diagnostics`、`Thread` と `ManualResetEventSlim` と `ApartmentState` は `System.Threading`、`Application` と `Window` と `ExitEventArgs` は `System.Windows`、`Dispatcher` は `System.Windows.Threading` にある。
 
 ウィンドウを閉じる操作は成功し、画面上からウィンドウは消える。
 しかしプロセスは残り続け、次のいずれかの形で表面化する。
@@ -57,6 +35,10 @@ WPF の終了処理には**「アプリケーションが終了する」段階**
 ---
 
 ## 2 つの関門
+
+この症状は 1 つの原因から起きるわけではない。
+WPF の終了処理には**「アプリケーションが終了する」段階**と**「プロセスが終了する」段階**という性質の異なる 2 つの関門があり、どちらで止まったかによって原因も対処もまったく異なる。
+`ShutdownMode` を変えても直らない、`Application.Current.Shutdown()` を呼んでも残る、といった状況の多くは、止まっている関門を取り違えたことによる。
 
 プロセスが消えるまでには、直列につながった 2 つの関門がある。
 
@@ -151,7 +133,7 @@ WPF は `Application.Shutdown` が呼ばれたときにアプリケーション�
 
 最初に行うのは修正ではなく切り分けである。
 前掲の実測が示すとおり、UI スレッドが応答している限り、**`Application.Exit` が発生するかどうか**だけで止まっている関門が確定する。
-UI スレッド自体がブロックされている場合の扱いは注意点で述べる。
+UI スレッド自体がブロックされている場合の扱いは「強制終了・OnExit・モーダル表示・ShutdownMode・IsBackground・Application.Windows の落とし穴」の節で述べる。
 
 - 発生しない → 第 1 関門。
   `Application.Windows` に残っているウィンドウ、または `ShutdownMode` の設定が原因である。
@@ -210,7 +192,9 @@ private static void DumpOpenWindows()
 }
 ```
 
-この列挙にはいくつか制約がある（詳細は注意点で述べる）。
+この列挙にはいくつか制約がある（詳細は「強制終了・OnExit・モーダル表示・ShutdownMode・IsBackground・Application.Windows の落とし穴」の節で述べる）。
+
+診断には `dotnet-stack` を使う（`dotnet tool install --global dotnet-stack` で別途インストールする）。
 
 第 2 関門で止まっている場合、残っているスレッドの特定には `dotnet-stack` が使える。
 プロセスの全スレッドのマネージドスタックを出力するため、どのメソッドで止まっているかがそのまま分かる。
@@ -321,7 +305,7 @@ nullable 参照型を有効にしているプロジェクトでは、`Dispatcher
 
 ---
 
-## 注意点
+## 強制終了・OnExit・モーダル表示・ShutdownMode・IsBackground・Application.Windows の落とし穴
 
 - **`Environment.Exit` での強制終了は最後の手段とする。**
   プロセスは確実に終了するが、`Application.Exit` イベントは発生せず、そこへ置いた保存処理は実行されない。
@@ -353,7 +337,7 @@ nullable 参照型を有効にしているプロジェクトでは、`Dispatcher
 
 ---
 
-## まとめ
+## OnExit が呼ばれるかで関門を決めてから対処する
 
 ウィンドウを閉じてもプロセスが残る症状は、まず `Application.Exit`（`OnExit`）が発生するかを確認して、2 つの関門のどちらで止まっているかを確定させる。
 これを先に決めない限り、`ShutdownMode` の変更もスレッドの見直しも当てずっぽうになる。
@@ -365,6 +349,20 @@ nullable 参照型を有効にしているプロジェクトでは、`Dispatcher
 `OnExit` が呼ばれるのにプロセスが残るなら第 2 関門である。
 `dotnet-stack report` かデバッガーのスレッドウィンドウで残存スレッドを特定し、打ち切ってよい処理なら `IsBackground` を `true` に、完了が必要ならキャンセルと `Join` に、2 つ目の UI スレッドなら `Dispatcher.InvokeShutdown()` に置き換える。
 `Task.Run` に渡した処理はこの関門を妨げないため、調査対象から外してよい。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
+  記事の条件を再現した MVVM のサンプルで、「実測: 条件別の到達段階」の節の実測の表のうち、`new Thread(...)` の行と `IsBackground = true` を足した行を確かめ、.NET 10 と同じ結果を得た。
+  プロセスが終わるまでの時間は、値そのものではなく、閉じた直後に終わるかスリープが尽きるまで残るかで比べた。
+  実測の表の他の行は .NET Framework では測っていない。
+- 対象コントロール・機能: `Application.ShutdownMode`、`Application.Windows`、`System.Threading.Thread`、`Dispatcher`
+- アーキテクチャ: 単体で動作するデスクトップアプリケーション（MVVM・コードビハインドのいずれでも同じ）
+- 計測の方法: 明示的な `Main` を持つ検証用アプリケーションで、ウィンドウを一定時間後に自動で閉じ、プロセスの生存時間と各イベントの発生時刻をファイルへ記録した。
+  この計測は `tools/screenshot-capture` の `ShutdownLifetimeScene` として実装しており、図は撮影のたびに測り直している。
 
 ---
 
