@@ -174,7 +174,7 @@ private bool ShouldCloseWindow(bool cancelled)
 
 ## 経路から導ける帰結
 
-閉じ直すときに踏む 4 つの落とし穴（`Closing` の繰り返し、`Closing` の中での `Close` の例外、判定中の × の再入、`ShowDialog` の戻り値が `false` になること）と、`Application.Shutdown` などでは判定そのものが効かないことも、検証用のアプリで測る。
+閉じ直すときに踏む 4 つの落とし穴（`Closing` の繰り返し、`Closing` の中での `Close` の例外、判定中の × の再入、`ShowDialog` の戻り値が `false` になること）と、`Application.Shutdown` などでは判定そのものが効かないことを、検証用のアプリで測る。
 
 ### 先に Cancel を立て、判定の後で閉じ直す
 
