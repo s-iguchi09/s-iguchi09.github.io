@@ -171,8 +171,7 @@ WPF の `ScrollViewer` は、内部の要素がビューポートより大きい
 
 - 検証環境: .NET 10 / Windows 11
 - 対象コントロール・機能: `ScrollViewer`、`StackPanel`、`Grid`、`DockPanel`
-- 計測の方法: 本記事の表は、`tools/screenshot-capture` の `ScrollViewerNotScrollingScene` で計測した。
-  計測の条件は、それぞれの表の説明に書いた。
+- 計測の方法: 表の説明に計測の条件を書いた表は、`tools/screenshot-capture` の `ScrollViewerNotScrollingScene` で計測した。
   この環境で確認しているのは次の点である。
   - 高さ 200 の `StackPanel` の中では、`ScrollableHeight` が 0 のままでスクロールバーが出ない。
   - 同じ高さの `Grid` と `DockPanel`（`LastChildFill`）では `ScrollViewer` に有限の高さが渡り、スクロールできる。

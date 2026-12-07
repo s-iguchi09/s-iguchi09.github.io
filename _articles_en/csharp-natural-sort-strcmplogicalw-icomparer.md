@@ -178,7 +178,7 @@ Prefer `StrCmpLogicalW` when matching Explorer's appearance is the top priority,
 
 - Tested on: .NET 10 / Windows 11
 - Target control / feature: `StrCmpLogicalW` (P/Invoke) and the `IComparer<string>` implementation that wraps it
-- How it was measured: the figure and tables in this article were measured by the `NaturalSortScene` scene in `tools/screenshot-capture`.
+- How it was measured: the figure, the order table, and the pair table were measured by the `NaturalSortScene` scene in `tools/screenshot-capture`.
   The figure and the order table come from sorting the same input with each comparer.
   The pair table comes from passing two strings at a time to each comparer and reading the sign of the result.
   The following points were confirmed in that environment:

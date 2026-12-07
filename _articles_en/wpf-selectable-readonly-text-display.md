@@ -147,8 +147,7 @@ This configuration is a suitable default pattern for any screen that displays te
 
 - Tested on: .NET 10 / Windows 11
 - Target control / feature: `TextBlock`, `TextBox`
-- How it was measured: the tables in this article were measured by the `SelectableReadOnlyTextScene` scene in `tools/screenshot-capture`.
-  Each caption states how its table was measured.
+- How it was measured: the tables whose captions state how they were measured were measured by the `SelectableReadOnlyTextScene` scene in `tools/screenshot-capture`.
   The following points were confirmed in that environment:
   - `TextBlock` exposes no API for selecting text.
   - A `TextBox` with `IsReadOnly` set still allows text selection.

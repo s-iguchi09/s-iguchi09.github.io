@@ -170,8 +170,7 @@ In every case, the key is a layout that passes a finite height to the `ScrollVie
 
 - Tested on: .NET 10 / Windows 11
 - Target control / feature: `ScrollViewer`, `StackPanel`, `Grid`, `DockPanel`
-- How it was measured: the tables in this article were measured by the `ScrollViewerNotScrollingScene` scene in `tools/screenshot-capture`.
-  Each caption states how its table was measured.
+- How it was measured: the tables whose captions state how they were measured were measured by the `ScrollViewerNotScrollingScene` scene in `tools/screenshot-capture`.
   The following points were confirmed in that environment:
   - Inside a `StackPanel` 200 units tall, `ScrollableHeight` stays at 0 and no scrollbar appears.
   - Inside a `Grid` or a `DockPanel` (`LastChildFill`) of the same height, the `ScrollViewer` receives a finite height and scrolling works.

@@ -144,8 +144,7 @@ WPF で、編集は不可としつつテキストの選択・コピーを可能�
 
 - 検証環境: .NET 10 / Windows 11
 - 対象コントロール・機能: `TextBlock`, `TextBox`
-- 計測の方法: 本記事の表は、`tools/screenshot-capture` の `SelectableReadOnlyTextScene` で計測した。
-  計測の条件は、それぞれの表の説明に書いた。
+- 計測の方法: 表の説明に計測の条件を書いた表は、`tools/screenshot-capture` の `SelectableReadOnlyTextScene` で計測した。
   この環境で確認しているのは次の点である。
   - `TextBlock` には、テキストを選択する API が無い。
   - `IsReadOnly` の `TextBox` では、テキストを選択できる。

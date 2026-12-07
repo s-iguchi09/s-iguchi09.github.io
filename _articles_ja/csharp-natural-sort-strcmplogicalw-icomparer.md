@@ -178,7 +178,7 @@ Windows デスクトップアプリで、ファイル一覧などをエクスプ
 
 - 検証環境: .NET 10 / Windows 11
 - 対象コントロール・機能: `StrCmpLogicalW`（P/Invoke）と、それを包む `IComparer<string>` の実装
-- 計測の方法: 本記事の図と表は、`tools/screenshot-capture` の `NaturalSortScene` で計測した。
+- 計測の方法: 図と、並び順の表・組ごとの表は、`tools/screenshot-capture` の `NaturalSortScene` で計測した。
   図と並び順の表は、同じ入力を比較器ごとに並べ替えて得た。
   組ごとの表は、2 つの文字列を 1 組ずつ比較器に渡し、戻り値の符号を読んで得た。
   この環境で確認しているのは次の点である。
