@@ -266,7 +266,7 @@ ViewModel 側で `null` を許容する型（例: `string?`, `int?`）を使う�
 
 ---
 
-## ItemsSource の型でパターンを選ぶ
+## パターンの選び方
 
 `ComboBox` の実装パターンは `ItemsSource` に渡す型によって決まる。
 単純値なら `SelectedItem`、オブジェクトなら全体が要るか特定フィールドだけで足りるかで `SelectedItem` と `SelectedValue` を選び分ける。
