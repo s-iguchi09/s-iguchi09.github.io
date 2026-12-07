@@ -7,32 +7,12 @@ excerpt: "SQL の外部結合に当たる .NET 10 の LeftJoin・RightJoin と S
 image: /images/articles/linq-backport-netframework-to-net10/linq-leftjoin-rightjoin-shuffle.png
 ---
 
-## 概要
-
 SQL では `LEFT JOIN` の 1 句で書ける外部結合が、LINQ では長らく `GroupJoin`・`SelectMany`・`DefaultIfEmpty` という 3 メソッドの合成を要した。
 .NET 10 はこの長年のギャップをようやく埋め、`LeftJoin`・`RightJoin` を標準の演算子として追加した。
 あわせて、`OrderBy(_ => Guid.NewGuid())` という擬似イディオムで代用されてきたランダム並べ替えも、`Shuffle` として標準化された。
 
-本記事では、SQL の結合句と LINQ イディオムの対応関係を起点に、これら 3 演算子を .NET Framework で使えるようにするポリフィルを実装する。
+本記事では、SQL の結合句と LINQ イディオムの対応関係を起点に、これら 3 演算子を .NET Framework 4.8 で使えるようにするポリフィルを実装する（移行先は .NET 10 以降）。
 さらに、外部結合という操作がデータベースクエリと地続きであることから生じる固有の論点 — `IQueryable<T>` にポリフィルを適用した場合にクエリ翻訳が壊れる問題 — を掘り下げる。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET Framework 4.8（バックポート先）/ .NET 10+（将来の移行先）
-- 対象: LINQ の `LeftJoin`（2 シグネチャ）・`RightJoin`（2 シグネチャ）・`Shuffle`（1 シグネチャ）
-- 方針: `#nullable enable` を適用し、`#if !NET10_0_OR_GREATER` で移行時に自動無効化する
-- 言語バージョン: 制約なし型パラメータの `null` 許容注釈（`TInner?` / `TOuter?`）を用いるため、`LangVersion` を 9.0 以上（推奨: `latest`）に設定する。ターゲットフレームワークやその他のプロジェクト構成は変更しない
-- 検証環境: .NET 10 / Windows 11
-
-`net48`（ポリフィル）と `net10.0`（本家）で、結合の 2 メソッドは出力をそのまま比べた。
-`Shuffle` は乱数を使うため、整列し直した結果と要素数、空の並びに対する結果、同時に動かしたスレッドの間で並びが分かれるかで比べた。
-確かめられたのは次の 3 点である。
-
-- 相手が居ない行に対して `LeftJoin` / `RightJoin` が渡す既定値は、両ターゲットで一致する。
-- `Shuffle` の結果は、元の並びの並べ替えになっている。
-- 8 スレッドを同時に開始してそれぞれ 1〜10 を `Shuffle` すると、両ターゲットとも 8 通りの異なる並びになった。
 
 ---
 
@@ -79,6 +59,9 @@ var result = employees
 `LeftJoin`・`RightJoin` は前述の合成イディオムを本家と同じ形で内包し、`Shuffle` はソースを配列へバッファリングしてから Fisher–Yates 法で並べ替える。
 名前空間を `System.Linq` に置く理由と移行ガードの仕組みは[シリーズ基礎編](/ja/articles/linq-backport-netframework-to-net5/)のとおりである。
 結合の 2 メソッドと `Shuffle` を、`LinqExtensions.Net10.cs` のような 1 ファイルにまとめて置ける。
+
+制約なし型パラメータの `null` 許容注釈（`TInner?` / `TOuter?`）を用いるため、`LangVersion` を 9.0 以上（推奨: `latest`）に設定する。
+ターゲットフレームワークやその他のプロジェクト構成は変更しない。
 
 ```csharp
 #nullable enable
@@ -373,7 +356,7 @@ var second = query.ToArray(); // 再列挙すると別の順序になり得る
 
 ---
 
-## 注意点
+## 結合の方向・キーの等価比較・無限シーケンス・C# の版・名前の衝突
 
 - **結合方向の対応関係**: `LeftJoin` は第 1 引数（`outer`）の全要素を、`RightJoin` は第 2 引数（`inner`）の全要素を保持する。結果セレクタで `null` 許容になるのは、`LeftJoin` では内部要素、`RightJoin` では外部要素である。参照する前に `null` 検査を行う。
 - **キーの等価比較**: `comparer` を渡さないオーバーロードは `EqualityComparer<TKey>.Default` を使う。大文字・小文字を区別しない結合などが必要な場合は `IEqualityComparer<TKey>` を渡すオーバーロードを用いる。パラメータの少ないオーバーロードから委譲する際は、`comparer:` の名前付き引数で解決先を固定している（この技法は [ToDictionary のバックポート記事](/ja/articles/linq-backport-netframework-to-net8/)でも使っている）。
@@ -397,7 +380,7 @@ var second = query.ToArray(); // 再列挙すると別の順序になり得る
 
 ---
 
-## まとめ
+## バックポートの 3 つの要点と、各メソッドの性質
 
 .NET 10 の `LeftJoin`・`RightJoin`・`Shuffle` は、SQL では標準だった操作と、擬似イディオムで代用されてきた操作を LINQ の第一級の演算子に引き上げた。
 バックポートの要点は次の 3 つである。
@@ -411,6 +394,20 @@ var second = query.ToArray(); // 再列挙すると別の順序になり得る
 | `LeftJoin` | 外部（左） | 内部要素 `TInner?` | 遅延 |
 | `RightJoin` | 内部（右） | 外部要素 `TOuter?` | 遅延 |
 | `Shuffle` | — | — | 遅延（列挙時に全バッファリング） |
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: LINQ の `LeftJoin`（2 シグネチャ）・`RightJoin`（2 シグネチャ）・`Shuffle`（1 シグネチャ）
+- 計測の方法: 突き合わせの表と図は、`tools/screenshot-capture` の `LinqBackportNet10Scene` で計測した。
+  `net48`（ポリフィル）と `net10.0`（本家）で、結合の 2 メソッドは出力をそのまま比べた。
+  `Shuffle` は乱数を使うため、整列し直した結果と要素数、空の並びに対する結果、同時に動かしたスレッドの間で並びが分かれるかで比べた。
+  確かめられたのは次の 3 点である。
+  - 相手が居ない行に対して `LeftJoin` / `RightJoin` が渡す既定値は、両ターゲットで一致する。
+  - `Shuffle` の結果は、元の並びの並べ替えになっている。
+  - 8 スレッドを同時に開始してそれぞれ 1〜10 を `Shuffle` すると、両ターゲットとも 8 通りの異なる並びになった。
 
 ---
 

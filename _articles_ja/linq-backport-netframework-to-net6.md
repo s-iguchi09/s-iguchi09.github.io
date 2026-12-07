@@ -7,32 +7,12 @@ excerpt: ".NET Framework で Chunk・MaxBy・MinBy・DistinctBy を代用する 
 image: /images/articles/linq-backport-netframework-to-net6/linq-chunk-maxby-minby-distinctby.png
 ---
 
-## 概要
-
 `OrderByDescending(x => x.Price).First()` や `GroupBy(x => x.Key).Select(g => g.First())` は、.NET Framework の現場コードで繰り返し見かける定型句である。
 これらは「キー基準の最大要素」「キー基準の重複除去」を表現するための回避イディオムだが、目的に対して実行コストが釣り合っていない。
-最大値が 1 つ欲しいだけなのに全件をソートし、重複を除きたいだけなのにキーごとの要素リストを構築している。
 
 .NET 6 で追加された `Chunk`・`MaxBy`・`MinBy`・`DistinctBy` は、これらの操作を専用メソッドとして提供し、回避イディオムの冗長さと実行コストの両方を解消する。
-本記事では、各回避イディオムのコストを確認したうえで、.NET Framework 環境で同じ改善を得るためのポリフィル実装を解説する。
-あわせて、このバージョンから必要になる「バージョン別シンボルによる移行ガード」の選び方を整理する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET Framework 4.8（バックポート先）/ .NET 6+（将来の移行先）
-- 対象: LINQ の 4 メソッド（Chunk / MaxBy / MinBy / DistinctBy）
-- 方針: `#nullable enable` を適用し、`#if !NET6_0_OR_GREATER` で移行時に自動無効化する
-- 言語バージョン: 実装例は `#nullable enable` と `using var`（C# 8.0）に加え、`MaxBy` / `MinBy` の戻り値 `TSource?`（制約なし型パラメータへの null 許容注釈）を用いるため C# 9.0 以上を要する。.NET Framework 4.8 の既定は C# 7.3 のため、`.csproj` の `LangVersion` を `9.0` 以上に設定する
-- 検証環境: .NET 10 / Windows 11
-
-`Chunk` の分割サイズ、`MaxBy` に渡す要素の型、`DistinctBy` のキーを変えながら、同じ呼び出しを `net48`（ポリフィル）と `net10.0`（本家）で実行して比べた。
-比べて分かったのは次の点である。
-
-- `Chunk` は、端数が出る場合・ちょうど割り切れる場合・`size` が `source` より大きい場合（`int.MaxValue` を含む）・`size` が不正な場合のいずれでも、両ターゲットで同じ結果になる。
-- 空の並びに対する `MaxBy` は、`int` のような null 非許容の値型と参照型とで結果が異なり、その違いまで両ターゲットで一致する。
-- `DistinctBy` が残す要素とその順序は、両ターゲットで一致する。
+本記事では、各回避イディオムのコストを確認したうえで、.NET Framework 環境で同じ改善を得るためのポリフィル実装を解説し、あわせて、このバージョンから必要になる「バージョン別シンボルによる移行ガード」の選び方を整理する。
+対象は .NET Framework 4.8 で、移行先は .NET 6 以降である。
 
 ---
 
@@ -87,8 +67,11 @@ image: /images/articles/linq-backport-netframework-to-net6/linq-chunk-maxby-minb
 
 ## 実装例
 
+実装例は `#nullable enable` と `using var`（C# 8.0）に加え、`MaxBy` / `MinBy` の戻り値 `TSource?`（制約なし型パラメータへの null 許容注釈）を用いるため、C# 9.0 以上を要する。
+.NET Framework 4.8 の既定は C# 7.3 のため、`.csproj` の `LangVersion` を `9.0` 以上に設定する。
+
 以下は 4 メソッドのポリフィル実装一式である。
-ファイル 1 つで完結するため、前提の `LangVersion` を満たしていれば、`LinqExtensions.Net6.cs` などの名前でプロジェクトに加えるだけで使える。
+ファイル 1 つで完結するため、この `LangVersion` を満たしていれば、`LinqExtensions.Net6.cs` などの名前でプロジェクトに加えるだけで使える。
 
 ```csharp
 #nullable enable
@@ -411,7 +394,7 @@ yield return chunk.ToArray();
 
 ---
 
-## 注意点
+## 空の並びに対する `MaxBy` / `MinBy`・末尾のチャンク・`null` のキー・`#nullable enable` の範囲
 
 - **空のシーケンスに対する `MaxBy` / `MinBy`**: 空のシーケンスが渡された場合、要素型が参照型または null 許容値型なら `default`（= `null`）を返し、非 null 値型（`int` や `struct` など）でのみ `InvalidOperationException` を投げる。これは .NET 6 本家の挙動と同一である（戻り値型も `TSource?`）。表で本家との一致を確かめたのは、値型と参照型の空の並びに対する `MaxBy` である。非 null 値型で空になりうる場合は、`try-catch` で対処するか、事前に要素の有無を確認する。ただし `.Any()` はソースを列挙するため、遅延評価のソースでは後続の `MaxBy` / `MinBy` と合わせて二重列挙になり、単一利用の列挙子や副作用を伴うソースでは不正確になりうる。その場合は `.ToList()` などで一度実体化してから判定・適用する。
 - **`Chunk` の末尾チャンクのサイズ**: 入力要素数が `size` の倍数でない場合、最後のチャンクは `size` より小さくなる。チャンクが常に一定サイズであることを前提とした呼び出し元の実装は誤りである。
@@ -433,7 +416,7 @@ yield return chunk.ToArray();
 
 ---
 
-## まとめ
+## 回避イディオムを置き換えるかの判断基準と、計算量の違い
 
 回避イディオムを使い続けるか、ポリフィルへ置き換えるかの判断基準は「そのコードがどれだけの件数を、どれだけの頻度で処理するか」である。
 数十件のデータを画面表示のたびに処理する程度なら回避イディオムでも問題は表面化しないが、件数と頻度が増えるほど、全件ソートや中間グループ構築のコストは無視できなくなる。
@@ -445,6 +428,19 @@ yield return chunk.ToArray();
 | `Chunk` | 全件を先読みするグルーピング | チャンク単位の逐次構築（O(size)） |
 
 置き換え自体は本家と同名・同シグネチャのポリフィルを追加するだけで済み、`#if !NET6_0_OR_GREATER` のガードにより .NET 6 移行時には自動で本家実装に切り替わる。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: LINQ の 4 メソッド（Chunk / MaxBy / MinBy / DistinctBy）
+- 計測の方法: 突き合わせの表と図は、`tools/screenshot-capture` の `LinqBackportNet6Scene` で計測した。
+  `Chunk` の分割サイズ、`MaxBy` に渡す要素の型、`DistinctBy` のキーを変えながら、同じ呼び出しを `net48`（ポリフィル）と `net10.0`（本家）で実行して比べた。
+  比べて分かったのは次の点である。
+  - `Chunk` は、端数が出る場合・ちょうど割り切れる場合・`size` が `source` より大きい場合（`int.MaxValue` を含む）・`size` が不正な場合のいずれでも、両ターゲットで同じ結果になる。
+  - 空の並びに対する `MaxBy` は、`int` のような null 非許容の値型と参照型とで結果が異なり、その違いまで両ターゲットで一致する。
+  - `DistinctBy` が残す要素とその順序は、両ターゲットで一致する。
 
 ---
 

@@ -7,34 +7,12 @@ excerpt: "キーごとの集計で GroupBy が抱える中間グルーピング�
 image: /images/articles/linq-backport-netframework-to-net9/linq-countby-aggregateby-index.png
 ---
 
-## 概要
-
 キーごとの件数が欲しいだけなのに、`GroupBy` は各キーに対応する要素リストを丸ごとメモリ上に構築する。
-集計結果として最終的に残るのは「キーと数値の対」だけであり、グルーピングされた要素本体は捨てられる。
-.NET 9 で追加された `CountBy`・`AggregateBy` は、この中間グルーピングを省き、キーごとの状態だけを辞書に保持して集計する演算子である。
-あわせて追加された `Index` は、`Select((x, i) => …)` で書いていたインデックス付き列挙を専用メソッド化したものである。
+.NET 9 で追加された `CountBy`・`AggregateBy` は、この中間グルーピングを省き、キーごとの状態だけを辞書に保持して集計する演算子であり、あわせて追加された `Index` は、`Select((x, i) => …)` で書いていたインデックス付き列挙を専用メソッド化したものである。
 
-本記事では、これら 3 メソッドを .NET Framework 環境へバックポートする。
+本記事では、これら 3 メソッドを .NET Framework 4.8 へバックポートする（移行先は .NET 9 以降）。
 主題は「ポリフィルの内部を `GroupBy` への委譲で済ませず、本家と同じ辞書ベースの集計で実装する」ことの意味である。
 委譲実装と辞書実装ではメモリ効率だけでなく `null` キーの挙動まで変わるため、両者の差を比較しながら実装を組み立てる。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET Framework 4.8（バックポート先）/ .NET 9+（将来の移行先）
-- 対象: LINQ の 3 メソッド（CountBy / AggregateBy / Index）と各オーバーロード
-- 方針: `#nullable enable` を適用し、`#if !NET9_0_OR_GREATER` で移行時に自動無効化する
-- 言語バージョン: `#nullable enable` と `where TKey : notnull` は C# 8.0 以上を必要とする。.NET Framework 4.8 の既定は C# 7.3 のため、`.csproj` の `LangVersion` を `8.0` 以上に設定する
-- 検証環境: .NET 10 / Windows 11
-
-集計結果のキーの並び順は API として保証されておらず、実装が違えば食い違い得る。
-そこで `net48`（ポリフィル）と `net10.0`（本家）で同じ入力を集計し、値だけでなく並び順まで比べた。
-`Index` は、同じ入力と空の並びに対する結果を比べた。
-分かったのは次の点である。
-
-- この入力では、両ターゲットとも `CountBy` / `AggregateBy` のキーが最初に現れた順に並んだ。
-- `Index` が返すタプルの中身と、空の並びに対する結果は、両ターゲットで一致する。
 
 ---
 
@@ -113,6 +91,9 @@ public static IEnumerable<KeyValuePair<TKey, int>> CountBy<TSource, TKey>(
 
 以下は 3 メソッド（`AggregateBy` の `seed` 版・`seedSelector` 版を含む計 4 シグネチャ）のポリフィル実装一式である。
 `LinqExtensions.Net9.cs` などのファイルに置けば、.NET 9 未満のターゲットでだけ有効になる。
+
+`#nullable enable` と `where TKey : notnull` は C# 8.0 以上を必要とする。
+.NET Framework 4.8 の既定は C# 7.3 のため、`.csproj` の `LangVersion` を `8.0` 以上に設定する。
 
 ```csharp
 #nullable enable
@@ -355,7 +336,7 @@ var query = numbers.CountBy(n => n);
 
 ---
 
-## 注意点
+## 遅延列の再集計・`notnull` のキー・`CountBy` のオーバーフロー・`Index` のタプルの順序
 
 - **結果は遅延列であり、列挙のたびに再集計される**: 戻り値は `Dictionary` ではなく遅延列である。同じ結果を複数回使う場合は `.ToList()` や `.ToDictionary()` で実体化しないと、そのつどソースの走査と集計をやり直す。
 - **キー型は `notnull`**: 本家と同じく `where TKey : notnull` 制約を付けており、実行時に `null` キーが現れた場合は列挙時に `ArgumentNullException` を投げる。`null` キーを集計対象にしたいデータでは、キーを事前に変換（`?? "(none)"` など）してから渡す。
@@ -385,7 +366,7 @@ var query = numbers.CountBy(n => n);
 
 ---
 
-## まとめ
+## 辞書への直接集計で実装する理由と、各メソッドの実装方式
 
 `CountBy`・`AggregateBy` のバックポートで問われるのは、「同じ結果を返すこと」ではなく「同じやり方で返すこと」である。
 `GroupBy` へ委譲しても結果の値は一致するが、中間グルーピングの割り当てと `null` キーの許容という 2 点で本家から乖離する。
@@ -398,6 +379,20 @@ var query = numbers.CountBy(n => n);
 | `Index` | `Select` への委譲 | なし（パススルー） |
 
 大量データのキー集計を .NET Framework で日常的に書いているなら、`GroupBy` 直書きの継続よりも本ポリフィルの導入が割り当て削減と移行準備を兼ねる選択になる。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: LINQ の 3 メソッド（CountBy / AggregateBy / Index）と各オーバーロード
+- 計測の方法: 突き合わせの表と図は、`tools/screenshot-capture` の `LinqBackportNet9Scene` で計測した。
+  集計結果のキーの並び順は API として保証されておらず、実装が違えば食い違い得る。
+  そこで `net48`（ポリフィル）と `net10.0`（本家）で同じ入力を集計し、値だけでなく並び順まで比べた。
+  `Index` は、同じ入力と空の並びに対する結果を比べた。
+  分かったのは次の点である。
+  - この入力では、両ターゲットとも `CountBy` / `AggregateBy` のキーが最初に現れた順に並んだ。
+  - `Index` が返すタプルの中身と、空の並びに対する結果は、両ターゲットで一致する。
 
 ---
 

@@ -8,32 +8,12 @@ excerpt: "Implementing LeftJoin, RightJoin and Shuffle on .NET Framework, mappin
 image: /images/articles/linq-backport-netframework-to-net10/linq-leftjoin-rightjoin-shuffle.png
 ---
 
-## Overview
-
 An outer join that SQL writes with a single `LEFT JOIN` clause required composing three methods in LINQ — `GroupJoin`, `SelectMany` and `DefaultIfEmpty` — for over a decade.
 .NET 10 finally closes that gap by adding `LeftJoin` and `RightJoin` as first-class operators.
 Alongside them, random reordering — long imitated with the `OrderBy(_ => Guid.NewGuid())` pseudo-idiom — was standardized as `Shuffle`.
 
-Starting from the correspondence between SQL join clauses and LINQ idioms, this article implements polyfills that make the three operators available on .NET Framework.
+Starting from the correspondence between SQL join clauses and LINQ idioms, this article implements polyfills that make the three operators available on .NET Framework 4.8 (with .NET 10 and later as the migration target).
 It then digs into a concern unique to this backport, born from the fact that outer joins live next door to database queries: applying the polyfill to `IQueryable<T>` silently breaks query translation.
-
----
-
-## Prerequisites / Environment
-
-- Frameworks: .NET Framework 4.8 (backport target) / .NET 10+ (future migration target)
-- APIs: LINQ `LeftJoin` (2 signatures), `RightJoin` (2 signatures), `Shuffle` (1 signature)
-- Approach: apply `#nullable enable`; disable automatically on migration via `#if !NET10_0_OR_GREATER`
-- Language version: nullable annotations on unconstrained type parameters (`TInner?` / `TOuter?`) require `LangVersion` 9.0 or later (recommended: `latest`). No other project configuration changes
-- Verification environment: .NET 10 / Windows 11
-
-Between `net48` (polyfill) and `net10.0` (BCL), the two join methods were compared output-for-output.
-Because `Shuffle` is random, it was compared by its re-sorted result, its length, its result for an empty sequence, and whether threads running together get distinct orders.
-Three points were confirmed:
-
-- The default value that `LeftJoin` / `RightJoin` pass for a row with no counterpart matches on both targets.
-- `Shuffle` returns a permutation of the original sequence.
-- Shuffling 1–10 on each of eight threads started together yielded eight distinct orders on both targets.
 
 ---
 
@@ -80,6 +60,9 @@ The following is the complete polyfill for `LeftJoin` (2 signatures), `RightJoin
 `LeftJoin` / `RightJoin` embed the composition idiom above in the same shape as the built-ins, and `Shuffle` buffers the source into an array before applying a Fisher–Yates shuffle.
 The reasons for placing the polyfill in `System.Linq` and for the migration guard are covered in the [series foundation article](/articles/linq-backport-netframework-to-net5/).
 Both join methods and `Shuffle` fit in a single file such as `LinqExtensions.Net10.cs`.
+
+Nullable annotations on unconstrained type parameters (`TInner?` / `TOuter?`) require `LangVersion` 9.0 or later (recommended: `latest`).
+No other project configuration changes are needed.
 
 ```csharp
 #nullable enable
@@ -374,7 +357,7 @@ Translation support was not checked per provider, so run the affected queries ag
 
 ---
 
-## Caveats
+## Join Direction, Key Equality, Infinite Sequences, the C# Version, and Name Collisions
 
 - **Join direction**: `LeftJoin` preserves every element of the first argument (`outer`); `RightJoin` preserves every element of the second (`inner`). The nullable selector argument is the inner element for `LeftJoin` and the outer element for `RightJoin` — null-check before use.
 - **Key equality**: the comparer-free overloads use `EqualityComparer<TKey>.Default`. Pass an `IEqualityComparer<TKey>` for case-insensitive joins and the like. Delegation from the smaller overloads pins resolution with the named argument `comparer:` (the same technique used in the [ToDictionary backport](/articles/linq-backport-netframework-to-net8/)).
@@ -398,7 +381,7 @@ Until a .NET 10 migration, the pragmatic split is: polyfill for in-memory collec
 
 ---
 
-## Summary
+## The Three Points of the Backport, and the Properties of Each Method
 
 .NET 10's `LeftJoin`, `RightJoin` and `Shuffle` promote operations that were standard in SQL — or imitated through pseudo-idioms — to first-class LINQ operators.
 The backport rests on three points.
@@ -412,6 +395,20 @@ The backport rests on three points.
 | `LeftJoin` | Outer (left) | Inner element `TInner?` | Deferred |
 | `RightJoin` | Inner (right) | Outer element `TOuter?` | Deferred |
 | `Shuffle` | — | — | Deferred (full buffering at enumeration) |
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: LINQ `LeftJoin` (2 signatures), `RightJoin` (2 signatures), `Shuffle` (1 signature)
+- How it was measured: the parity table and the figure were measured with the `LinqBackportNet10Scene` scene in `tools/screenshot-capture`.
+  Between `net48` (polyfill) and `net10.0` (BCL), the two join methods were compared output-for-output.
+  Because `Shuffle` is random, it was compared by its re-sorted result, its length, its result for an empty sequence, and whether threads running together get distinct orders.
+  Three points were confirmed:
+  - The default value that `LeftJoin` / `RightJoin` pass for a row with no counterpart matches on both targets.
+  - `Shuffle` returns a permutation of the original sequence.
+  - Shuffling 1–10 on each of eight threads started together yielded eight distinct orders on both targets.
 
 ---
 
