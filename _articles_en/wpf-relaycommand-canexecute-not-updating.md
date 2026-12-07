@@ -19,8 +19,8 @@ The samples assume nullable reference types are enabled; on C# 7 or earlier, dro
 ## Problem
 
 Consider binding a view model command to `Button.Command` and driving the enabled state from `CanExecute`.
-The following code intends to enable a save button only when a name has been entered.
 The samples use the `System` and `System.Windows.Input` namespaces.
+The following code intends to enable a save button only when a name has been entered.
 
 ```csharp
 public class RelayCommand : ICommand
