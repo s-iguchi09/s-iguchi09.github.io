@@ -179,6 +179,13 @@ It lets WPF wait on something other than a lock. This is the most complex to imp
 This avoids producing a cross-thread modification in the first place. The benefit of doing the work in the background shrinks, but no synchronization design is needed.
 Even when 50,000 items were applied in one batch, adding them one at a time stalled rendering, as measured in the next section.
 
+| Approach | Pros | Cons | Best suited for |
+| --- | --- | --- | --- |
+| `Dispatcher.Invoke` / `InvokeAsync` | No extra setup; simple and easy to retrofit | With the synchronous `Invoke`, each item waits for its own run on the UI thread, so large volumes apply slowly (measured with `Invoke` for 50,000 items, more than 10 times slower than `EnableCollectionSynchronization` at the median) | Low update frequency and volume; occasional add or remove |
+| `EnableCollectionSynchronization` (simple lock) | Direct modification from the background; notifications are applied on the UI thread asynchronously (access still waits for the shared lock) | Requires consistent locking; slightly more design effort | High-volume, high-frequency updates on another thread |
+| `EnableCollectionSynchronization` (callback) | Allows non-lock mechanisms such as semaphores | Most complex to implement | A design that already has a custom synchronization mechanism |
+| Batch on the UI thread | Avoids the threading issue entirely; with one `Reset` notification, the median longest frame interval for 50,000 items was under a third of that with one `Add` per item | Loses the benefit of background work; adding 50,000 items one at a time stalled rendering while they were applied; with a `Reset` notification on a non-empty collection, every container realized afterwards was newly created and no earlier instance was used (as measured with a virtualized `ListBox`) | Work that can apply all changes at once after gathering |
+
 ### Measured: How Rendering Stalls Under a Burst of Updates
 
 To check whether rendering stalls when many updates arrive at once, 50,000 items were produced at once in the background, and the longest interval between rendered frames was measured for each way of applying them.
@@ -245,13 +252,6 @@ Every container realized afterwards was created after the add in both modes, wit
 The `Tag` set directly on the selected item's container was not on the container afterwards.
 Before collapsing updates into one `Reset` notification, keep the state of visible items in the data (the ViewModel) and bind it back.
 These results are for a virtualized `ListBox` showing strings.
-
-| Approach | Pros | Cons | Best suited for |
-| --- | --- | --- | --- |
-| `Dispatcher.Invoke` / `InvokeAsync` | No extra setup; simple and easy to retrofit | With the synchronous `Invoke`, each item waits for its own run on the UI thread, so large volumes apply slowly (measured with `Invoke` for 50,000 items, more than 10 times slower than `EnableCollectionSynchronization` at the median) | Low update frequency and volume; occasional add or remove |
-| `EnableCollectionSynchronization` (simple lock) | Direct modification from the background; notifications are applied on the UI thread asynchronously (access still waits for the shared lock) | Requires consistent locking; slightly more design effort | High-volume, high-frequency updates on another thread |
-| `EnableCollectionSynchronization` (callback) | Allows non-lock mechanisms such as semaphores | Most complex to implement | A design that already has a custom synchronization mechanism |
-| Batch on the UI thread | Avoids the threading issue entirely; with one `Reset` notification, the median longest frame interval for 50,000 items was under a third of that with one `Add` per item | Loses the benefit of background work; adding 50,000 items one at a time stalled rendering while they were applied; with a `Reset` notification on a non-empty collection, every container realized afterwards was newly created and no earlier instance was used (as measured with a virtualized `ListBox`) | Work that can apply all changes at once after gathering |
 
 ---
 
