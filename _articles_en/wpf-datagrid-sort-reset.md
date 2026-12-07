@@ -341,10 +341,6 @@ Sort state lives on the ViewModel side, which makes it testable without the UI. 
 **Applying the same rule across several `DataGrid`s calls for a Behavior.**
 One line of XAML per screen carries it across, cutting duplicated code. Provide extension points for the parts that differ per screen.
 
----
-
-## Comparing the Approaches
-
 | Approach | Pros | Cons | Best suited for |
 |---|---|---|---|
 | Explicit clear (`SortDescriptions.Clear` + `SortDirection = null`) | Simple to implement and quick to adopt. | Requires a `DataGrid` reference, loosening MVVM purity. | Clearing everything at once per screen. |

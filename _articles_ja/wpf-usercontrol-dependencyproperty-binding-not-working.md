@@ -244,10 +244,6 @@ public static readonly DependencyProperty TitleProperty =
 
 いずれも `UserControl` 要素そのものの `DataContext` には手を触れない。ここを書き換えると利用側からのバインディングが壊れる。
 
----
-
-## 方法別の比較
-
 内部から自身の依存関係プロパティを参照する 4 つの方法を比較する。
 
 | 方法 | 記述量 | 利用側からのバインディング | `ContextMenu` 内 | 適するケース |

@@ -241,10 +241,6 @@ One setting covers it, and everything inside can stay written as `{Binding Title
 
 None of them touches the `DataContext` of the `UserControl` element itself. Writing there breaks the binding the consumer supplies.
 
----
-
-## Comparing the Approaches
-
 The four ways of reaching a control's own dependency property from inside compare as follows.
 
 | Approach | Amount of markup | Bindings from the caller | Inside `ContextMenu` | Best suited for |
