@@ -7,30 +7,9 @@ excerpt: "Fluent styling in WPF with built-in features only: App.xaml theme setu
 image: /images/articles/wpf-fluent-design-with-systemcolors/fluent-systemcolors-card.png
 ---
 
-## Overview
-
-This article describes how to bring Fluent-style visual design to a WPF application without adding external UI libraries.  
-The approach uses built-in WPF styling, spacing, corner radius, visual hierarchy, and the Fluent theme's own brushes so the UI follows the light or dark theme. It also shows what `SystemColors` do and do not follow.  
-
----
-
-## Prerequisites / Environment
-
-- Framework / Language: .NET 9 / C# 13
-- Target UI: WPF `Window`, `UserControl`, `Button`, `TextBlock`
-- Architecture: MVVM or code-behind (the XAML patterns in this article work for both)
-- Constraint: no external Fluent UI library (for example, MahApps.Metro or ModernWpf)
-- Verification environment: .NET 10 / Windows 11
-
-The measurements in this article were taken in the environment above, on a machine set to the Windows dark mode.
-The three tables read, in order, the color each `SystemColors` key returns and its relative luminance, the referenced values before and after an application resource is swapped, and the brush keys under `ThemeMode` `Light` and `Dark`.
-The screenshots render the article's XAML.
-The following points were confirmed in that environment:
-
-- `HighlightColor` for a selected item and `AccentColor` from personalization settings are different values.
-- A color read directly and baked in does not follow a later swap.
-- A resource key referenced dynamically (through `DynamicResource` in this article's XAML) does follow the swap.
-- `SystemColors` did not change with the Windows dark mode or between `ThemeMode` `Light` and `Dark`; the Fluent theme brush keys did.
+This article describes how to bring Fluent-style visual design to a WPF application (.NET 9 / C# 13) without adding external UI libraries.
+The approach uses built-in WPF styling, spacing, corner radius, visual hierarchy, and the Fluent theme's own brushes so the UI follows the light or dark theme.
+It also shows what `SystemColors` do and do not follow.
 
 ---
 
@@ -248,7 +227,7 @@ Building the same window from `SystemColors` does not work under the dark theme.
 
 ---
 
-## Notes
+## Differences from WinUI, theme scope, DynamicResource, and shared styles
 
 - This approach reproduces Fluent design principles, not a full WinUI material stack. `ThemeMode` does apply the window backdrop (Mica), according to its reference, but Acrylic and other WinUI materials are outside this baseline.
 - For app-wide Fluent adoption in .NET 9, configure either `ThemeMode` or the Fluent dictionary in `App.xaml`. Relying only on per-window configuration increases the chance of theme omissions.
@@ -267,11 +246,28 @@ Building the same window from `SystemColors` does not work under the dark theme.
 
 ---
 
-## Summary
+## Reference Fluent theme brushes through DynamicResource for a consistent look without extra libraries
 
 Fluent-style UI in WPF can be implemented without extra libraries.  
 The practical baseline is: configure Fluent activation in `App.xaml` (either `ThemeMode` or Fluent dictionary), then build visual hierarchy with spacing and corner radius, and reference the Fluent theme brushes through `DynamicResource` so colors follow the light or dark theme; `SystemColors` do not.  
 This approach is generally the most maintainable option for long-lived WPF applications.  
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: WPF `Window`, `UserControl`, `Button`, `TextBlock` (no external Fluent UI library such as MahApps.Metro or ModernWpf)
+- Architecture: MVVM or code-behind (the XAML patterns in this article work for both)
+- How it was measured: the measurements in this article were taken in the environment above, on a machine set to the Windows dark mode.
+  The three tables read, in order, the color each `SystemColors` key returns and its relative luminance, the referenced values before and after an application resource is swapped, and the brush keys under `ThemeMode` `Light` and `Dark`.
+  The screenshots render the article's XAML.
+  The following points were confirmed in that environment:
+
+  - `HighlightColor` for a selected item and `AccentColor` from personalization settings are different values.
+  - A color read directly and baked in does not follow a later swap.
+  - A resource key referenced dynamically (through `DynamicResource` in this article's XAML) does follow the swap.
+  - `SystemColors` did not change with the Windows dark mode or between `ThemeMode` `Light` and `Dark`; the Fluent theme brush keys did.
 
 ---
 

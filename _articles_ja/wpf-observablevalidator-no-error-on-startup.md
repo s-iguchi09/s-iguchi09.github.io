@@ -8,30 +8,11 @@ excerpt: "ObservableValidator の必須チェックは起動直後の空欄に�
 image: /images/articles/wpf-observablevalidator-no-error-on-startup/observablevalidator-startup.png
 ---
 
-## 概要
-
 CommunityToolkit.Mvvm（以下 Toolkit）の `ObservableValidator` で名前を必須にすると、画面を開いた直後の空欄には赤枠もメッセージも出ない。
 保存コマンドの `CanExecute` を「`HasErrors` が `False`」にしておいても、起動直後の保存ボタンは有効で、押すと空の名前のまま保存まで進む。
-
 本記事では、`ObservableValidator` の検証が値を設定したときにしか走らないことを、書き方ごとの `Validation.HasError` の実測で示す。
 そのうえで、`ValidateAllProperties()` をコンストラクターで呼ぶ書き方と保存処理の先頭で呼ぶ書き方を、保存ボタンの実測とともに比べ、選び方を示す。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF
-- ライブラリ: CommunityToolkit.Mvvm 8.4.0（比較に Prism.Core 8.1.97。パッケージ名は Prism.Core、アセンブリ名は Prism。8.1.97 は MIT ライセンスで提供された最後の版で、9 以降はライセンスが変わった）
-- 検証環境: .NET 10 / Windows 11
-- 追検証: .NET Framework 4.8 向けにビルドし、4.8.1（4.8.9363）/ Windows 11 で実行（動作対象の範囲の外だが、.NET Framework 4.8 のまま保守されているアプリケーションも読者に含まれるため確かめた）
-- アーキテクチャ: MVVM（ビューはバインドだけで動かし、コードビハインドを持たない）
-
-追検証では、同じ規則を別のビューで再現した MVVM のサンプルを、.NET 10 と .NET Framework 4.8.1 の両方で動かして比べた。
-比べたのは、setter で `SetProperty(ref _name, value, true)` を呼ぶ書き方の起動直後と 21 文字の入力後、およびそれにコンストラクターの `ValidateAllProperties()` を足した書き方の起動直後と 21 文字の入力後で、どれも両者で同じだった。
-ソース生成の書き方、Prism の書き方、保存ボタンの表は、.NET Framework では測っていない。
-なお、本記事のコードはラムダの破棄パラメーター `(_, _)` など C# 9 以降の構文を使う。
-.NET Framework の既定の言語バージョンは C# 7.3 なので、追検証のサンプルはプロジェクトの `LangVersion` を `latest` にし、.NET Framework に無い言語機能の型を補う PolySharp を加えてビルドした。
-対象のフレームワークの既定より新しい言語バージョンを使うことは、[Microsoft のサポート外](https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/language-versioning)である。
+対象は .NET 6 以降の WPF で、CommunityToolkit.Mvvm 8.4.0 の `ObservableValidator` を、ビューのバインドだけで動かす MVVM の構成である。
 
 ---
 
@@ -240,7 +221,7 @@ public sealed partial class AccountViewModel : ObservableValidator
 
 ---
 
-## 注意点
+## [NotifyDataErrorInfo] の付け忘れ、ValidateAllProperties の対象、リセット、CanExecute の連動
 
 - **`[NotifyDataErrorInfo]` を付け忘れても、ビルドは通る。**
   検証属性を付けただけでは setter は検証しない（表示の表の 2 行目）。
@@ -258,7 +239,7 @@ public sealed partial class AccountViewModel : ObservableValidator
 
 ---
 
-## まとめ
+## 開いた時点の値も検証するには ValidateAllProperties を呼ぶ
 
 `ObservableValidator` のエラーは、検証を呼んだときにしかできない。
 setter で検証する書き方（`SetProperty` の `true` や `[NotifyDataErrorInfo]`）では、フィールドの初期値は一度も検証されず、起動直後の空欄にはエラーが出なかった。
@@ -268,6 +249,22 @@ Prism の `ErrorsContainer` で setter からだけ検証する書き方も、�
 画面を開いた時点の値も検証するには、`ValidateAllProperties()` を呼ぶ。
 コンストラクターで呼べば起動直後からエラーが出て保存ボタンが無効になり、保存処理の先頭で呼べば押した時点でエラーを出して保存を止める。
 どちらにするかは、空欄のエラーを画面を開いた時点で見せたいか、保存ボタンを無効にしたいかで決まる。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 追検証: .NET Framework 4.8 向けにビルドし、4.8.1（4.8.9363）/ Windows 11 で実行（動作対象の範囲の外だが、.NET Framework 4.8 のまま保守されているアプリケーションも読者に含まれるため確かめた）
+  追検証では、同じ規則を別のビューで再現した MVVM のサンプルを、.NET 10 と .NET Framework 4.8.1 の両方で動かして比べた。
+  比べたのは、setter で `SetProperty(ref _name, value, true)` を呼ぶ書き方の起動直後と 21 文字の入力後、およびそれにコンストラクターの `ValidateAllProperties()` を足した書き方の起動直後と 21 文字の入力後で、どれも両者で同じだった。
+  ソース生成の書き方、Prism の書き方、保存ボタンの表は、.NET Framework では測っていない。
+  なお、本記事のコードはラムダの破棄パラメーター `(_, _)` など C# 9 以降の構文を使う。
+  .NET Framework の既定の言語バージョンは C# 7.3 なので、追検証のサンプルはプロジェクトの `LangVersion` を `latest` にし、.NET Framework に無い言語機能の型を補う PolySharp を加えてビルドした。
+  対象のフレームワークの既定より新しい言語バージョンを使うことは、[Microsoft のサポート外](https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/language-versioning)である。
+- 対象コントロール・機能: CommunityToolkit.Mvvm 8.4.0（比較に Prism.Core 8.1.97、パッケージ名は Prism.Core、アセンブリ名は Prism。8.1.97 は MIT ライセンスで提供された最後の版で、9 以降はライセンスが変わった）
+- アーキテクチャ: MVVM（ビューはバインドだけで動かし、コードビハインドを持たない）
+- 計測の方法: 図と、表の説明に計測の条件を書いた 2 つの表は、`tools/screenshot-capture` の `ObservableValidatorStartupScene` で計測した。
 
 ---
 

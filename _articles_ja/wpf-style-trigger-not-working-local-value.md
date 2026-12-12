@@ -7,33 +7,10 @@ excerpt: "Style のトリガーを書いても外観が変わらない原因の�
 image: /images/articles/wpf-style-trigger-not-working-local-value/style-trigger-local-value.png
 ---
 
-## 概要
-
 WPF で `Style.Triggers` に定義した `Trigger` や `DataTrigger` が、条件を満たしているにもかかわらず外観へ反映されないことがある。
 バインディングの誤りやトリガー条件の型不一致を疑いがちだが、トリガーは正しく作動しており、より優先順位の高い値に上書きされているだけ、というのがよくある原因である。
 本記事では、依存関係プロパティの値優先順位を軸にこの現象の原因を説明し、ローカル値を持つコードの直し方と、状況別の選択基準を整理する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF
-- 言語: C#
-- 対象機能: `Style.Triggers` に置く `Trigger` / `DataTrigger` / `MultiTrigger`
-- 既定テーマ: Aero2（.NET 9 以降で選択できる Fluent テーマでは、後述する標準コントロールの色や既定テンプレートの構造が異なる）
-- アーキテクチャ: MVVM・コードビハインドのいずれにも適用可能
-- 検証環境: .NET 10 / Windows 11
-- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
-  記事の条件を再現した MVVM のサンプルで、構成ごとの実効値の表のうち、ローカル値の `Background` にトリガーを置いた行と、`Setter` の既定値にトリガーを置いた 2 行（条件を満たす場合と満たさない場合）を確かめ、.NET 10 と同じ結果を得た。
-  `ClearValue` の行と、`SetCurrentValue` やバインドを扱う 2 つ目の表は .NET Framework では測っていない。
-
-本記事の表は、上記の環境で実効値と、その `BaseValueSource` を読み出して得たものである。
-この環境で確認しているのは次の点である。
-
-- あるプロパティにローカル値を持つ要素では、そのプロパティを設定する `Style` の `Trigger` は、条件が成立しても反映されない。
-- そのときの実効値の `BaseValueSource` は `Local` になる。
-- 既定値を `Setter` へ移すと `Trigger` が反映され、`BaseValueSource` が変わる。
-- `ClearValue` でローカル値を取り除いても、`Trigger` が反映されるようになる。
+対象は .NET 6 以降の WPF で `Style.Triggers` に置く `Trigger` / `DataTrigger` / `MultiTrigger` であり、MVVM・コードビハインドのいずれにも当てはまる。
 
 ---
 
@@ -224,7 +201,7 @@ border.ClearValue(Border.BackgroundProperty);
 
 ---
 
-## 注意点
+## バインドの解除・テーマスタイル・テンプレートなど、ほかに確かめる場面
 
 - **`ClearValue` はバインディングや `DynamicResource` も解除する。**
 リテラルのローカル値が無く、バインディングだけが設定されているプロパティに対して `ClearValue` を呼ぶと、そのバインディング自体が失われる。
@@ -269,7 +246,7 @@ TwoWay のバインディングは代入しても残り、代入した値は `Up
 
 ---
 
-## まとめ
+## 既定値は Setter に置き、実行時の変更は SetCurrentValue で行う
 
 `Style` のトリガーが効かない原因としてよくあるのは、トリガーの記述ミスではなく、対象プロパティにローカル値が設定されていることである。
 ローカル値は優先順位 3、スタイルのトリガーは 6、スタイルの `Setter` は 8 であり、この順序を把握していれば現象は説明できる。
@@ -288,3 +265,22 @@ TwoWay のバインディングは代入しても残り、代入した値は `Up
 ただしバインディングごと解除される点を踏まえ、既定値が必要なら `Setter` 側で与える。
 
 まず対象プロパティにローカル値が無いことを確認し、既定値はすべて `Setter` に置く設計にしておくことで、トリガーが効かない問題は設計段階で回避できる。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 追検証: .NET Framework 4.8.1（4.8.9363）/ Windows 11（.NET Framework 4.8 向けのビルド）
+  記事の条件を再現した MVVM のサンプルで、構成ごとの実効値の表のうち、ローカル値の `Background` にトリガーを置いた行と、`Setter` の既定値にトリガーを置いた 2 行（条件を満たす場合と満たさない場合）を確かめ、.NET 10 と同じ結果を得た。
+  `ClearValue` の行と、`SetCurrentValue` やバインドを扱う 2 つ目の表は .NET Framework では測っていない。
+- 対象コントロール・機能: `Style.Triggers` に置く `Trigger` / `DataTrigger` / `MultiTrigger`（既定テーマは Aero2。.NET 9 以降で選択できる Fluent テーマでは、本文で扱う標準コントロールの色や既定テンプレートの構造が異なる）
+- アーキテクチャ: MVVM・コードビハインドのいずれにも適用可能
+- 計測の方法: 図と 2 つの実測の表は、`tools/screenshot-capture` の `StyleTriggerLocalValueScene` で得た（.NET 10 / Windows 11）。
+  2 つの表は、実効値と、その `BaseValueSource` を読み出したものである。
+  この環境で確認しているのは次の点である。
+
+  - あるプロパティにローカル値を持つ要素では、そのプロパティを設定する `Style` の `Trigger` は、条件が成立しても反映されない。
+  - そのときの実効値の `BaseValueSource` は `Local` になる。
+  - 既定値を `Setter` へ移すと `Trigger` が反映され、`BaseValueSource` が変わる。
+  - `ClearValue` でローカル値を取り除いても、`Trigger` が反映されるようになる。

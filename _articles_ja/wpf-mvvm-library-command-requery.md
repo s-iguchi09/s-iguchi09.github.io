@@ -8,27 +8,11 @@ excerpt: "Toolkit の RelayCommand と Prism の DelegateCommand は、Invalidat
 image: /images/articles/wpf-mvvm-library-command-requery/library-command-requery.png
 ---
 
-## 概要
-
 自作の `RelayCommand` を CommunityToolkit.Mvvm（以下 Toolkit）や Prism のコマンドに置き換えると、入力に合わせて有効になっていた保存ボタンが、無効のまま変わらなくなることがある。
 `CanExecute` が反映されないときの対処として紹介される `CommandManager.InvalidateRequerySuggested()` を呼んでも、ボタンは変わらない。
-
 本記事では、Toolkit の `RelayCommand` と Prism の `DelegateCommand` が `CommandManager` の再問い合わせに乗っていないことを、ボタンの `IsEnabled` と、ライブラリが参照するアセンブリの実測で示す。
 そのうえで、それぞれのライブラリで `CanExecuteChanged` を発生させる書き方を、同じ計測で確かめた結果とともに整理する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF
-- ライブラリ: CommunityToolkit.Mvvm 8.4.0 / Prism.Core 8.1.97（パッケージ名は Prism.Core、アセンブリ名は Prism。8.1.97 は MIT ライセンスで提供された最後の版で、9 以降はライセンスが変わった）
-- 検証環境: .NET 10 / Windows 11
-- 追検証: .NET Framework 4.8 向けにビルドし、4.8.1（4.8.9363）/ Windows 11 で実行（動作対象の範囲の外だが、.NET Framework 4.8 のまま保守されているアプリケーションも読者に含まれるため確かめた）
-- アーキテクチャ: MVVM（ビューはバインドだけで動かし、コードビハインドを持たない）
-
-追検証では、同じ `CanExecute` の条件を別のビューで再現した MVVM のサンプルを使った。
-確かめたのは、Toolkit と Prism の「setter は `SetProperty` だけ」の 2 行（入力前・名前を入れた後・`InvalidateRequerySuggested` の後）と、`[NotifyCanExecuteChangedFor]`・`ObservesProperty` の 2 行（入力前・名前を入れた後）で、いずれも .NET 10 と同じ結果だった。
-setter で通知を呼ぶ 2 行、自作のコマンドの 2 行、フォーカスを移した後の列、参照するアセンブリの表と図は、.NET Framework では測っていない。
+対象は .NET 6 以降の WPF で、CommunityToolkit.Mvvm 8.4.0 と Prism.Core 8.1.97 のコマンドを、ビューのバインドだけで動かす MVVM の構成である。
 
 ---
 
@@ -230,7 +214,7 @@ setter に通知の呼び出しを書かなくてよいので、`SetProperty` �
 
 ---
 
-## 注意点
+## 依存するプロパティとほかの経路での通知、移行の見落とし、InvalidateRequerySuggested の扱い
 
 - **依存するプロパティごとに書く。**
   `[NotifyCanExecuteChangedFor]` は付けたプロパティの setter から、`ObservesProperty` は登録したプロパティの変更通知から、コマンドに知らせる。
@@ -250,7 +234,7 @@ setter に通知の呼び出しを書かなくてよいので、`SetProperty` �
 
 ---
 
-## まとめ
+## SetProperty だけではボタンは変わらず、コマンド自身の CanExecuteChanged が要る
 
 Toolkit の `RelayCommand` と Prism の `DelegateCommand` は、`CanExecuteChanged` を自分のイベントとして持ち、`CommandManager.RequerySuggested` からは通知されなかった。
 両ライブラリのアセンブリは、確かめた 3 つの WPF のアセンブリ（`PresentationCore`・`PresentationFramework`・`WindowsBase`）をどれも静的に参照していない。
@@ -259,6 +243,19 @@ Toolkit の `RelayCommand` と Prism の `DelegateCommand` は、`CanExecuteChan
 ボタンを更新するには、そのコマンド自身の `CanExecuteChanged` を発生させる。
 Toolkit では `[NotifyCanExecuteChangedFor]` を、Prism では `ObservesProperty` を使うと、依存するプロパティとコマンドの関係が宣言として残り、setter に呼び出しを書き忘れることがない。
 それらが見ていない経路で変わる状態に依存する場合だけ、変化を受け取った箇所で `NotifyCanExecuteChanged()` または `RaiseCanExecuteChanged()` を呼ぶ。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 追検証: .NET Framework 4.8 向けにビルドし、4.8.1（4.8.9363）/ Windows 11 で実行（動作対象の範囲の外だが、.NET Framework 4.8 のまま保守されているアプリケーションも読者に含まれるため確かめた）
+  追検証では、同じ `CanExecute` の条件を別のビューで再現した MVVM のサンプルを使った。
+  確かめたのは、Toolkit と Prism の「setter は `SetProperty` だけ」の 2 行（入力前・名前を入れた後・`InvalidateRequerySuggested` の後）と、`[NotifyCanExecuteChangedFor]`・`ObservesProperty` の 2 行（入力前・名前を入れた後）で、いずれも .NET 10 と同じ結果だった。
+  setter で通知を呼ぶ 2 行、自作のコマンドの 2 行、フォーカスを移した後の列、参照するアセンブリの表と図は、.NET Framework では測っていない。
+- 対象コントロール・機能: CommunityToolkit.Mvvm 8.4.0 / Prism.Core 8.1.97（パッケージ名は Prism.Core、アセンブリ名は Prism。8.1.97 は MIT ライセンスで提供された最後の版で、9 以降はライセンスが変わった）
+- アーキテクチャ: MVVM（ビューはバインドだけで動かし、コードビハインドを持たない）
+- 計測の方法: 図と、表の説明に計測の条件を書いた 2 つの表は、`tools/screenshot-capture` の `MvvmLibraryCommandRequeryScene` で計測した。
 
 ---
 

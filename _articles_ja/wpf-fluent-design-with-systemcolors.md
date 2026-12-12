@@ -7,30 +7,9 @@ excerpt: "追加ライブラリなしで WPF に Fluent の外観を適用する
 image: /images/articles/wpf-fluent-design-with-systemcolors/fluent-systemcolors-card.png
 ---
 
-## 概要
-
-本記事では、WPF アプリに Fluent デザインの要素を取り入れる方法を扱う。  
-対象は「追加ライブラリを導入しない」構成であり、WPF 標準のテンプレート、余白設計、角丸、階層表現と、Fluent テーマ自身のブラシで、ライトとダークに追従する一貫した外観を構築する。`SystemColors` が何に追従し、何に追従しないかも示す。  
-
----
-
-## 前提・対象環境
-
-- フレームワーク／言語: .NET 9 / C# 13
-- 対象 UI: WPF Window / UserControl / Button / TextBlock
-- アーキテクチャ: MVVM またはコードビハインド（本稿の XAML はどちらでも適用可能）
-- 方針: 外部 UI ライブラリ（MahApps.Metro、ModernWpf など）を追加しない
-- 検証環境: .NET 10 / Windows 11
-
-本記事の実測は、上記の環境で、Windows をダークモードにした PC で行った。
-3 つの表は順に、各 `SystemColors` キーが返す色とその相対輝度、アプリケーションリソースを差し替えた前後の参照値、`ThemeMode` の `Light` と `Dark` でのブラシのキーの値を読み出している。
-画面の図は、記事の XAML を表示したものである。
-この環境で確認しているのは次の点である。
-
-- 選択項目の `HighlightColor` と、個人用設定のアクセント色 `AccentColor` は別の値である。
-- 色を直接読んで焼き込んだ場合、後からの差し替えには追随しない。
-- リソースキーを動的に参照した場合（記事の XAML では `DynamicResource`）は、差し替えに追随する。
-- `SystemColors` は、Windows のダークモードでも、`ThemeMode` の `Light` と `Dark` の切り替えでも変わらなかった。Fluent テーマのブラシのキーは変わった。
+本記事では、WPF アプリ（.NET 9 / C# 13）に Fluent デザインの要素を取り入れる方法を扱う。
+対象は「追加ライブラリを導入しない」構成であり、WPF 標準のテンプレート、余白設計、角丸、階層表現と、Fluent テーマ自身のブラシで、ライトとダークに追従する一貫した外観を構築する。
+`SystemColors` が何に追従し、何に追従しないかも示す。
 
 ---
 
@@ -249,7 +228,7 @@ Fluent リソースディクショナリを使う場合は次のように記述�
 
 ---
 
-## 注意点
+## WinUI との違い、テーマの適用範囲、DynamicResource、スタイルの集約
 
 - この方法は Fluent の「設計思想」を実装するものであり、WinUI のマテリアル表現を完全に再現するものではない。リファレンスによれば `ThemeMode` はウィンドウの背景（Mica）も適用するが、Acrylic などはこの構成の対象外である。
 - .NET 9 の Fluent テーマをアプリ全体へ適用する場合は、`App.xaml` で `ThemeMode` または Fluent リソースディクショナリのどちらかを設定する。Window ごとの個別設定のみで運用すると、画面追加時にテーマ漏れが発生しやすい。
@@ -268,11 +247,29 @@ Fluent リソースディクショナリを使う場合は次のように記述�
 
 ---
 
-## まとめ
+## Fluent テーマのブラシを DynamicResource で参照し、追加ライブラリなしで外観を揃える
 
 WPF で Fluent デザインを適用する実装は、追加ライブラリなしでも成立する。  
 要点は、`App.xaml` で Fluent テーマをアプリ全体に適用したうえで、角丸と階層表現を定義し、Fluent テーマのブラシを `DynamicResource` で参照してライトとダークに追従させることである。`SystemColors` はダークモードに追従しない。  
 保守性を重視する場合は WPF 標準スタイル + テーマのブラシが適し、視覚効果の優先度が高い場合のみ外部ライブラリ導入を検討するのが妥当である。  
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: WPF Window / UserControl / Button / TextBlock（外部 UI ライブラリ（MahApps.Metro、ModernWpf など）は追加しない）
+- アーキテクチャ: MVVM またはコードビハインド（本稿の XAML はどちらでも適用可能）
+- 計測の方法: 本記事の実測は、上記の環境で、Windows をダークモードにした PC で行った。
+  3 つの表は順に、各 `SystemColors` キーが返す色とその相対輝度、アプリケーションリソースを差し替えた前後の参照値、`ThemeMode` の `Light` と `Dark` でのブラシのキーの値を読み出している。
+  画面の図は、記事の XAML を表示したものである。
+  この環境で確認しているのは次の点である。
+
+  - 選択項目の `HighlightColor` と、個人用設定のアクセント色 `AccentColor` は別の値である。
+  - 色を直接読んで焼き込んだ場合、後からの差し替えには追随しない。
+  - リソースキーを動的に参照した場合（記事の XAML では `DynamicResource`）は、差し替えに追随する。
+  - `SystemColors` は、Windows のダークモードでも、`ThemeMode` の `Light` と `Dark` の切り替えでも変わらなかった。
+    Fluent テーマのブラシのキーは変わった。
 
 ---
 
