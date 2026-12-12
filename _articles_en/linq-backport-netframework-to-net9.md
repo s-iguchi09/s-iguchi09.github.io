@@ -8,34 +8,12 @@ excerpt: "Implementing CountBy, AggregateBy and Index with direct dictionary acc
 image: /images/articles/linq-backport-netframework-to-net9/linq-countby-aggregateby-index.png
 ---
 
-## Overview
-
 To count elements per key, `GroupBy` builds a full list of elements for every key in memory.
-The final result is just key/number pairs — the grouped element bodies are thrown away.
-`CountBy` and `AggregateBy`, added in .NET 9, skip that intermediate grouping and aggregate by holding only per-key state in a dictionary.
-The third addition, `Index`, turns the `Select((x, i) => …)` idiom for indexed enumeration into a dedicated method.
+`CountBy` and `AggregateBy`, added in .NET 9, skip building those per-key lists and aggregate by holding only per-key state in a dictionary, and the third addition, `Index`, turns the `Select((x, i) => …)` idiom for indexed enumeration into a dedicated method.
 
-This article backports the three methods to .NET Framework.
+This article backports the three methods to .NET Framework 4.8 (with .NET 9 and later as the migration target).
 Its central theme is why the polyfill's internals should use the same dictionary-based accumulation as the built-in implementation instead of delegating to `GroupBy`.
 The two approaches differ not just in memory efficiency but in how they treat `null` keys, and the implementation is built by comparing them.
-
----
-
-## Prerequisites / Environment
-
-- Frameworks: .NET Framework 4.8 (backport target) / .NET 9+ (future migration target)
-- APIs: LINQ `CountBy`, `AggregateBy`, `Index` and their overloads
-- Approach: apply `#nullable enable`; disable automatically on migration via `#if !NET9_0_OR_GREATER`
-- Language version: `#nullable enable` and `where TKey : notnull` require C# 8.0+. The .NET Framework 4.8 default is C# 7.3, so set `LangVersion` to `8.0` or later in the `.csproj`
-- Verification environment: .NET 10 / Windows 11
-
-The API does not guarantee the order of keys in the aggregated result, so two implementations may disagree on it.
-The same input was therefore aggregated on `net48` (polyfill) and `net10.0` (BCL) and compared down to the key order, not just the values.
-For `Index`, the results for the same input and for an empty sequence were compared.
-This showed:
-
-- For this input, `CountBy` and `AggregateBy` returned keys in first-seen order on both targets.
-- The contents of the tuple returned by `Index`, and its result for an empty sequence, match on both targets.
 
 ---
 
@@ -113,6 +91,9 @@ To keep lazy evaluation while validating arguments eagerly, the public methods a
 
 The following is the complete polyfill — 4 signatures including the `seed` and `seedSelector` forms of `AggregateBy`.
 Placed in a file such as `LinqExtensions.Net9.cs`, it takes effect only on targets below .NET 9.
+
+`#nullable enable` and `where TKey : notnull` require C# 8.0 or later.
+The .NET Framework 4.8 default is C# 7.3, so set `LangVersion` to `8.0` or later in the `.csproj`.
 
 ```csharp
 #nullable enable
@@ -355,7 +336,7 @@ Since key enumeration order is not guaranteed by the API, as noted above, making
 
 ---
 
-## Caveats
+## Re-aggregation of Lazy Results, `notnull` Keys, `CountBy` Overflow, and the `Index` Tuple Order and Name Clash
 
 - **Results are lazy sequences and re-aggregate on every enumeration**: the return value is not a `Dictionary` but a deferred sequence. Materialize with `.ToList()` or `.ToDictionary()` when the result is used more than once; otherwise each enumeration re-walks and re-aggregates the source.
 - **Key types are `notnull`**: the polyfill carries the built-in `where TKey : notnull` constraint, and a runtime `null` key throws `ArgumentNullException` at enumeration. To aggregate data with `null` keys, map them first (e.g. `?? "(none)"`).
@@ -385,7 +366,7 @@ The number of results returned when `Dispose` throws was checked with `CountBy` 
 
 ---
 
-## Summary
+## Why Direct Dictionary Accumulation, and How Each Method Is Implemented
 
 What a `CountBy` / `AggregateBy` backport is judged on is not "returning the same result" but "returning it the same way."
 Delegating to `GroupBy` produces identical values while diverging from the built-ins on two counts: intermediate-grouping allocations and tolerance of `null` keys.
@@ -398,6 +379,21 @@ Direct dictionary accumulation aligns the memory profile, the `null`-key excepti
 | `Index` | Delegation to `Select` | None (pass-through) |
 
 For codebases that routinely aggregate large data sets by key on .NET Framework, adopting this polyfill both cuts allocations today and prepares the migration path.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Also tested on: .NET SDK 10.0.404 / Linux (that a `net8.0` build returns the `CountBy` result from the polyfill, and when `Dispose` is called)
+- Target control / feature: LINQ `CountBy`, `AggregateBy`, `Index` and their overloads
+- How it was measured: the parity table and the figure come from the `LinqBackportNet9Scene` scene in `tools/screenshot-capture`.
+  The API does not guarantee the order of keys in the aggregated result, so two implementations may disagree on it.
+  The same input was therefore aggregated on `net48` (polyfill) and `net10.0` (BCL) and compared down to the key order, not just the values.
+  For `Index`, the results for the same input and for an empty sequence were compared.
+  This showed:
+  - For this input, `CountBy` and `AggregateBy` returned keys in first-seen order on both targets.
+  - The contents of the tuple returned by `Index`, and its result for an empty sequence, match on both targets.
 
 ---
 

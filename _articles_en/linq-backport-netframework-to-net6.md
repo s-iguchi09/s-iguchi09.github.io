@@ -8,32 +8,12 @@ excerpt: "Measuring the runtime cost of GroupBy and full-sort workaround idioms,
 image: /images/articles/linq-backport-netframework-to-net6/linq-chunk-maxby-minby-distinctby.png
 ---
 
-## Overview
-
 `OrderByDescending(x => x.Price).First()` and `GroupBy(x => x.Key).Select(g => g.First())` appear over and over in real .NET Framework codebases.
 They are workaround idioms for "element with the maximum key" and "distinct by key" — and their runtime cost is out of proportion to what they compute.
-The code sorts the entire sequence to fetch one element, and builds per-key element lists just to discard everything but the first.
 
 .NET 6 added `Chunk`, `MaxBy`, `MinBy` and `DistinctBy` as dedicated operators that eliminate both the verbosity and the cost of these idioms.
-This article measures what each workaround actually pays, then implements polyfills that bring the same improvement to .NET Framework.
-It also covers the version-specific migration guard that first becomes necessary with this batch of methods.
-
----
-
-## Prerequisites / Environment
-
-- Frameworks: .NET Framework 4.8 (backport target) / .NET 6+ (future migration target)
-- APIs: LINQ `Chunk`, `MaxBy`, `MinBy`, `DistinctBy`
-- Approach: apply `#nullable enable`; disable automatically on migration via `#if !NET6_0_OR_GREATER`
-- Language version: beyond `#nullable enable` and `using var` (C# 8.0), the implementation uses the `TSource?` return type of `MaxBy` / `MinBy` (a nullable annotation on an unconstrained type parameter), which requires C# 9.0 or later. The .NET Framework 4.8 default is C# 7.3, so set `LangVersion` to `9.0` or later in the `.csproj`
-- Verification environment: .NET 10 / Windows 11
-
-The same calls were run on `net48` (polyfill) and `net10.0` (BCL) while varying the `Chunk` size, the element type passed to `MaxBy`, and the key for `DistinctBy`.
-The comparison showed:
-
-- `Chunk` produces the same result on both targets whether the count divides evenly, leaves a remainder, uses a `size` larger than `source` (including `int.MaxValue`), or uses an invalid `size`.
-- `MaxBy` on an empty sequence behaves differently for a non-nullable value type such as `int` and for a reference type, and both targets agree on that difference.
-- The elements `DistinctBy` keeps, and their order, match on both targets.
+This article measures what each workaround actually pays, then implements polyfills that bring the same improvement to .NET Framework, and covers the version-specific migration guard that first becomes necessary with this batch of methods.
+It targets .NET Framework 4.8, with .NET 6 and later as the migration target.
 
 ---
 
@@ -88,8 +68,11 @@ Second, the migration guard must be `!NET6_0_OR_GREATER`, not `!NETCOREAPP`.
 
 ## Implementation
 
+The implementation uses `#nullable enable` and `using var` (C# 8.0) as well as the `TSource?` return type of `MaxBy` / `MinBy` (a nullable annotation on an unconstrained type parameter), which requires C# 9.0 or later.
+The .NET Framework 4.8 default is C# 7.3, so set `LangVersion` to `9.0` or later in the `.csproj`.
+
 The following is the complete polyfill for all four methods.
-It is self-contained in one file: with the `LangVersion` from the prerequisites, add it to the project as, for example, `LinqExtensions.Net6.cs`.
+It is self-contained in one file: with this `LangVersion`, add it to the project as, for example, `LinqExtensions.Net6.cs`.
 
 ```csharp
 #nullable enable
@@ -412,7 +395,7 @@ The backports for later versions (such as `Order` in .NET 7) apply the same rule
 
 ---
 
-## Caveats
+## `MaxBy` / `MinBy` on an Empty Sequence, the Trailing Chunk, `null` Keys, and the Scope of `#nullable enable`
 
 - **`MaxBy` / `MinBy` on an empty sequence**: for a reference or nullable value element type, an empty source returns `default` (`null`); only a non-nullable value type (such as `int` or a `struct`) throws `InvalidOperationException`. This matches the .NET 6 built-in behavior (the return type is `TSource?`); the table confirms the match for `MaxBy` over empty value-type and reference-type sequences. When the element type is a non-nullable value type and the sequence may be empty, wrap the call in `try-catch` or check for elements beforehand. Note that `.Any()` enumerates the source, so for a deferred source it causes a second enumeration together with the following `MaxBy` / `MinBy` — incorrect for single-use enumerators or sources with side effects; in that case materialize once with `.ToList()` before checking and selecting.
 - **Size of the trailing chunk**: when the element count is not a multiple of `size`, the last chunk is smaller. Caller code that assumes uniform chunk sizes is incorrect.
@@ -434,7 +417,7 @@ The backports for later versions (such as `Order` in .NET 7) apply the same rule
 
 ---
 
-## Summary
+## When to Replace the Workaround Idioms, and How the Complexity Differs
 
 Whether to keep the workaround idioms or replace them comes down to how much data the code processes and how often.
 A few dozen items rendered per screen refresh will not expose the problem; as volume and frequency grow, the cost of full sorts and intermediate group building stops being ignorable.
@@ -446,6 +429,19 @@ A few dozen items rendered per screen refresh will not expose the problem; as vo
 | `Chunk` | Up-front whole-sequence grouping | Sequential per-chunk build (O(size)) |
 
 The replacement itself is just adding polyfills with the original names and signatures, and the `#if !NET6_0_OR_GREATER` guard switches to the built-in implementations automatically upon migrating to .NET 6.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: LINQ `Chunk`, `MaxBy`, `MinBy`, `DistinctBy`
+- How it was measured: the parity table and the figure come from the `LinqBackportNet6Scene` scene in `tools/screenshot-capture`.
+  The same calls were run on `net48` (polyfill) and `net10.0` (BCL) while varying the `Chunk` size, the element type passed to `MaxBy`, and the key for `DistinctBy`.
+  The comparison showed:
+  - `Chunk` produces the same result on both targets whether the count divides evenly, leaves a remainder, uses a `size` larger than `source` (including `int.MaxValue`), or uses an invalid `size`.
+  - `MaxBy` on an empty sequence behaves differently for a non-nullable value type such as `int` and for a reference type, and both targets agree on that difference.
+  - The elements `DistinctBy` keeps, and their order, match on both targets.
 
 ---
 
