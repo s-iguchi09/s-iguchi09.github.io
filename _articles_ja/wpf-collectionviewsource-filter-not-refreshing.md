@@ -7,40 +7,11 @@ excerpt: "フィルタを設定した直後は正しいのに、項目のプロ�
 image: /images/articles/wpf-collectionviewsource-filter-not-refreshing/collectionview-filter-refresh.png
 ---
 
-## 概要
-
 在庫一覧や検索ボックス付きの一覧など、条件で表示対象を絞り込む画面は `ICollectionView.Filter` で実装することが多い。
-この構成では、フィルタを設定した直後の表示は正しい。
-それにもかかわらず、以後に項目の値や検索条件を変えても表示は古いまま残る。
-
-原因はフィルタの述語ではない。
-`ICollectionView` はフィルタを保持するが、**フィルタを再評価する契機は限られており、既定では項目のプロパティ変更がその契機に含まれない**。
-
-本記事では、どの操作がフィルタの再評価を起こし、どの操作が起こさないかを実測で切り分ける。
-そのうえで、`ICollectionView.Refresh` による全件再評価、`ICollectionViewLiveShaping` によるライブフィルタ、フィルタ済みコレクションの自前構築という 3 方式を、再評価コスト・通知の粒度・選択状態への影響の観点から比較する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF
-- 検証環境: .NET 10 / Windows 11（本記事の実測値と図はこの環境で取得した）
-- 言語: C# 12 以降 / XAML（コード例はコレクション式を使う。既定の言語バージョンが C# 12 に満たない .NET 6・.NET 7 では `LangVersion` を引き上げるか、コレクション初期化子に書き換える）
-- コード例は nullable 参照型有効を前提とする
-- 対象の型: `System.ComponentModel.ICollectionView`、`System.ComponentModel.ICollectionViewLiveShaping`、`System.Windows.Data.CollectionViewSource`、`System.Windows.Data.ListCollectionView`
-- アーキテクチャ: MVVM（コレクションを ViewModel が保持し、ビューを介して `ItemsControl` へ渡す構成）
-- 名前空間: `System.Collections.ObjectModel`、`System.ComponentModel`、`System.Windows.Data`
-- 項目の型は `INotifyPropertyChanged` を実装しているものとする
-
-ライブフィルタの API（`ICollectionViewLiveShaping`、`ListCollectionView.IsLiveFiltering`、`CollectionViewSource.IsLiveFilteringRequested`）は .NET Framework 4.5 で追加されたものであり、それ以前のバージョンでは利用できない。
-ランタイムの挙動は .NET Framework 版の WPF でも同一だが、本記事のコード例は .NET Framework 4.8 ではそのままではコンパイルできない。
-理由は 3 つあり、それぞれ制約の種類が異なる。
-`string.Contains(string, StringComparison)` は .NET Core 2.1 以降にのみ存在する API のため、`IndexOf(_keyword, StringComparison.OrdinalIgnoreCase) >= 0` に置き換える。
-`init` アクセサが必要とする `System.Runtime.CompilerServices.IsExternalInit` は .NET Framework に無いため、自前で定義するか `set` に置き換える。
-残りは言語バージョンの問題で、.NET Framework を対象とするプロジェクトの既定は C# 7.3 である。
-nullable 参照型注釈は C# 8.0、代入先の型から型引数を省略する `new()`（ターゲットからの型指定）は C# 9.0、コレクション式は C# 12 を要求するため、`LangVersion` を 12 以降へ引き上げる。
-ただし対象フレームワークに対応する言語バージョンより新しい `LangVersion` の指定は公式にはサポート外である。
-本記事のコード例で使う機能に限れば .NET Framework 4.8 でも動作するが、これを避けるなら構文の側を上記のとおり書き換える。
+この構成では、フィルタを設定した直後の表示は正しいが、以後に項目の値や検索条件を変えても表示は古いまま残る。
+原因はフィルタの述語ではなく、既定では項目のプロパティ変更がフィルタを再評価する契機に含まれないことにある。
+本記事では、どの操作がフィルタの再評価を起こし、どの操作が起こさないかを実測で切り分け、そのうえで、`ICollectionView.Refresh` による全件再評価、`ICollectionViewLiveShaping` によるライブフィルタ、フィルタ済みコレクションの自前構築という 3 方式を、再評価コスト・通知の粒度・選択状態への影響の観点から比較する。
+対象は .NET 6 以降の WPF で、コード例はコレクション式（C# 12 以降）と nullable 参照型の有効化を前提とする。
 
 ---
 
@@ -141,6 +112,9 @@ _keyword = "Nut";
 
 ## 原因・背景
 
+原因はフィルタの述語ではない。
+`ICollectionView` はフィルタを保持するが、**フィルタを再評価する契機は限られており、既定では項目のプロパティ変更がその契機に含まれない**。
+
 ソースのコレクションが `ObservableCollection<T>` のように `INotifyCollectionChanged` を実装していれば、ビューはそれを購読し、項目の追加・削除の通知を受け取る。
 このとき評価されるのは**通知が指す項目だけ**である。
 1,000 件を保持するビューに 1 件追加したときのフィルタ述語の呼び出し回数を数えると 1 回であり、削除では 0 回になる。
@@ -194,6 +168,17 @@ _keyword = "Nut";
 ---
 
 ## 実装例
+
+既定の言語バージョンが C# 12 に満たない .NET 6・.NET 7 では、`LangVersion` を引き上げるか、コレクション式をコレクション初期化子に書き換える。
+ライブフィルタの API（`ICollectionViewLiveShaping`、`ListCollectionView.IsLiveFiltering`、`CollectionViewSource.IsLiveFilteringRequested`）は .NET Framework 4.5 で追加されたものであり、それ以前のバージョンでは利用できない。
+ランタイムの挙動は .NET Framework 版の WPF でも同一だが、本記事のコード例は .NET Framework 4.8 ではそのままではコンパイルできない。
+理由は 3 つあり、それぞれ制約の種類が異なる。
+`string.Contains(string, StringComparison)` は .NET Core 2.1 以降にのみ存在する API のため、`IndexOf(_keyword, StringComparison.OrdinalIgnoreCase) >= 0` に置き換える。
+`init` アクセサが必要とする `System.Runtime.CompilerServices.IsExternalInit` は .NET Framework に無いため、自前で定義するか `set` に置き換える。
+残りは言語バージョンの問題で、.NET Framework を対象とするプロジェクトの既定は C# 7.3 である。
+nullable 参照型注釈は C# 8.0、代入先の型から型引数を省略する `new()`（ターゲットからの型指定）は C# 9.0、コレクション式は C# 12 を要求するため、`LangVersion` を 12 以降へ引き上げる。
+ただし対象フレームワークに対応する言語バージョンより新しい `LangVersion` の指定は公式にはサポート外である。
+本記事のコード例で使う機能に限れば .NET Framework 4.8 でも動作するが、これを避けるなら構文の側を上記のとおり書き換える。
 
 フィルタが外部の状態を読む場合は、その状態を書き換えた側で `Refresh` を呼ぶ。
 前掲の `InventoryViewModel` に `INotifyPropertyChanged` を実装したうえで、次の `Keyword` を追加する。
@@ -305,7 +290,7 @@ using (View.DeferRefresh())
 
 ---
 
-## 注意点
+## ライブフィルタの制約と、既定のビュー・Refresh・DataView の挙動
 
 - **ライブフィルタの反映は同期ではない。** プロパティを書き換えた直後に同じメソッド内でビューを列挙すると、更新前の内容が返る。反映は `Dispatcher` のコールバックで行われるため、単体テストで確認する場合は `DispatcherFrame` などでメッセージポンプを回してから検証する。`Dispatcher` が処理するまでの間に同じ項目を何度変更しても、再判定は 1 回にまとめられる。
 - **登録していないプロパティの変更は無視される。** フィルタが `IsActive` を読むのに `LiveFilteringProperties` へ `Stock` だけを登録した構成では、`IsActive` を変えても表示は変わらない。フィルタの条件を変更したときは登録内容の見直しが必要である。
@@ -334,7 +319,7 @@ using (View.DeferRefresh())
 
 ---
 
-## まとめ
+## 項目のプロパティならライブフィルタ、外部の状態なら Refresh で再評価する
 
 `ICollectionView` は、フィルタを保持していても項目のプロパティ変更では再評価を行わない。
 「表示が古い」と感じたときに疑うのは述語の条件ではなく、再評価の契機が与えられているかである。
@@ -358,6 +343,17 @@ using (View.DeferRefresh())
 - **同じコレクションを複数の画面で別々に絞り込む場合:**
 既定のビューは共有されるため使わない。
 画面ごとに `CollectionViewSource` のインスタンスを用意する。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: `System.ComponentModel.ICollectionView`、`System.ComponentModel.ICollectionViewLiveShaping`、`System.Windows.Data.CollectionViewSource`、`System.Windows.Data.ListCollectionView`
+  使う名前空間は `System.Collections.ObjectModel`、`System.ComponentModel`、`System.Windows.Data` である。
+  項目の型は `INotifyPropertyChanged` を実装しているものとする。
+- アーキテクチャ: MVVM（コレクションを ViewModel が保持し、ビューを介して `ItemsControl` へ渡す構成）
+- 計測の方法: 図と、「原因・背景」の節の表は、`tools/screenshot-capture` の `CollectionViewFilterRefreshScene` で計測した。
 
 ---
 

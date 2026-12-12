@@ -7,28 +7,10 @@ image: /images/articles/wpf-unsaved-changes-isdirty-close-confirm/datagrid-editi
 excerpt: "A change-flag IsDirty rises on load, stays set after a revert, and misses edits to saved added rows; × and Alt+F4 skip pending input. Commit it, then compare."
 ---
 
-## Overview
-
 A screen that edits a list should ask "Discard unsaved changes and close?" when the user tries to close the window without saving.
 A common way to do this is to put an `IsDirty` property on the view model and set it to `true` whenever something changes.
-
-That approach hides two kinds of mistakes.
-The first is that `IsDirty` ends up meaning "a change notification arrived" rather than "the data differs from what was saved".
-This is why it becomes `true` after merely loading, stays `true` after a value is changed back, and does not become `true` after editing a row that was added and then saved.
-The second is that when the window is closed with the × button or Alt+F4, the user's input has not yet reached the view model.
-Input that has not arrived is not reflected in `IsDirty`, so if nothing else has changed, the window closes without asking and the input is lost.
-
-This article measures both problems, then implements, in MVVM, an `IsDirty` that compares against the values at the time of the last save and a step that commits pending input before the closing check.
-
----
-
-## Prerequisites and Environment
-
-- Framework: WPF on .NET 8 or later is assumed (.NET 8 and 9 reached end of support by November 2026, so use .NET 10 or later for new projects; [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)). The behavior was measured only in the environment below; .NET 8, .NET 9, and .NET Framework 4.8 were not measured
-- Language: C# 12 or later (the code uses collection expressions `[]`; C# 12 is the default language version for .NET 8), with nullable reference types enabled
-- Architecture: MVVM. The view model base class `ObservableObject` (whose `SetProperty` raises `PropertyChanged` only when the value changes) is a minimal hand-written implementation with no external library. The view's code-behind contains only `InitializeComponent`
-- Closing check: the `IClosingGuard` interface and the `ClosingGuard` attached property from [WPF Window.Closing: Why e.Cancel Has No Effect After await, and How to Close Again Safely](/articles/wpf-window-closing-async-cancel/). The confirmation dialog is shown through `IDialogService.Confirm` from [WPF MVVM Dialogs: A Minimal IDialogService and the Owner and Result Pitfalls](/articles/wpf-mvvm-dialog-service/)
-- Verified on: .NET 10 / Windows 11. Measurements were taken with a scene in `tools/screenshot-capture` that runs the same types as the code in this article
+This article measures two mistakes, in what `IsDirty` means and in when input reaches the view model, then implements, in MVVM, an `IsDirty` that compares against the values at the time of the last save and a step that commits pending input before the closing check.
+It targets WPF on .NET 8 or later and C# 12 or later (the code uses collection expressions `[]`; C# 12 is the default language version for .NET 8), with nullable reference types enabled.
 
 ---
 
@@ -84,6 +66,10 @@ The figure below shows the screen just before × is pressed.
 </figure>
 
 Two mistakes overlap in this symptom: what `IsDirty` means, and when input reaches the view model.
+The first is that `IsDirty` ends up meaning "a change notification arrived" rather than "the data differs from what was saved".
+This is why it becomes `true` after merely loading, stays `true` after a value is changed back, and does not become `true` after editing a row that was added and then saved.
+The second is that when the window is closed with the × button or Alt+F4, the user's input has not yet reached the view model.
+Input that has not arrived is not reflected in `IsDirty`, so if nothing else has changed, the window closes without asking and the input is lost.
 The sections below deal with them in order.
 
 ---
@@ -153,6 +139,8 @@ A `List<T>` or array in `CustomerState` is compared by reference, so make nested
 ---
 
 ## Second Obstacle: With × and Alt+F4, the Input Has Not Reached the View Model
+
+The closing check uses the `IClosingGuard` interface and the `ClosingGuard` attached property from [WPF Window.Closing: Why e.Cancel Has No Effect After await, and How to Close Again Safely](/articles/wpf-window-closing-async-cancel/).
 
 Even with the `IsDirty` from the first obstacle used in the closing check, pressing × in the state shown in the problem figure produces no prompt.
 The default `UpdateSourceTrigger` of a `TextBox.Text` binding is `LostFocus`, so the input is sent to the source when focus leaves the box ([UpdateSourceTrigger reference](https://learn.microsoft.com/en-us/dotnet/api/system.windows.data.binding.updatesourcetrigger), [Controlling When TextBox Input Reaches the Source with UpdateSourceTrigger in WPF](/articles/wpf-textbox-updatesourcetrigger-binding-timing/)).
@@ -255,6 +243,8 @@ With nothing typed, `IsDirty` stayed `False` even with the commit added, and the
 ---
 
 ## Complete Implementation
+
+The confirmation dialog is shown through `IDialogService.Confirm` from [WPF MVVM Dialogs: A Minimal IDialogService and the Owner and Result Pitfalls](/articles/wpf-mvvm-dialog-service/).
 
 The view model is the `CustomerLedgerViewModel` from the first obstacle, now implementing `IClosingGuard` so that it shows the confirmation dialog only when there are changes.
 `ObservableObject` and `Customer` are defined here as well.
@@ -387,7 +377,7 @@ The code-behind needs only `InitializeComponent`.
 
 ---
 
-## Caveats
+## Limits: Comparison Cost, What Gets Committed, the Close Paths Measured, and More
 
 - **The comparison copies every row on each call.** Each read of `IsDirty` builds a `CustomerState` for every row, so the cost grows with the row count. Reading it only for the closing check or when a Save button is pressed means few calls, but the cost of reading it on every keystroke (for example, to show `*` in the title) was not measured
 - **`IsDirty` does not raise change notifications.** It is a computed property, so `PropertyChanged` is never raised for it. To bind it to a title or to a Save button's enabled state, raise the `IsDirty` change from each row's `PropertyChanged` and from the collection's `CollectionChanged`, and also when `Load` and `Save` retake the saved values (`Load` raises `CollectionChanged` before the saved values are retaken, and `Save` changes neither the rows nor the collection, so row and collection notifications alone leave the display stale after a load or a save; this follows from the code and was not measured in this article). Forgetting to subscribe to added rows then misses a notification, but the comparison itself still checks against the saved values, so the result of the closing check does not change
@@ -400,7 +390,7 @@ The code-behind needs only `InitializeComponent`.
 
 ---
 
-## Summary
+## Compare Against the Values at the Last Save and Commit Input Just Before the Check
 
 The confirmation fails to appear for two reasons: `IsDirty` means "a change notification arrived" rather than "the data differs from the last save", and when the window is closed with × or Alt+F4, the input has not yet reached the view model.
 The flag approach was raised by loading, stayed raised after a value was changed back, and missed edits to a row that was added and saved.
@@ -409,6 +399,19 @@ Both the default-binding `TextBox` and the `DataGrid` cell in edit mode still he
 Compute `IsDirty` by keeping the values at load and save time as a list of `record`s and comparing them with the current values on each check.
 For the closing check, call `PendingEdits.Commit` inside `ClosingGuard` immediately before the check to commit the `TextBox` with logical focus and the `DataGrid` rows.
 With both in place, input left in the detail `TextBox` or a `DataGrid` cell produced a prompt exactly when there were changes, whether the window was closed with ×, Alt+F4, or `SC_CLOSE` while another window of the same app was active.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+  The behavior was measured only in the environment above; .NET 8, .NET 9, and .NET Framework 4.8 were not measured.
+  .NET 8 and 9 reached end of support by November 2026, so use .NET 10 or later for new projects ([.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)).
+- Architecture: MVVM.
+  The view model base class `ObservableObject` (whose `SetProperty` raises `PropertyChanged` only when the value changes) is a minimal hand-written implementation with no external library.
+  The view's code-behind contains only `InitializeComponent`.
+- How it was measured: the screenshot and the two tables were measured with the `UnsavedChangesScene` scene in `tools/screenshot-capture`.
+  The scene runs the same types as the code in this article.
 
 ---
 

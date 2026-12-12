@@ -8,33 +8,11 @@ excerpt: "Recreating the .NET 8 selector-free ToDictionary overloads on .NET Fra
 image: /images/articles/linq-backport-netframework-to-net8/linq-todictionary-without-selectors.png
 ---
 
-## Overview
-
 .NET 8 added almost no new operators to LINQ.
 Its practical addition is a set of **overloads** — `ToDictionary` variants that turn a sequence of `KeyValuePair` or tuples into a dictionary without selectors.
 Backporting this batch is therefore not about a new algorithm but about **signature design**: fitting new signatures into an existing method family without friction.
-
-This article implements the selector-free `ToDictionary` polyfill (the `KeyValuePair` and tuple forms) and breaks its design down into three decisions.
-
-1. Avoid colliding with the existing `ToDictionary(keySelector, valueSelector)` during overload resolution
-2. Pin the resolution target of internal delegation with the named argument `comparer:`
-3. Match the `where TKey : notnull` constraint and the return type so nullable analysis agrees before and after migration
-
----
-
-## Prerequisites / Environment
-
-- Frameworks: .NET Framework 4.8 (backport target) / .NET 8+ (future migration target)
-- APIs: the selector-free `ToDictionary` overloads — 4 signatures (`KeyValuePair` and tuple forms, each with an `IEqualityComparer<TKey>` overload)
-- Approach: apply `#nullable enable`; disable automatically on migration via `#if !NET8_0_OR_GREATER`
-- Language version: `#nullable enable`, nullable reference annotations, and the `where TKey : notnull` constraint require C# 8.0 or later. The .NET Framework 4.8 default is C# 7.3, so set `LangVersion` to `8.0` or later in the `.csproj` (take particular care in older non-SDK projects that do not set `LangVersion` explicitly)
-- Verification environment: .NET 10 / Windows 11
-
-Selector-free `ToDictionary` (with and without a comparer) was called on the same input on `net48` (polyfill) and `net10.0` (BCL), comparing the resulting dictionaries and the exceptions thrown.
-Results:
-
-- The `KeyValuePair` and tuple overloads, along with their `IEqualityComparer` variants, produce the same results on both targets.
-- The exception type thrown on a duplicate key matches on both targets.
+It targets .NET Framework 4.8, and the polyfill disables itself through `#if !NET8_0_OR_GREATER` after migrating to .NET 8 or later.
+`#nullable enable`, nullable reference annotations, and the `where TKey : notnull` constraint require C# 8.0 or later, so set `LangVersion` to `8.0` or later in the `.csproj` (the .NET Framework 4.8 default is C# 7.3; take particular care in older non-SDK projects that do not set `LangVersion` explicitly).
 
 ---
 
@@ -89,7 +67,7 @@ On top of that, three signature-design points are aligned with the built-in API.
 
 The polyfill below provides four signatures: the `KeyValuePair` and tuple forms, each with and without a comparer.
 For sources implementing `ICollection<T>`, the dictionary capacity is pre-sized from the element count, avoiding rehashing just as the built-in implementation does.
-Existing `ToDictionary` calls can stay as they are, so with the `LangVersion` from the prerequisites set, adding a file such as `LinqExtensions.Net8.cs` is all it takes.
+Existing `ToDictionary` calls can stay as they are, so with the `LangVersion` from the introduction set, adding a file such as `LinqExtensions.Net8.cs` is all it takes.
 A `net48` build with .NET SDK 10.0.404 on Linux, using reference assemblies, placed this polyfill next to three existing call forms that pass a `keySelector` — `ToDictionary(k)`, `ToDictionary(k, v)` and `ToDictionary(k, comparer)` — and compiled without any ambiguity error.
 
 ```csharp
@@ -300,7 +278,7 @@ For the general rule — disable at and above the version that introduced the AP
 
 ---
 
-## Caveats
+## Duplicate and null keys, eager evaluation, and when to use the existing ToDictionary
 
 - **When to use the existing `ToDictionary` instead**: the new overloads apply only when elements are already `KeyValuePair` or tuples. For arbitrary element types, keep passing a key selector (and value selector) to the existing `ToDictionary`.
 - **Duplicate keys throw**: the implementation uses `Dictionary<TKey, TValue>.Add`, so a duplicate key raises `ArgumentException`, matching the built-in behavior. For last-wins semantics, populate manually with `dictionary[key] = value`.
@@ -321,7 +299,7 @@ Inline selectors cost nothing today, but consolidating to the selector-free spel
 
 ---
 
-## Summary
+## Match the built-in signatures through the first parameter, comparer:, and notnull
 
 The .NET 8 selector-free `ToDictionary` is a new *signature*, not a new *algorithm*, and the backport's quality is decided by signature design.
 
@@ -333,6 +311,18 @@ The .NET 8 selector-free `ToDictionary` is a new *signature*, not a new *algorit
 
 Use the selector-free overloads only for inputs that are already pairs, and the classic selector-based `ToDictionary` for everything else.
 Under that discipline, the `#if !NET8_0_OR_GREATER` guard swaps in the built-in implementation at migration time with zero code changes.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: the selector-free LINQ `ToDictionary` overloads — 4 signatures (`KeyValuePair` and tuple forms, each with an `IEqualityComparer<TKey>` overload)
+- How it was measured: the `LinqBackportNet8Scene` scene in `tools/screenshot-capture` called selector-free `ToDictionary` (with and without a comparer) on the same input on `net48` (polyfill) and `net10.0` (BCL), comparing the resulting dictionaries and the exceptions thrown.
+  Results:
+
+  - The `KeyValuePair` and tuple overloads, along with their `IEqualityComparer` variants, produce the same results on both targets.
+  - The exception type thrown on a duplicate key matches on both targets.
 
 ---
 

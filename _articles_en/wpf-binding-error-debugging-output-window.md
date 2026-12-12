@@ -7,27 +7,11 @@ category: WPF
 excerpt: "When a WPF Binding fails silently, Visual Studio logs it as a trace. This article covers reading the message, raising the trace level, and common patterns."
 ---
 
-## Overview
-
 When a WPF `Binding` does not work as expected, the control shows nothing or keeps its default value.
-No exception is raised, which makes the cause hard to locate.
-WPF, however, does not silently ignore a binding failure.
-It records the details as a trace in the Visual Studio **Output window**.
+WPF, however, does not silently ignore a binding failure; it records the details as a trace in the Visual Studio **Output window**.
 Reading that trace reveals which property failed, on which data context, and why the binding could not resolve.
-
 This article explains how binding errors appear in the Output window, how to read the structure of an error message, how to raise the trace level, and how to handle typical error patterns.
-The goal is to make initial triage rely on trace output rather than guesswork.
-
----
-
-## Prerequisites / Environment
-
-- Framework / Language: .NET 10 / C# 14 (also applicable to .NET Framework 4.x)
-- Target: WPF data binding (`Binding`)
-- IDE: Visual Studio 2026
-- Architecture: MVVM (binding through `DataContext`)
-- Assumed knowledge: WPF binding basics, `INotifyPropertyChanged`
-- Verification environment: .NET 10 / Windows 11 (the trace output shown here was measured in this environment)
+It targets WPF data binding (`Binding`) on .NET 10 (C# 14), and it applies to .NET Framework 4.x as well; the Output window steps are those of Visual Studio 2026.
 
 ---
 
@@ -218,7 +202,7 @@ Also note that setting `Switch.Level` to `Critical` or `Off` stops failure trace
 
 ---
 
-## Notes
+## Trace assumptions and limits, and another use of the Output window
 
 - **A binding error is not an exception.**
 It cannot be caught with `try/catch` and does not stop execution, so read the Output window trace before guessing when a binding fails.
@@ -237,7 +221,7 @@ Placing a `Trace.WriteLine` in the `App` override of `Application.OnExit` and ch
 
 ---
 
-## Summary
+## Triage methods by situation
 
 Because WPF binding errors raise no exception, the Output window trace is the first clue.
 Choose the triage method by situation.
@@ -252,6 +236,15 @@ Choose the triage method by situation.
 First, read the Output window message to distinguish between `property not found`, `DataItem=null`, and `Cannot convert`, and set the direction of the cause.
 If the resolution process of a specific binding must be followed, use `TraceLevel=High`; if inspection outside a debug session is required, aggregate traces with a `TraceListener`.
 Selecting among these by situation makes it possible to locate a failing binding from trace evidence rather than guesswork.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11 (the trace output shown here was measured in this environment)
+- Target control / feature: WPF data binding (`Binding`)
+- Architecture: MVVM (binding through `DataContext`)
+- How it was measured: the trace numbers recorded for each failure pattern were obtained with the `BindingErrorTraceScene` scene in `tools/screenshot-capture`.
 
 ---
 

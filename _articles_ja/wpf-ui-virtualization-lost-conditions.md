@@ -7,31 +7,11 @@ excerpt: "WPF の一覧の UI 仮想化は、置き場所・パネル・スク�
 image: /images/articles/wpf-ui-virtualization-lost-conditions/virtualization-placement.svg
 ---
 
-## 概要
-
 `ListBox` は既定で UI 仮想化され、表示範囲とキャッシュに入る項目のコンテナー（`ListBoxItem`）だけを作る。
 ところが置き方や設定によっては、1,000 件を表示すると 1,000 個すべてのコンテナーが作られる。
-仮想化が外れても例外は出ない。
-置き場所が原因のときや、`ItemsPanel` を替えたとき、`GroupStyle` を付けてグループ化したときは、`IsVirtualizing` も `True` のままであるため、気付きにくい。
-
-仮想化が外れる主な原因は 3 系統ある。
-置き場所が高さを制約していない、項目のパネルかテンプレートが仮想化に対応していない、仮想化または論理スクロールの設定が切られている、の 3 つで、直し方はそれぞれ違う。
-このほか、`ListBoxItem` などのコンテナーを項目として渡している場合は、コンテナーの数だけでは、データを渡した場合と見分けられない。
 本記事では、1,000 件を高さ 200 の領域に表示して実体化したコンテナーを数え、どの条件で仮想化が外れるかを実測した結果を示す。
 あわせて、手元のアプリで原因を切り分ける手順と、原因ごとの直し方を示す。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET Framework 4.5 以降 / .NET Core 3.0 以降の WPF
-- 対象: `ItemsControl` を継承するコントロール（`ListBox`・`ListView`・`DataGrid`・`TreeView`・`ComboBox`・`ItemsControl`）
-- 関係する API: `VirtualizingStackPanel`、`VirtualizingPanel.IsVirtualizing`、`VirtualizingPanel.IsVirtualizingWhenGrouping`、`VirtualizingPanel.ScrollUnit`、`VirtualizingPanel.CacheLength`、`VirtualizingPanel.CacheLengthUnit`、`ScrollViewer.CanContentScroll`、`DataGrid.EnableRowVirtualization`、`ItemsControl.IsGrouping`、`ItemsControl.IsItemItsOwnContainer`
-- 検証環境: .NET 10 / Windows 11（既定のテーマ）
-- 計測方法: 1,000 件の項目を、幅 300・高さ 200 の領域に表示し、レイアウトが済むのを待ってから、`ItemContainerGenerator.ContainerFromIndex` で、位置ごとにコンテナーがあるかを数えた。この計測は `tools/screenshot-capture` のシーンとして実装している。
-
-コンテナーの数は、項目の高さ（フォントと表示スケールで変わる）によって変わる。
-本文では、仮想化が効いているかを「表示範囲とキャッシュの分だけか、1,000 個すべてか」で読む。
+対象は .NET Framework 4.5 以降と .NET Core 3.0 以降の WPF である。
 
 ---
 
@@ -50,10 +30,16 @@ image: /images/articles/wpf-ui-virtualization-lost-conditions/virtualization-pla
 この `ListBox` は 1,000 件のすべてにコンテナーを作る（後掲の置き場所の表）。
 しかし項目のパネルは `VirtualizingStackPanel` のままで、`VirtualizingPanel.IsVirtualizing` も `True` のままである。
 仮想化の設定を見ても、外れている理由は分からない。
+仮想化が外れても例外は出ない。
+置き場所が原因のときや、`ItemsPanel` を替えたとき、`GroupStyle` を付けてグループ化したときは、`IsVirtualizing` も `True` のままであるため、気付きにくい。
 
 ---
 
 ## 症状から絞り込めること
+
+仮想化が外れる主な原因は 3 系統ある。
+置き場所が高さを制約していない、項目のパネルかテンプレートが仮想化に対応していない、仮想化または論理スクロールの設定が切られている、の 3 つで、直し方はそれぞれ違う。
+このほか、`ListBoxItem` などのコンテナーを項目として渡している場合は、コンテナーの数だけでは、データを渡した場合と見分けられない。
 
 `VirtualizingStackPanel` は、コントロールのテンプレートの中で `ItemsPresenter` を包む `ScrollViewer` が論理スクロール（`CanContentScroll=True`）で動いているとき、表示範囲とキャッシュに入る項目だけのコンテナーを作る。
 論理スクロールは、`ScrollViewer` ではなく項目のパネルがスクロールを受け持つ方式である。
@@ -385,7 +371,7 @@ VirtualizationReport.Write(OrdersList);
 
 ---
 
-## 注意点
+## IsVirtualizing・コンテナーを渡す場合・ComboBox・環境によるコンテナーの数の違いなど
 
 - **件数が少ないうちは気付きにくい。** 仮想化が外れても、コンテナーの数は件数と同じになるだけで、例外は出ない。開発中のサンプルデータが少ないと、件数の多いデータで初めて表に出る。件数を増やした状態で `VirtualizationReport` を一度呼んでおくと、早く気付ける。
 - **`IsVirtualizing` が `True` でも仮想化されているとは限らない。** パネルが `VirtualizingStackPanel` でないか、テンプレートの中で論理スクロールする `ScrollViewer` に包まれていなければ働かない。判断はコンテナーの数で行う。
@@ -396,7 +382,7 @@ VirtualizationReport.Write(OrdersList);
 
 ---
 
-## まとめ
+## コンテナーの数と設定から原因を決めて直す
 
 仮想化が外れたときは、まず実体化したコンテナーの数と `own containers` を見て、次に高さ・パネル・`CanContentScroll` の「-」・`IsVirtualizing` と `CanContentScroll` の値の順に読む。
 当てはまるものが複数あれば、すべてを直す。
@@ -409,6 +395,18 @@ VirtualizationReport.Write(OrdersList);
 
 `ListBox` を `StackPanel` に入れる書き方は、件数が少ない画面では違いが見えないため、気付かれないまま残りやすい。
 件数が増えうる一覧は、置き場所を決めた時点でコンテナーの数を一度確かめておくのが確実である。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11（既定のテーマ）
+- 対象コントロール・機能: `ItemsControl` を継承するコントロール（`ListBox`・`ListView`・`DataGrid`・`TreeView`・`ComboBox`・`ItemsControl`）
+  関係する API は、`VirtualizingStackPanel`、`VirtualizingPanel.IsVirtualizing`、`VirtualizingPanel.IsVirtualizingWhenGrouping`、`VirtualizingPanel.ScrollUnit`、`VirtualizingPanel.CacheLength`、`VirtualizingPanel.CacheLengthUnit`、`ScrollViewer.CanContentScroll`、`DataGrid.EnableRowVirtualization`、`ItemsControl.IsGrouping`、`ItemsControl.IsItemItsOwnContainer` である。
+- 計測の方法: 4 つの表は、`tools/screenshot-capture` の `VirtualizationLostConditionsScene` で計測した。
+  1,000 件の項目を、幅 300・高さ 200 の領域に表示し、レイアウトが済むのを待ってから、`ItemContainerGenerator.ContainerFromIndex` で、位置ごとにコンテナーがあるかを数えた。
+  コンテナーの数は、項目の高さ（フォントと表示スケールで変わる）によって変わる。
+  本文では、仮想化が効いているかを「表示範囲とキャッシュの分だけか、1,000 個すべてか」で読む。
 
 ---
 

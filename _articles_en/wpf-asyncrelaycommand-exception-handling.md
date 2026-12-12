@@ -8,30 +8,11 @@ excerpt: "Uncaught button-run AsyncRelayCommand errors hit DispatcherUnhandledEx
 image: /images/articles/wpf-asyncrelaycommand-exception-handling/asyncrelaycommand-after-failure.png
 ---
 
-## Overview
-
 Adding `FlowExceptionsToTaskScheduler` to a command to keep an exception from an import button from terminating the application makes the failure go silent instead.
 In the `AsyncRelayCommand` of CommunityToolkit.Mvvm (the Toolkit below), this single setting swaps where the exception goes.
 By default, an exception from an `async Task` method marked with `[RelayCommand]` reaches `Application.DispatcherUnhandledException`.
 With `FlowExceptionsToTaskScheduler`, after the first run it did not reach `TaskScheduler.UnobservedTaskException`, which the official documentation names as the destination, even after a GC.
-Nothing appears on screen, and the button is clickable after the failure.
-
-What decides where the exception goes is a single `async void` method that `AsyncRelayCommand.Execute` calls.
-That path is followed in the Toolkit source, and the destination for each way of writing the command is compared by measurement.
-The comparison also includes passing an `async` lambda to Prism 8's `DelegateCommand`, and the article ends with an implementation that handles the exception inside the command.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF
-- Libraries: CommunityToolkit.Mvvm 8.4.0, Prism.Core 8.1.97 (the last Prism version released under the MIT license)
-- Verified on: .NET 10 (10.0.13) / Windows 11
-- Architecture: MVVM (the view works through bindings only and has no code-behind)
-
-The measurements set `e.Handled = true` in the `DispatcherUnhandledException` handler so that the tool's process keeps running.
-That the application terminates when `Handled` is not set was not measured in this article.
-.NET Framework and `AsyncDelegateCommand`, available in Prism 9 and later, were not measured either.
+It targets WPF on .NET 6 or later, with CommunityToolkit.Mvvm 8.4.0 and Prism.Core 8.1.97 commands driven only through bindings in the view (MVVM).
 
 ---
 
@@ -94,6 +75,10 @@ However, `UnobservedTaskException` is not raised either, nothing appears on scre
 ---
 
 ## What Happens Internally
+
+What decides where the exception goes is a single `async void` method that `AsyncRelayCommand.Execute` calls.
+That path is followed in the Toolkit source, and the destination for each way of writing the command is compared by measurement.
+The comparison also includes passing an `async` lambda to Prism 8's `DelegateCommand`, and the article ends with an implementation that handles the exception inside the command.
 
 ### Execute awaits the resulting Task in an async void method
 
@@ -262,7 +247,7 @@ Catching everything with `catch (Exception)` mixes defects unrelated to the impo
 
 ---
 
-## Notes
+## Watching ExecutionTask, GC timing, Prism 8 async lambdas, and what was measured
 
 - **When `FlowExceptionsToTaskScheduler` is set, something must look at `ExecutionTask`.**
   The [RelayCommand attribute documentation](https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/relaycommand#handling-asynchronous-exceptions) warns that this setting also stops unrelated exceptions from being rethrown automatically, so each scenario needs a deliberate decision.
@@ -282,7 +267,7 @@ Catching everything with `catch (Exception)` mixes defects unrelated to the impo
 
 ---
 
-## Summary
+## Catch exceptions inside the command, and use FlowExceptionsToTaskScheduler only when ExecutionTask is read
 
 `AsyncRelayCommand.Execute` awaits the execution `Task` in an `async void` method and, on failure, rethrows the exception on the synchronization context that was current when `Execute` was called.
 When the command runs from a button, that is the UI thread's `Dispatcher`, so by default a command exception reaches `DispatcherUnhandledException`.
@@ -295,6 +280,18 @@ If neither the view nor the code looks at `ExecutionTask`, then while the comman
 
 For exceptions that are known to happen, keep the default, wrap the work in `try` / `catch` inside the command method, and show the failure on screen through view model state.
 Use `FlowExceptionsToTaskScheduler` only when something reads the failure from `ExecutionTask`, such as a view bound to it that displays the result.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 (10.0.13) / Windows 11
+- Target control / feature: CommunityToolkit.Mvvm 8.4.0, Prism.Core 8.1.97 (the last Prism version released under the MIT license)
+- Architecture: MVVM (the view works through bindings only and has no code-behind)
+- How it was measured: the table and the figure were measured by the `AsyncRelayCommandExceptionScene` scene in `tools/screenshot-capture`.
+  The measurements set `e.Handled = true` in the `DispatcherUnhandledException` handler so that the tool's process keeps running.
+  That the application terminates when `Handled` is not set was not measured in this article.
+  .NET Framework and `AsyncDelegateCommand`, available in Prism 9 and later, were not measured either.
 
 ---
 

@@ -8,57 +8,18 @@ excerpt: "Why controls carrying a custom Style keep the legacy look under the Fl
 image: /images/articles/wpf-fluent-theme-custom-style-not-applied/implicit-style-shadows-fluent.png
 ---
 
-## Overview
-
 After the Fluent theme is introduced into an existing WPF application, some controls may keep their previous squared-off appearance instead of adopting the Fluent look.
 The symptom appears on controls that carry a `Style` which is not chained to the Fluent style through `BasedOn`.
-An **implicit style** such as `<Style TargetType="Button">` is the most common way an application ends up in that state without the author noticing.
-Setting `Style="{x:Null}"` to opt out of style application leaves the same legacy look.
 No exception is raised, no warning appears, and the output window stays silent, so the theme setup itself is easily mistaken for the cause.
-
-This article explains the behavior from how the Fluent theme is delivered to controls, and presents the fix based on `BasedOn`.
-It also documents the placements where `BasedOn` is written but never resolved, using a results table produced by measurement.
-
----
-
-## Prerequisites / Environment
-
-- Framework: WPF on .NET 9 / .NET 10 (`net9.0-windows` / `net10.0-windows`)
-- OS: Windows 11 (standard colors; high contrast is out of scope)
-- Theme activation: the `ThemeMode` property, or merging the `Fluent.xaml` resource dictionary directly
-- Target: styles declared in `Application.Resources`, `Window.Resources`, or a separate resource dictionary file
-- Architecture: the behavior is identical for MVVM and code-behind
-- Verification environment: .NET 10 / Windows 11
-- Also confirmed: `BasedOn` resolution behaves the same on .NET 9
-
-The measurements in this article were taken in the environment above by reading the template supplied to each control and its `Style` property.
-The following points were confirmed in that environment:
-
-- Leaving `ThemeMode` unset versus setting it to `Light` changes the template supplied to a control.
-- Whether the application's implicit style applied was determined here from the `Style` property.
-- Placing an implicit style without `BasedOn` under the same key stops the Fluent template from being supplied.
-- Where a template came from was determined from named parts unique to that template.
-
-`ThemeMode` exists on both `Application` and `Window`, so the theme can be set for the whole application or per window.
-The results table below includes combinations whose result depends on which one carries the setting.
-
-The pack URI for merging `Fluent.xaml` directly is the following.
-
-```text
-pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.xaml
-```
-
-Assign this URI to the `Source` of a `ResourceDictionary`.
-With `ThemeMode`, that markup is unnecessary.
-In measurement, setting `ThemeMode` merged the resolved `Fluent.Light.xaml` or `Fluent.Dark.xaml` automatically.
-
-`ThemeMode` is published as an experimental API.
-Every implementation in this article sets it as a XAML attribute, so no suppression is required, but as [what's new in WPF for .NET 9](https://learn.microsoft.com/dotnet/desktop/wpf/whats-new/net90#thememode) states, accessing it from code produces error `WPF0001`.
-In that case, suppress it with `<NoWarn>$(NoWarn);WPF0001</NoWarn>` in the project file, or with `#pragma warning disable WPF0001`.
+This article explains the behavior from how the Fluent theme is delivered to controls and presents the fix based on `BasedOn`, and it also documents the placements where `BasedOn` is written but never resolved, using a results table produced by measurement.
+It targets WPF on .NET 9 / .NET 10 (`net9.0-windows` / `net10.0-windows`) on Windows 11 with standard colors (high contrast is out of scope).
 
 ---
 
 ## Problem
+
+An **implicit style** such as `<Style TargetType="Button">` is the most common way an application ends up in that state without the author noticing.
+Setting `Style="{x:Null}"` to opt out of style application leaves the same legacy look.
 
 Enabling the Fluent theme takes a single attribute.
 Setting `ThemeMode` on the `Application` element in `App.xaml` gives the whole application the Fluent appearance.
@@ -95,6 +56,23 @@ The measured values match the Aero2 `Button` on Windows 11 with standard colors,
 ---
 
 ## Cause / Background
+
+`ThemeMode` exists on both `Application` and `Window`, so the theme can be set for the whole application or per window.
+The results table below includes combinations whose result depends on which one carries the setting.
+
+The pack URI for merging `Fluent.xaml` directly is the following.
+
+```text
+pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.xaml
+```
+
+Assign this URI to the `Source` of a `ResourceDictionary`.
+With `ThemeMode`, that markup is unnecessary.
+In measurement, setting `ThemeMode` merged the resolved `Fluent.Light.xaml` or `Fluent.Dark.xaml` automatically.
+
+`ThemeMode` is published as an experimental API.
+Every implementation in this article sets it as a XAML attribute, so no suppression is required, but as [what's new in WPF for .NET 9](https://learn.microsoft.com/dotnet/desktop/wpf/whats-new/net90#thememode) states, accessing it from code produces error `WPF0001`.
+In that case, suppress it with `<NoWarn>$(NoWarn);WPF0001</NoWarn>` in the project file, or with `#pragma warning disable WPF0001`.
 
 The cause lies in the path through which the Fluent theme reaches a control.
 
@@ -262,7 +240,7 @@ Whether `BasedOn` resolves depends on the combination of where the style lives a
 The following results were measured for `Button` on both .NET 9 and .NET 10.
 The `BasedOn` column shows the key passed to `BasedOn="{StaticResource ...}"`.
 For the row with `x:Key`, the keyed style was applied explicitly through `Style="{StaticResource ...}"`, with no implicit `{x:Type Button}` style placed alongside it.
-The table covers only placements where the custom style actually applies to the control; for placements where the custom style never applies at all, see the notes below.
+The table covers only placements where the custom style actually applies to the control; for placements where the custom style never applies at all, see "What to check when migrating: silent failures, where to set ThemeMode, merge order, and more" below.
 
 | Placement of the style | Source of Fluent | `BasedOn` | Result |
 | --- | --- | --- | --- |
@@ -329,7 +307,7 @@ A keyed style applied without `BasedOn` also falls back to the legacy appearance
 
 ---
 
-## Notes
+## What to check when migrating: silent failures, where to set ThemeMode, merge order, and more
 
 - **Nothing reports the failure.** An unresolved `BasedOn` produces no exception and no warning in the output window. Only the rendered appearance reveals it, so verify migrations visually against Fluent-specific traits such as rounded corners.
 - **Set `ThemeMode` on `Application`.** Setting it per window creates placements where `BasedOn` resolves to the default theme style rather than Fluent, even with the style moved into a separate file. A separate problem also appears: with `ThemeMode` on a `Window` and the custom styles merged into `Application.Resources`, the appearance does turn Fluent but the custom setters have no effect. The Fluent implicit style that `ThemeMode` placed in `Window.Resources` is found before the custom style in the outer `Application.Resources`, so the custom style never applies. Unless individual windows need different light/dark modes, keep the setting on `Application`. Note that once `Application` carries anything other than `None`, a `Window` can no longer be set back to `None`.
@@ -354,7 +332,7 @@ A keyed style applied without `BasedOn` also falls back to the legacy appearance
 
 ---
 
-## Summary
+## Set ThemeMode on Application and inherit through BasedOn from a separate dictionary
 
 As far as style delivery is concerned, the Fluent theme arrives as implicit styles inside a resource dictionary rather than as a theme style.
 An application style using the same `{x:Type Button}` key therefore hides the Fluent style, and the control falls back to the Aero2 appearance.
@@ -363,6 +341,24 @@ The fix is inheritance through `BasedOn="{StaticResource {x:Type Button}}"`, but
 For migrating an existing application, set `ThemeMode` on `Application` and make the default structure a dedicated resource dictionary file holding the styles, merged from `App.xaml`.
 Setting `ThemeMode` per window creates placements where the style is never chained to Fluent, even when it lives in a separate file.
 Reference `DefaultButtonStyle` only when the `App.xaml` structure cannot be changed, and choose keyed styles with explicit application when the change should stay confined to part of the UI.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Also tested on: `BasedOn` resolution behaves the same on .NET 9
+- Target control / feature: styles declared in `Application.Resources`, `Window.Resources`, or a separate resource dictionary file
+  The theme is applied through the `ThemeMode` property or by merging the `Fluent.xaml` resource dictionary directly.
+- Architecture: the behavior is identical for MVVM and code-behind
+- How it was measured: the two screenshots were captured with the `FluentCustomStyleScene` scene in `tools/screenshot-capture`, and the `TextBox` parts table was measured with `FluentClearButtonScene`.
+  The measurements in this article were taken in the environment above by reading the template supplied to each control and its `Style` property.
+  The following points were confirmed in that environment:
+
+  - Leaving `ThemeMode` unset versus setting it to `Light` changes the template supplied to a control.
+  - Whether the application's implicit style applied was determined here from the `Style` property.
+  - Placing an implicit style without `BasedOn` under the same key stops the Fluent template from being supplied.
+  - Where a template came from was determined from named parts unique to that template.
 
 ---
 

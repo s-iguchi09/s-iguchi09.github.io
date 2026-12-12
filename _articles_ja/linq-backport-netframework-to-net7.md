@@ -7,35 +7,11 @@ excerpt: "既存の OrderBy への委譲だけで完結する Order・OrderDesce
 image: /images/articles/linq-backport-netframework-to-net7/linq-order-orderdescending.png
 ---
 
-## 概要
-
 .NET 7 で追加された `Order`・`OrderDescending` のポリフィルは、実装本体が各メソッド 1 行で書ける。
 イテレータも `Queue<T>` も不要で、既存の `OrderBy` / `OrderByDescending` に恒等ラムダを渡して委譲するだけである。
-
 実装が単純なだけに、このポリフィルの正否を分けるのはアルゴリズムではなく**互換性の詰め**である。
-本記事では、委譲型ポリフィルの実装を示したうえで、互換性を左右する 2 つの論点を解説する。
-
-- 戻り値型を `IOrderedEnumerable<T>` にしないと `ThenBy` が連結できず、本家と非互換になる
-- 既定比較子で並び替えられない型に対する例外は、.NET Framework と .NET Core 以降で型が異なる
-
-「本家 API への委譲だけで作れるポリフィル」は、イテレータを自作する型（[基礎編](/ja/articles/linq-backport-netframework-to-net5/)参照）と並ぶもう 1 つの実装パターンであり、その代表例として読める構成にしている。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET Framework 4.8（バックポート先）/ .NET 7+（将来の移行先）
-- 対象: LINQ の `Order` / `OrderDescending`（各 `IComparer<T>` オーバーロードを含む計 4 シグネチャ）
-- 方針: `#nullable enable` を適用し、`#if !NET7_0_OR_GREATER` で移行時に自動無効化する
-- 言語バージョン: `#nullable enable` と nullable 参照型注釈は C# 8.0 以上を要する。.NET Framework 4.8 の既定は C# 7.3 のため、`.csproj` の `LangVersion` を `8.0` 以上に設定する（`#nullable enable` と `?` 注釈を外せば C# 7.3 でも動作する）
-- 検証環境: .NET 10 / Windows 11
-
-`Order` は `OrderBy` への委譲なので、確かめるべきは、戻り値型が本家と揃うかと、委譲先の振る舞いがランタイムによって変わるかの 2 点である。
-同じ並べ替えを `net48`（ポリフィル）と `net10.0`（本家）で実行し、次の点を確かめた。
-
-- 戻り値は `IOrderedEnumerable` であり、`ThenBy` を連結できる。
-- 比較子で等しくなる要素どうしの順序は保たれる（安定ソート）。
-- カルチャ依存の比較は、ランタイムが使う比較エンジンに従い（.NET Framework は NLS。.NET 5 以降の既定は Windows のバージョンによって異なり、設定で NLS にもできる）、比較できない要素の例外の型は、全体を並べる場合にだけ食い違う。
+対象は .NET Framework 4.8 で、.NET 7 以降へ移行すると `#if !NET7_0_OR_GREATER` で自動的に無効になる。
+`#nullable enable` と nullable 参照型注釈は C# 8.0 以上を要するため、`.csproj` の `LangVersion` を `8.0` 以上に設定する（.NET Framework 4.8 の既定は C# 7.3 で、`#nullable enable` と `?` 注釈を外せば C# 7.3 でも動作する）。
 
 ---
 
@@ -64,7 +40,7 @@ image: /images/articles/linq-backport-netframework-to-net7/linq-order-orderdesce
 以下は `Order` / `OrderDescending` の 4 シグネチャをまとめたポリフィルである。
 実装は内部で `OrderBy` / `OrderByDescending` に恒等ラムダを渡すだけであり、並び替えの安定性は本家と同じになる。ただし、カルチャ依存の比較は実行しているランタイムのものになる。.NET Framework は NLS で比べる。.NET 5 以降の既定は Windows のバージョンによって異なり（たとえば Windows Server 2019 で ICU が既定になったのは .NET 7 から）、設定で NLS を使うようにもできる。計測した環境（Windows 11 の .NET 10）では net48 が NLS、net10.0 が ICU で（表の「比較エンジン」の行）、ja-JP の比較子では net48 で `co_op, coop, co-op, Co-op`、net10.0 で `co_op, co-op, Co-op, coop` と並びが変わった（表の「ja-JP の比較子」の行）。
 `OrderBy` に委ねるだけなので、追加の型や補助メソッドは要らない。
-`LinqExtensions.Net7.cs` などの名前で置き、前提の `LangVersion` を設定する。
+`LinqExtensions.Net7.cs` などの名前で置き、導入文で述べた `LangVersion` を設定する。
 
 ```csharp
 #nullable enable
@@ -217,7 +193,7 @@ var result = words.Order(StringComparer.OrdinalIgnoreCase)
 
 ---
 
-## 注意点
+## 安定ソート・遅延評価・既定比較子への依存
 
 - **並び替えは安定ソート**: 内部の `OrderBy` が安定ソートであるため、同一キーの要素は入力順を保つ。この挙動は本家 `Order` と一致する。
 - **遅延評価である**: `Order` / `OrderDescending` は `OrderBy` と同じく遅延評価であり、`foreach` や `.ToList()` の時点で初めてソートが実行される。`source` が `null` の場合の `ArgumentNullException` は呼び出し時点で即座に投げられる。
@@ -238,7 +214,7 @@ var result = words.Order(StringComparer.OrdinalIgnoreCase)
 
 ---
 
-## まとめ
+## 戻り値型を揃え、比較子を明示する
 
 `Order`・`OrderDescending` のポリフィルは、既存 API への委譲だけで完結する最小構成の実装である。
 そのぶん品質を決めるのは互換性の詰めであり、押さえるべき点は 2 つに集約される。
@@ -250,6 +226,19 @@ var result = words.Order(StringComparer.OrdinalIgnoreCase)
 
 イテレータを自作するポリフィル（[基礎編](/ja/articles/linq-backport-netframework-to-net5/)）と本記事の委譲型のどちらを選ぶかは、バックポート対象と同じ処理が既存 API の組み合わせで表現できるかで決まる。
 表現できるなら委譲型のほうが安全で、表現できないときだけイテレータを書く。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: LINQ の `Order` / `OrderDescending`（各 `IComparer<T>` オーバーロードを含む計 4 シグネチャ）
+- 計測の方法: `tools/screenshot-capture` の `LinqBackportNet7Scene` で、同じ並べ替えを `net48`（ポリフィル）と `net10.0`（本家）で実行した。
+  `Order` は `OrderBy` への委譲なので、確かめるべきは、戻り値型が本家と揃うかと、委譲先の振る舞いがランタイムによって変わるかの 2 点である。
+  次の点を確かめた。
+  - 戻り値は `IOrderedEnumerable` であり、`ThenBy` を連結できる。
+  - 比較子で等しくなる要素どうしの順序は保たれる（安定ソート）。
+  - カルチャ依存の比較は、ランタイムが使う比較エンジンに従い（.NET Framework は NLS で、.NET 5 以降の既定は Windows のバージョンによって異なり、設定で NLS にもできる）、比較できない要素の例外の型は、全体を並べる場合にだけ食い違う。
 
 ---
 

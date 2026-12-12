@@ -7,28 +7,11 @@ image: /images/articles/wpf-unsaved-changes-isdirty-close-confirm/datagrid-editi
 excerpt: "変更のたびに立てる IsDirty フラグは、読み込んだだけで立ち、元に戻しても下りず、追加して保存した行の変更を拾わない。× や Alt+F4 で閉じた時点では TextBox と DataGrid の入力も届いていない。保存時の値と比べる実装と、判定前の確定の方法を示す。"
 ---
 
-## 概要
-
 一覧を編集する画面では、保存せずにウィンドウを閉じようとしたときに「保存していない変更を破棄して閉じますか」と確認したい。
 そのために、ビューモデルに `IsDirty` を置き、変更があったら `true` にしておく書き方がよく使われる。
-
-この形には 2 種類の誤りが潜んでいる。
-1 つは、`IsDirty` が「保存した時点と違うか」ではなく「変更の通知が来たか」を表していることである。
-読み込んだだけで `true` になる、元の値に戻しても `true` のまま、追加して保存した行を直しても `true` にならない、といった食い違いはここから生じる。
-もう 1 つは、× ボタンや Alt+F4 で閉じた時点では、入力がまだビューモデルに届いていないことである。
-届いていない入力は `IsDirty` に反映されないため、ほかに変更が無ければ、確認なしに閉じて入力が失われる。
-
-本記事では、この 2 つを実測で確かめ、保存した時点の値と比べる `IsDirty` と、判定の前に入力を確定する処理を MVVM で実装する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 8 以降の WPF を想定している（.NET 8・9 は 2026 年 11 月までにサポートが終了しているため、新しく作るなら .NET 10 以降を使う。[.NET のサポート ポリシー](https://dotnet.microsoft.com/ja-jp/platform/support/policy/dotnet-core)）。挙動を測ったのは下記の検証環境だけで、.NET 8・9 と .NET Framework 4.8 では測っていない
-- 言語: C# 12 以降（コレクション式 `[]` を使う。.NET 8 の既定の言語バージョン）。null 許容参照型を有効にしている
-- アーキテクチャ: MVVM。ビューモデルの基底クラス `ObservableObject`（値が変わったときだけ `PropertyChanged` を発生させる `SetProperty` を持つ）は自前の最小実装で、外部のライブラリは使わない。ビューのコードビハインドは `InitializeComponent` だけにする
-- 閉じる前の判定: [WPF の Window.Closing で await すると e.Cancel が効かない理由と、先に止めて閉じ直す実装](/ja/articles/wpf-window-closing-async-cancel/)の `IClosingGuard` と添付プロパティ `ClosingGuard` を使う。確認ダイアログは [WPF MVVM でダイアログを出す: IDialogService の最小実装と Owner・戻り値の落とし穴](/ja/articles/wpf-mvvm-dialog-service/)の `IDialogService.Confirm` で出す
-- 検証環境: .NET 10 / Windows 11。計測は `tools/screenshot-capture` のシーンで行い、本文のコードと同じ型を動かした
+本記事では、`IsDirty` の意味の誤りと入力が届く時機の誤りの 2 つを実測で確かめ、保存した時点の値と比べる `IsDirty` と、判定の前に入力を確定する処理を MVVM で実装する。
+対象は .NET 8 以降の WPF と C# 12 以降で、null 許容参照型を有効にしている。
+C# 12 が要るのはコレクション式 `[]` を使うためで、C# 12 は .NET 8 の既定の言語バージョンである。
 
 ---
 
@@ -84,6 +67,10 @@ public sealed class FlagLedgerViewModel : ObservableObject
 </figure>
 
 この症状には、`IsDirty` の意味の誤りと、入力が届く時機の誤りの 2 つが重なっている。
+1 つは、`IsDirty` が「保存した時点と違うか」ではなく「変更の通知が来たか」を表していることである。
+読み込んだだけで `true` になる、元の値に戻しても `true` のまま、追加して保存した行を直しても `true` にならない、といった食い違いはここから生じる。
+もう 1 つは、× ボタンや Alt+F4 で閉じた時点では、入力がまだビューモデルに届いていないことである。
+届いていない入力は `IsDirty` に反映されないため、ほかに変更が無ければ、確認なしに閉じて入力が失われる。
 以下で順に越える。
 
 ---
@@ -153,6 +140,8 @@ public sealed class CustomerLedgerViewModel : ObservableObject
 ---
 
 ## 第二の壁: × と Alt+F4 では入力がビューモデルに届いていない
+
+閉じる前の判定には、[WPF の Window.Closing で await すると e.Cancel が効かない理由と、先に止めて閉じ直す実装](/ja/articles/wpf-window-closing-async-cancel/)の `IClosingGuard` と添付プロパティ `ClosingGuard` を使う。
 
 第一の壁を越えた `IsDirty` を閉じる前の判定に使っても、問題の図の状態で × を押すと確認が出ない。
 `TextBox.Text` のバインドの既定の `UpdateSourceTrigger` は `LostFocus` で、入力はフォーカスが離れたときにソースへ送られる（[UpdateSourceTrigger のリファレンス](https://learn.microsoft.com/ja-jp/dotnet/api/system.windows.data.binding.updatesourcetrigger)、[WPF TextBox の UpdateSourceTrigger で入力がソースへ反映されるタイミングを制御する](/ja/articles/wpf-textbox-updatesourcetrigger-binding-timing/)）。
@@ -255,6 +244,8 @@ public static class PendingEdits
 ---
 
 ## 全体の実装
+
+確認ダイアログは [WPF MVVM でダイアログを出す: IDialogService の最小実装と Owner・戻り値の落とし穴](/ja/articles/wpf-mvvm-dialog-service/)の `IDialogService.Confirm` で出す。
 
 ビューモデルは、第一の壁の `CustomerLedgerViewModel` に `IClosingGuard` を実装させ、変更があるときだけ確認ダイアログを出す。
 `ObservableObject` と `Customer` もここで定義する。
@@ -387,7 +378,7 @@ public sealed class CustomerLedgerViewModel : ObservableObject, IClosingGuard
 
 ---
 
-## 注意点
+## 比べる処理の手間・確定する範囲・測った閉じ方などの制約
 
 - **比べる処理は呼ぶたびに全行を写す。** `IsDirty` を読むたびに全行の `CustomerState` を作るため、手間は行数に比例する。閉じる前の判定や保存ボタンを押したときに読むだけなら呼ぶ回数は少ないが、入力のたびに読む用途（タイトルの `*` 表示など）でどの程度の時間がかかるかは測っていない
 - **`IsDirty` は変更を通知しない。** 計算で求めるプロパティなので、`PropertyChanged` は発生しない。タイトルの表示や保存ボタンの有効・無効にバインドするなら、行の `PropertyChanged` とコレクションの `CollectionChanged` に加えて、`Load` と `Save` で保存時の値を控え直したときにも `IsDirty` の変更を通知する（`Load` の `CollectionChanged` は控え直す前に起き、`Save` は行もコレクションも変えないので、行とコレクションの通知だけでは読み込みや保存の後に表示が戻らない。コードから決まる動作で、本記事では測っていない）。このとき追加した行の購読を忘れると通知は漏れるが、比べる処理そのものは保存時の値と比べるので、閉じる前の判定の結果は変わらない
@@ -400,7 +391,7 @@ public sealed class CustomerLedgerViewModel : ObservableObject, IClosingGuard
 
 ---
 
-## まとめ
+## 保存した時点の値と比べ、判定の直前に入力を確定する
 
 閉じる前の確認が出ないのは、`IsDirty` が「保存した時点と違うか」ではなく「変更の通知が来たか」を表していることと、× や Alt+F4 で閉じた時点で入力がまだビューモデルに届いていないことの 2 つが原因である。
 フラグ方式は、読み込んだだけで立ち、元に戻しても下りず、追加して保存した行の変更を拾わなかった。
@@ -409,6 +400,19 @@ public sealed class CustomerLedgerViewModel : ObservableObject, IClosingGuard
 `IsDirty` は、保存と読み込みの時点の値を `record` の一覧として控え、判定のたびにいまの値と比べて求める。
 閉じる前の判定では、`ClosingGuard` の中で判定の直前に `PendingEdits.Commit` を呼び、論理フォーカスのある `TextBox` と `DataGrid` の入力を確定する。
 この 2 つをそろえると、詳細の `TextBox` と `DataGrid` のセルに入力したまま、×・Alt+F4・同じアプリの別のウィンドウがアクティブなままの `SC_CLOSE` のどれで閉じても、変更があるときだけ確認が出た。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+  挙動を測ったのは上記の検証環境だけで、.NET 8・9 と .NET Framework 4.8 では測っていない。
+  .NET 8・9 は 2026 年 11 月までにサポートが終了しているため、新しく作るなら .NET 10 以降を使う（[.NET のサポート ポリシー](https://dotnet.microsoft.com/ja-jp/platform/support/policy/dotnet-core)）。
+- アーキテクチャ: MVVM。
+  ビューモデルの基底クラス `ObservableObject`（値が変わったときだけ `PropertyChanged` を発生させる `SetProperty` を持つ）は自前の最小実装で、外部のライブラリは使わない。
+  ビューのコードビハインドは `InitializeComponent` だけにする。
+- 計測の方法: 画面の図と 2 つの表は、`tools/screenshot-capture` の `UnsavedChangesScene` で計測した。
+  シーンは本文のコードと同じ型を動かした。
 
 ---
 

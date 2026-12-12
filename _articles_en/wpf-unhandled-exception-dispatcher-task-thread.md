@@ -8,44 +8,17 @@ excerpt: "A new Thread exception ends a WPF app despite Handled = true, and an u
 image: /images/articles/wpf-unhandled-exception-dispatcher-task-thread/unhandled-exception-routes.svg
 ---
 
-## Overview
-
 A common safety net for unhandled exceptions in a WPF application is to subscribe to `DispatcherUnhandledException` in `App.xaml.cs`, write a log entry, and set `e.Handled = true`.
 Even with that handler in place, depending on how the exception occurs, the application can still terminate without warning, or nothing may reach the log.
-
-The cause is not how the handler is written.
-**Where an exception ends up is decided by the layer that first catches it.**
-`DispatcherUnhandledException` only receives exceptions caught by the `Dispatcher` of the main UI thread.
-Exceptions that no layer catches before they reach the top of their thread (from `new Thread`, or from an `async void` method started on the thread pool) reach `AppDomain.CurrentDomain.UnhandledException` and end the process.
-Exceptions caught by a `Task` that nobody awaits stop inside it and reach none of the handlers, except that `UnobservedTaskException` may be raised after a GC.
-When the `Task` is awaited, the exception is rethrown at the caller's `await`.
-`System.Timers.Timer` suppresses exceptions from a synchronous `Elapsed` handler, so those reach none of the handlers either.
-Exceptions from an `async` `Elapsed` handler that uses `await` are not suppressed, however.
-
-This article sets up 16 throwing routes and conditions, and measures the thread that throws, which of the three handlers is called, and whether the process keeps running in each case.
-It then lays out where to subscribe and how to write the code so that every route is actually caught.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF (measured on .NET 10; .NET Framework 4.8.1 only within the "Also tested on" item below)
-- Language: C# (uses `async` / `await`)
-- Features covered: `Application.DispatcherUnhandledException`, `Dispatcher.UnhandledException`, `AppDomain.CurrentDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException`
-- Architecture: the same for MVVM and code-behind (the destination of an exception depends on the layer that catches it, not on how the UI is built)
-- Verified on: .NET 10 / Windows 11
-- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
-  A separate MVVM sample that reproduces the article's conditions from a command confirmed the table's rows for `Task.Run(...)` not awaited (no GC) and for an `async void` Click with `try` / `catch` around the `await`, with the same results as on .NET 10.
-  The "throwing thread" column was not compared.
-  The other rows of the table were not measured on .NET Framework.
-- Measurement: a probe application that subscribes to all three handlers in `Startup` was started as a separate process for each route, and each route was run once. The kind of thread that threw and every handler call were written to a file, and the process was marked as "keeps running" if the UI thread was still alive two seconds after the route started. `Click` was raised asynchronously through `ButtonAutomationPeer`'s `Invoke`, so the `Click` handler runs inside the processing of the UI thread's `Dispatcher`. The measurement is implemented as a scene in `tools/screenshot-capture`; the table is re-measured on every run, and the run fails if any result differs from what the article states
-
-On .NET Framework, only the "Also tested on" item above was run.
-In particular, the handling of exceptions from unawaited `Task` objects there depends on the [`ThrowUnobservedTaskExceptions`](https://learn.microsoft.com/en-us/dotnet/framework/configure-apps/file-schema/runtime/throwunobservedtaskexceptions-element) element in the configuration file, so the results here should not be applied to it as-is.
+The cause is not how the handler is written: **where an exception ends up is decided by the layer that first catches it.**
+It targets WPF on .NET 6 or later (C#, using `async` / `await`); measurements were taken on .NET 10, and .NET Framework 4.8.1 only within the "Also tested on" item of Environment tested.
 
 ---
 
 ## Symptom
+
+This article sets up 16 throwing routes and conditions, and measures the thread that throws, which of the three handlers is called, and whether the process keeps running in each case.
+It then lays out where to subscribe and how to write the code so that every route is actually caught.
 
 It is tempting to assume that the following handler logs every exception anywhere in the application and keeps it from crashing.
 
@@ -73,6 +46,13 @@ In both cases, this handler writes nothing to the log.
 ---
 
 ## What Happens Internally
+
+`DispatcherUnhandledException` only receives exceptions caught by the `Dispatcher` of the main UI thread.
+Exceptions that no layer catches before they reach the top of their thread (from `new Thread`, or from an `async void` method started on the thread pool) reach `AppDomain.CurrentDomain.UnhandledException` and end the process.
+Exceptions caught by a `Task` that nobody awaits stop inside it and reach none of the handlers, except that `UnobservedTaskException` may be raised after a GC.
+When the `Task` is awaited, the exception is rethrown at the caller's `await`.
+`System.Timers.Timer` suppresses exceptions from a synchronous `Elapsed` handler, so those reach none of the handlers either.
+Exceptions from an `async` `Elapsed` handler that uses `await` are not suppressed, however.
 
 With all three handlers subscribed, only the throwing route was varied.
 The results are shown below.
@@ -231,7 +211,7 @@ Exceptions from `Tick` reach `DispatcherUnhandledException`.
 
 ---
 
-## Caveats
+## e.Handled, UnobservedTaskException, async void, and a second UI thread
 
 - **`e.Handled = true` does not guarantee that the application state is still valid after the exception.** An exception in the middle of an operation can leave a ViewModel or a file half-updated. Continuing unconditionally after every exception means accepting input in a broken state. Limit which exceptions are allowed to continue, or notify the user and prompt them to save or restart.
 - **Do not rely on `UnobservedTaskException` as insurance against a missing `await`.** When a finalizer runs is undefined ([Object.Finalize](https://learn.microsoft.com/en-us/dotnet/api/system.object.finalize)), and .NET 5 and later do not run finalizers at process exit ([Finalizers](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/finalizers)), so it may never be called at all.
@@ -241,7 +221,7 @@ Exceptions from `Tick` reach `DispatcherUnhandledException`.
 
 ---
 
-## Summary
+## Route exceptions to DispatcherUnhandledException, and catch inside the routes that do not fit
 
 The destination of an unhandled exception is decided by the layer that first catches it.
 `DispatcherUnhandledException` receives only exceptions caught by the main `Dispatcher`.
@@ -251,6 +231,24 @@ To keep the application alive and get every unhandled exception into the log, bu
 Call background work from UI event handlers through an unbroken chain of `await`, and write periodic work that may run on the UI thread with `DispatcherTimer`.
 For `new Thread` and `System.Timers.Timer`, which do not fit that pattern, use `try` / `catch` inside the work.
 Subscribe to `AppDomain.UnhandledException` for a final record before termination and to `UnobservedTaskException` for detecting missing `await`s, and use neither as a way to recover from an exception.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
+  A separate MVVM sample that reproduces the article's conditions from a command confirmed the table's rows for `Task.Run(...)` not awaited (no GC) and for an `async void` Click with `try` / `catch` around the `await`, with the same results as on .NET 10.
+  The "throwing thread" column was not compared.
+  The other rows of the table were not measured on .NET Framework.
+  On .NET Framework, only this "Also tested on" item was run.
+  In particular, the handling of exceptions from unawaited `Task` objects there depends on the [`ThrowUnobservedTaskExceptions`](https://learn.microsoft.com/en-us/dotnet/framework/configure-apps/file-schema/runtime/throwunobservedtaskexceptions-element) element in the configuration file, so the results here should not be applied to it as-is.
+- Target control / feature: `Application.DispatcherUnhandledException`, `Dispatcher.UnhandledException`, `AppDomain.CurrentDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException`
+- Architecture: the same for MVVM and code-behind (the destination of an exception depends on the layer that catches it, not on how the UI is built)
+- How it was measured: a probe application that subscribes to all three handlers in `Startup` was started as a separate process for each route, and each route was run once.
+  The kind of thread that threw and every handler call were written to a file, and the process was marked as "keeps running" if the UI thread was still alive two seconds after the route started.
+  `Click` was raised asynchronously through `ButtonAutomationPeer`'s `Invoke`, so the `Click` handler runs inside the processing of the UI thread's `Dispatcher`.
+  The measurement is implemented as the `UnhandledExceptionRoutesScene` scene in `tools/screenshot-capture`; the table is re-measured on every run, and the run fails if any result differs from what the article states
 
 ---
 

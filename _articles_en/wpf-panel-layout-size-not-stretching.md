@@ -8,26 +8,12 @@ image: /images/articles/wpf-panel-layout-size-not-stretching/symptoms.png
 excerpt: "A TextBox that will not stretch or text that will not wrap stems from the element or its parent. ActualWidth vs. LayoutSlot shows which; fixes are measured."
 ---
 
-## Overview
-
 When building an input form in WPF, a `TextBox` may not fill the row, a `TextBlock` with `TextWrapping="Wrap"` may run past the edge instead of wrapping, or a `TextBox` in a `*` column may disappear.
 As long as the area the parent assigns stays narrow, adding `HorizontalAlignment="Stretch"` changes nothing.
 `Stretch` only fills the area the parent assigned; it does not make that area any larger.
 
-An element's size is decided in two steps: by the element's own settings (`HorizontalAlignment`, `Width`, and so on) and by the area its parent panel assigns.
-Which step makes it narrow can be decided by comparing the element's `ActualWidth` with the area the parent assigned, the layout slot returned by `LayoutInformation.GetLayoutSlot`.
-
-This article measures the configurations that produce these symptoms in a region 320 wide, shows how these two values identify the side that causes the problem, and gives the fix for each cause.
-
----
-
-## Prerequisites and Environment
-
-- Framework: WPF (.NET 10). Only the verification environment below was measured; .NET Framework 4.8 was not.
-- Scope: `Grid`, `StackPanel`, `DockPanel`, and `ScrollViewer`, with `TextBox`, `TextBlock`, and `Button` placed inside them.
-- Architecture: the views are XAML only. The `LayoutTrace` helper used for diagnosis is an attached property, and the view's code-behind contains nothing but `InitializeComponent`.
-- Measurement conditions: each configuration is placed in a `Border` 320 wide and 160 high, with the default theme (no Fluent theme) and 100% display scaling. The measurements were taken from a Release build.
-- Verification environment: .NET 10 / Windows 11. The measurements were taken by a scene in `tools/screenshot-capture` that displays the same XAML as this article and reads the values. For configurations whose XAML is not printed in the article, the "layout" column of the table describes the configuration; the XAML is in the scene (`tools/screenshot-capture/Scenes/PanelLayoutSizeScene.cs`).
+This article measures the configurations that produce these symptoms in a region 320 wide, shows how the element's `ActualWidth` and the area its parent assigns identify the side that causes the problem, and gives the fix for each cause.
+It targets WPF on .NET 10; .NET Framework 4.8 was not measured.
 
 ---
 
@@ -84,6 +70,9 @@ The elements keep the default `Stretch` and still do not stretch horizontally.
 ---
 
 ## What the Symptoms Narrow Down
+
+An element's size is decided in two steps: by the element's own settings (`HorizontalAlignment`, `Width`, and so on) and by the area its parent panel assigns.
+Which step makes it narrow can be decided by comparing the element's `ActualWidth` with the area the parent assigned, the layout slot returned by `LayoutInformation.GetLayoutSlot`.
 
 WPF layout runs in two passes.
 The parent first measures each child (Measure) and receives the size the child wants (`DesiredSize`).
@@ -356,7 +345,7 @@ Values read with the XAML above in a `Border` 320 wide and 160 high (.NET 10 / W
 
 ---
 
-## Caveats
+## Handling LayoutTrace, the gap from Margin, and panels not measured
 
 - `LayoutTrace` is a diagnostic tool and belongs out of the XAML once the investigation is done. It writes only the values at `Loaded`, so values after the window is resized are not written. `Loaded` can be raised again, for example after a system theme change ([FrameworkElement.Loaded](https://learn.microsoft.com/en-us/dotnet/api/system.windows.frameworkelement.loaded)), and the same element's lines are written each time.
 - `LayoutTrace` walks the visual tree, so elements not written in the XAML, such as the `Border` and `AdornerDecorator` from the default `Window` template, also appear in the output.
@@ -365,13 +354,27 @@ Values read with the XAML above in a `Border` 320 wide and 160 high (.NET 10 / W
 
 ---
 
-## Conclusion
+## Compare ActualWidth with LayoutSlot to decide which side to fix
 
 When an element does not stretch, the first step, before adding `HorizontalAlignment="Stretch"`, is to compare `ActualWidth` and `LayoutSlot` from the element up to the window and find the first place where the width shrinks, seen from the ancestor side, excluding the window frame, the proportional split among `*` columns, and `Margin`.
 A `*` column that shrinks because an `Auto` column used up the width counts as a cause.
 If the width shrinks from the parent's `ActualWidth` to the child's `LayoutSlot`, the parent panel is the place to fix; if it shrinks from the child's `LayoutSlot` to its `ActualWidth`, the child's own `HorizontalAlignment`, `Width`, or `MaxWidth` is.
 Form rows work best as a `Grid` with `Auto` and `*` columns rather than a horizontal `StackPanel`, with `MaxWidth` on an `Auto` column whose content length is not fixed.
 In a `DockPanel`, the element that should fill the rest goes last, and a `TextBlock` that should wrap belongs where its width is fixed.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: `Grid`, `StackPanel`, `DockPanel`, and `ScrollViewer`, with `TextBox`, `TextBlock`, and `Button` placed inside them.
+- Architecture: the views are XAML only.
+  The `LayoutTrace` helper used for diagnosis is an attached property, and the view's code-behind contains nothing but `InitializeComponent`.
+- How it was measured: the measurements were taken by the `PanelLayoutSizeScene` scene in `tools/screenshot-capture` that displays the same XAML as this article and reads the values.
+  For configurations whose XAML is not printed in the article, the "layout" column of the table describes the configuration; the XAML is in the scene (`tools/screenshot-capture/Scenes/PanelLayoutSizeScene.cs`).
+  Each configuration is placed in a `Border` 320 wide and 160 high, with the default theme (no Fluent theme) and 100% display scaling.
+  The measurements were taken from a Release build.
+  Only the environment above was measured; .NET Framework 4.8 was not.
 
 ---
 

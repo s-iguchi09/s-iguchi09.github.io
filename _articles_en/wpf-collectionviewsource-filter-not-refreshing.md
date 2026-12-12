@@ -8,39 +8,11 @@ excerpt: "The filter is correct right after assignment, yet an item property cha
 image: /images/articles/wpf-collectionviewsource-filter-not-refreshing/collectionview-filter-refresh.png
 ---
 
-## Overview
-
 Screens that narrow a list by a condition, such as an inventory grid or a list filtered through a search box, are commonly built with `ICollectionView.Filter`.
-The display is correct immediately after the filter is assigned.
-Yet later changes to item values or to the search condition leave the list showing stale contents.
-
-The predicate is not at fault.
-An `ICollectionView` holds the filter, but **the triggers that cause it to be re-evaluated are limited, and by default a property change on an item is not among them**.
-
-This article isolates which operations re-evaluate the filter and which do not.
-It then compares three approaches — full re-evaluation through `ICollectionView.Refresh`, incremental re-evaluation through `ICollectionViewLiveShaping`, and building a filtered collection by hand — in terms of re-evaluation cost, notification granularity, and the effect on selection state.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF
-- Verified on: .NET 10 / Windows 11 (all measurements and figures in this article were taken there)
-- Language: C# 12 or later / XAML (the samples use collection expressions; on .NET 6 and .NET 7, whose default language versions are lower, raise `LangVersion` or rewrite them as collection initializers)
-- The samples assume nullable reference types are enabled
-- Types involved: `System.ComponentModel.ICollectionView`, `System.ComponentModel.ICollectionViewLiveShaping`, `System.Windows.Data.CollectionViewSource`, `System.Windows.Data.ListCollectionView`
-- Architecture: MVVM (the collection lives in the view model and reaches an `ItemsControl` through a view)
-- Namespaces: `System.Collections.ObjectModel`, `System.ComponentModel`, `System.Windows.Data`
-- Item types are assumed to implement `INotifyPropertyChanged`
-
-The live filtering API — `ICollectionViewLiveShaping`, `ListCollectionView.IsLiveFiltering`, and `CollectionViewSource.IsLiveFilteringRequested` — was added in .NET Framework 4.5 and is unavailable on earlier versions.
-The runtime behavior is identical on WPF for .NET Framework, but the samples below do not compile as written on .NET Framework 4.8, for three distinct reasons.
-`string.Contains(string, StringComparison)` is an API that exists only on .NET Core 2.1 and later, so replace it with `IndexOf(_keyword, StringComparison.OrdinalIgnoreCase) >= 0`.
-The `init` accessor requires `System.Runtime.CompilerServices.IsExternalInit`, a type absent from .NET Framework, so define it manually or fall back to `set`.
-The rest is a language version question, and projects targeting .NET Framework default to C# 7.3.
-Nullable reference annotations require C# 8.0, target-typed `new()` requires C# 9.0, and collection expressions require C# 12, so raise `LangVersion` to 12 or later.
-Setting a `LangVersion` newer than the one associated with the target framework is not officially supported, however.
-The features used in this article do work on .NET Framework 4.8, but rewriting the syntax as described above avoids relying on that.
+The display is correct immediately after the filter is assigned, yet later changes to item values or to the search condition leave the list showing stale contents.
+The cause is not the predicate: by default, a property change on an item is not among the triggers that re-evaluate the filter.
+This article isolates which operations re-evaluate the filter and which do not, and then compares three approaches — full re-evaluation through `ICollectionView.Refresh`, incremental re-evaluation through `ICollectionViewLiveShaping`, and building a filtered collection by hand — in terms of re-evaluation cost, notification granularity, and the effect on selection state.
+It targets WPF on .NET 6 or later, and the samples use collection expressions (C# 12 or later) and assume nullable reference types are enabled.
 
 ---
 
@@ -139,6 +111,9 @@ Neither the collection nor any item has changed here, which makes this variant e
 
 ## Cause / Background
 
+The predicate is not at fault.
+An `ICollectionView` holds the filter, but **the triggers that cause it to be re-evaluated are limited, and by default a property change on an item is not among them**.
+
 When the source collection implements `INotifyCollectionChanged`, as `ObservableCollection<T>` does, the view subscribes to it and receives notifications for added and removed items.
 Only **the item named by the notification** is evaluated.
 Counting predicate invocations while adding one item to a view holding 1,000 items yields exactly one call, and a removal yields zero.
@@ -193,6 +168,16 @@ Combining them — live filtering for item properties, `Refresh` only when the s
 ---
 
 ## Implementation
+
+On .NET 6 and .NET 7, whose default language versions are lower than C# 12, raise `LangVersion` or rewrite the collection expressions as collection initializers.
+The live filtering API — `ICollectionViewLiveShaping`, `ListCollectionView.IsLiveFiltering`, and `CollectionViewSource.IsLiveFilteringRequested` — was added in .NET Framework 4.5 and is unavailable on earlier versions.
+The runtime behavior is identical on WPF for .NET Framework, but the samples in this article do not compile as written on .NET Framework 4.8, for three distinct reasons.
+`string.Contains(string, StringComparison)` is an API that exists only on .NET Core 2.1 and later, so replace it with `IndexOf(_keyword, StringComparison.OrdinalIgnoreCase) >= 0`.
+The `init` accessor requires `System.Runtime.CompilerServices.IsExternalInit`, a type absent from .NET Framework, so define it manually or fall back to `set`.
+The rest is a language version question, and projects targeting .NET Framework default to C# 7.3.
+Nullable reference annotations require C# 8.0, target-typed `new()` requires C# 9.0, and collection expressions require C# 12, so raise `LangVersion` to 12 or later.
+Setting a `LangVersion` newer than the one associated with the target framework is not officially supported, however.
+The features used in this article do work on .NET Framework 4.8, but rewriting the syntax as described above avoids relying on that.
 
 When the filter reads external state, call `Refresh` from the code that writes that state.
 Implement `INotifyPropertyChanged` on the `InventoryViewModel` shown earlier, then add the `Keyword` property shown below.
@@ -304,7 +289,7 @@ Reading the contents or the current position of the view inside the scope throws
 
 ---
 
-## Notes
+## Live filtering limits, and how the default view, Refresh, and DataView behave
 
 - **Live filtering is not applied synchronously.** Enumerating the view in the same method right after writing a property returns the previous contents. The update runs on a `Dispatcher` callback, so a unit test must pump the message queue, for example with a `DispatcherFrame`, before asserting. Repeated changes to the same item before the `Dispatcher` processes them collapse into a single re-test.
 - **Changes to unregistered properties are ignored.** A configuration whose predicate reads `IsActive` while only `Stock` is registered in `LiveFilteringProperties` will not react to `IsActive`. Revisit the registrations whenever the filter condition changes.
@@ -333,7 +318,7 @@ There is little reason to choose it where an `ICollectionView` is available.
 
 ---
 
-## Summary
+## Use live filtering for item properties and Refresh for external state
 
 An `ICollectionView` holds a filter but does not re-evaluate it when an item property changes.
 When the display looks stale, what to examine is not the condition in the predicate, but whether a re-evaluation trigger was ever supplied.
@@ -357,6 +342,17 @@ A `BindingList<T>` cannot use that fallback either, so move to an `ObservableCol
 - **When the same collection must be narrowed differently on several screens:**
 Do not use the default view, which is shared.
 Create a `CollectionViewSource` instance per screen.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: `System.ComponentModel.ICollectionView`, `System.ComponentModel.ICollectionViewLiveShaping`, `System.Windows.Data.CollectionViewSource`, `System.Windows.Data.ListCollectionView`
+  The namespaces used are `System.Collections.ObjectModel`, `System.ComponentModel`, and `System.Windows.Data`.
+  Item types are assumed to implement `INotifyPropertyChanged`.
+- Architecture: MVVM (the collection lives in the view model and reaches an `ItemsControl` through a view)
+- How it was measured: the figure in the Problem section and the table in the Cause / Background section were measured with the `CollectionViewFilterRefreshScene` scene in `tools/screenshot-capture`.
 
 ---
 

@@ -7,26 +7,11 @@ excerpt: "WPF の Label にアンダーバー（_）を含む文字列を表示�
 image: /images/articles/wpf-label-underscore-issue/label-underscore-rendering.png
 ---
 
-## 概要
-
 WPF の `Label` コントロールに `_` （アンダーバー）を含む文字列を設定すると、その文字が画面に表示されず消えてしまうことがある。
 これは WPF の仕様によるものであり、原因と代表的な回避方法を整理する。
 
 この事象は `Label` 固有の不具合として扱われることが多いが、実際には `Button` や `CheckBox` など複数のコントロールで同じ結果になる。
 本記事では、影響を受けるコントロールの範囲を実測で確定させたうえで、4 つの回避方法とその選択基準を示す。
-
----
-
-## 前提・対象環境
-
-- フレームワーク／言語: .NET 10 / C# / WPF / XAML
-- 対象コントロール: 既定テンプレートの `ContentPresenter` が `RecognizesAccessKey="True"` である標準コントロール（`Label`・`Button`・`CheckBox`・`RadioButton`・`ToggleButton` と、`GroupBox`・`Expander`・`TabItem`・`MenuItem` の `Header`）
-- アーキテクチャ: MVVM / コードビハインドのいずれでも発生する
-- 検証環境: Windows 11、既定テーマ（Aero2）、表示スケール 100%
-- 前提知識: WPF 基本操作、XAML の基礎
-
-本記事に載せた図と実測値は、上記の環境で実際にアプリケーションを起動して取得したものである。
-**他のバージョンやテーマでは確認していない。** 既定テンプレートの `RecognizesAccessKey` に依存する挙動であるため、テーマや `ControlTemplate` を差し替えた環境では結果が変わりうる。
 
 ---
 
@@ -297,10 +282,6 @@ public string DisplayName => Name.Replace("_", "__");
 **4. 既に独自の `ControlTemplate` を持っているか。**
 持っているなら、そのテンプレート内の `ContentPresenter` に `RecognizesAccessKey="False"` を足すだけで済む（方法 4）。持っていない場合、この方法のために既定テンプレートを再実装するのは割に合わない。
 
----
-
-## 方法別の比較
-
 | 方法                                | メリット                                     | デメリット                               | 適するケース                       |
 | ----------------------------------- | -------------------------------------------- | ---------------------------------------- | ---------------------------------- |
 | 方法 1: `__` でエスケープ           | XAML 1 箇所の修正で済む。アクセスキーを維持できる | 動的データには ViewModel 側の処理が必要。二重適用の危険がある | 静的な文字列で、アクセスキーも使いたい場合 |
@@ -321,7 +302,7 @@ public string DisplayName => Name.Replace("_", "__");
 
 ---
 
-## 注意点
+## 方法 3 の適用範囲・二重の置換・ほかのコントロール・キーボード操作
 
 - 方法 3 で `ContentTemplate` を使うと、`Content` が文字列以外のオブジェクトであるケースにも適用されるため、バインドしているデータ型が `string` であることを確認してから適用する。
 - ViewModel 側で `_` を `__` に置換する方法を採る場合、値オブジェクトや業務ロジックが参照する元のプロパティは変更せず、表示専用のプロパティを別に用意する。同じ値に二重に置換が掛かると `____` になる。
@@ -331,13 +312,25 @@ public string DisplayName => Name.Replace("_", "__");
 
 ---
 
-## まとめ
+## 原因は RecognizesAccessKey、分岐点はアクセスキーを使うかどうか
 
 WPF の `Label` でアンダーバーが消えるのは、既定テンプレートの `ContentPresenter` が `RecognizesAccessKey="True"` であり、文字列を `AccessText` として描画するためである。
 `Label` 固有の問題ではなく、`Button`・`CheckBox`・`RadioButton` や `GroupBox`・`Expander`・`TabItem`・`MenuItem` の `Header` でも同じ結果になる。
 
 分岐点はアクセスキーを使うかどうかにある。使うなら方法 1、使わないなら `Label` の外観をどこまで保ちたいかで方法 2〜4 から選ぶ。
 動的なデータを扱う画面では、表示の正しさと描画コストの両方に効く方法 3 が既定の選択肢になる。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11、既定テーマ（Aero2）、表示スケール 100%
+- 対象コントロール・機能: 内容やヘッダーを、既定のテンプレートの中で `RecognizesAccessKey="True"` の `ContentPresenter` で描く標準コントロール（`Label`・`Button`・`CheckBox`・`RadioButton`・`ToggleButton` と、`GroupBox`・`Expander`・`TabItem`・`MenuItem` の `Header`）
+- アーキテクチャ: MVVM / コードビハインドのいずれでも発生する
+- 計測の方法: 図と、`AccessText` が作られるかの表・`ContentPresenter` の数の表は、`tools/screenshot-capture` の `LabelUnderscoreScene` で撮影し、「描画コストへの副作用」の節のレイアウト時間は `LabelVsTextBlockScene` で計測した。
+  本記事に載せた図と実測値は、上記の環境で実際にアプリケーションを起動して取得したものである。
+  **他のバージョンやテーマでは確認していない。**
+  既定テンプレートの `RecognizesAccessKey` に依存する挙動であるため、テーマや `ControlTemplate` を差し替えた環境では結果が変わりうる。
 
 ---
 

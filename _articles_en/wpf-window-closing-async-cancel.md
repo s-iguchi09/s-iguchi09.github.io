@@ -8,28 +8,11 @@ image: /images/articles/wpf-window-closing-async-cancel/closing-cancel-after-awa
 excerpt: "e.Cancel set after an await in Window.Closing has no effect: WPF reads it as soon as the handler returns. Measures a cancel-first fix and its pitfalls."
 ---
 
-## Overview
-
 A common way to protect unsaved changes is to `await` a save in `Closing` and set `e.Cancel = true` when the save fails.
 This does not work when the save takes time.
 The window closes before `Cancel` is set, the process exits if it was the last window, and the rest of the save never runs.
-When the check returns `false` without waiting, the same code does stop the window (a synchronous confirmation dialog decided before any `await` is one such case), which makes the bug easy to miss in a quick manual test.
-
 This article locates the point in the WPF source where `Cancel` is read after `Closing`, and derives an implementation from it: stop first, then close again after the check.
-A test app measures the four pitfalls of closing again (`Closing` repeating, the exception from `Close` inside `Closing`, a second × click during the check, and `ShowDialog` returning `false`), as well as `Application.Shutdown` and related paths, where the check has no effect at all.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF
-- Verified on: .NET 10 (10.0.13) / Windows 11
-- Architecture: MVVM (the check lives in the view model; the `Closing` handling is packaged as an attached property)
-- Library used for comparison: CommunityToolkit.Mvvm 8.4.0 (only in the "Symptom" section)
-
-Each condition was measured by starting a test app in a separate process.
-The test sends the window `WM_CLOSE`, the same message the × button produces (some conditions instead call `Application.Shutdown`, close another window, press the exit button through UI Automation, or set `DialogResult`), and has the app log `Closing`, `Closed`, the start and completion of the check, and unhandled exceptions in the order they occur.
-.NET Framework and closing by OS sign-out or shutdown were not measured.
+It targets WPF on .NET 6 or later.
 
 ---
 
@@ -37,6 +20,7 @@ The test sends the window `WM_CLOSE`, the same message the × button produces (s
 
 The common pattern passes `Closing` to a view-model command and sets `Cancel` after awaiting the check.
 The command is CommunityToolkit.Mvvm's `AsyncRelayCommand<T>`.
+CommunityToolkit.Mvvm 8.4.0 is used, only for the pattern in this section.
 
 ```csharp
 using System.ComponentModel;
@@ -122,6 +106,7 @@ Rows 3 to 5 use the implementation described later (`ClosingGuard`); row 5 is th
 Because it was the last window, the process exited too, and the completion of the check was never logged.
 With a real save, the app would exit in the middle of it.
 **In row 2, where the check completes immediately, the same code kept the window open.**
+When the check returns `false` without waiting, the same code does stop the window (a synchronous confirmation dialog decided before any `await` is one such case), which makes the bug easy to miss in a quick manual test.
 
 ---
 
@@ -189,6 +174,8 @@ The reference likewise says that `Closing` is raised for each window when `Shutd
 ---
 
 ## Consequences of the Path
+
+A test app measures the four pitfalls of closing again (`Closing` repeating, the exception from `Close` inside `Closing`, a second × click during the check, and `ShowDialog` returning `false`), as well as `Application.Shutdown` and related paths, where the check has no effect at all.
 
 ### Set Cancel first, then close again after the check
 
@@ -455,7 +442,7 @@ The "ClosingGuard" rows of each table and all rows of the `Shutdown` table are t
 
 ---
 
-## Notes
+## Scope of This Implementation and the Paths Where the Check Has No Effect: Shutdown, Owner, and OS Exit
 
 - **Scope of this implementation.** It targets shown windows closed with the × button, `Close`, or `DialogResult`. The following uses are not handled (and were not measured), so avoid them on the calling side.
   - Replacing `DataContext` during the check or while closing again.
@@ -468,7 +455,7 @@ The "ClosingGuard" rows of each table and all rows of the `Shutdown` table are t
 
 ---
 
-## Summary
+## Steps for Awaiting a Check in Closing, and the Exit Paths It Cannot Stop
 
 Setting `Cancel` after awaiting a check in a `Closing` handler only works when the check completes synchronously.
 WPF reads `Cancel` once, right after the `Closing` handlers return, and an `async` handler returns at its first incomplete `await`.
@@ -483,6 +470,17 @@ To stop a window with an asynchronous check, follow this order.
 Packaged as an attached property, this leaves the view model with nothing but `CanCloseAsync` to implement.
 However, `Application.Shutdown` ignores `Cancel` on every window, `OnMainWindowClose` ignores it on the windows remaining after the main window, and closing the `Owner` does not raise `Closing` on owned windows at all.
 Route exit operations through the window's `Close` rather than `Shutdown`, and end the application with `OnLastWindowClose`.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 (10.0.13) / Windows 11
+- Architecture: MVVM (the check lives in the view model; the `Closing` handling is packaged as an attached property)
+- How it was measured: the four tables were measured with the `WindowClosingAsyncScene` scene in `tools/screenshot-capture`.
+  Each condition was measured by starting a test app in a separate process.
+  The test sends the window `WM_CLOSE`, the same message the × button produces (some conditions instead call `Application.Shutdown`, close another window, press the exit button through UI Automation, or set `DialogResult`), and has the app log `Closing`, `Closed`, the start and completion of the check, and unhandled exceptions in the order they occur.
+  .NET Framework and closing by OS sign-out or shutdown were not measured.
 
 ---
 
