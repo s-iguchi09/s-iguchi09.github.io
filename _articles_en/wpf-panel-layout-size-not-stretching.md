@@ -13,6 +13,7 @@ As long as the area the parent assigns stays narrow, adding `HorizontalAlignment
 `Stretch` only fills the area the parent assigned; it does not make that area any larger.
 
 This article measures the configurations that produce these symptoms in a region 320 wide, shows how the element's `ActualWidth` and the area its parent assigns identify the side that causes the problem, and gives the fix for each cause.
+It targets WPF on .NET 10; .NET Framework 4.8 was not measured.
 
 ---
 

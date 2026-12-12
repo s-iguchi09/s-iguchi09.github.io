@@ -12,6 +12,7 @@ A WPF `ListBox` enables UI virtualization through `VirtualizingStackPanel` when 
 With virtualization active, the containers (`ListBoxItem`) for off-screen items are discarded and regenerated when needed.
 If selection state is managed on the container, previously selected items can appear to be missing from `SelectedItems` after scrolling.
 This article measures the asymmetry of binding `IsSelected` through `ItemContainerStyle` alone, where write-back from the UI to the data works only for realized containers, then presents a configuration that pairs `SelectionChanged` with the binding to make synchronization work in both directions.
+It targets WPF and was verified on .NET 10 / C# 14.
 
 ---
 
