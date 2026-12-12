@@ -8,24 +8,11 @@ image: /images/articles/wpf-passwordbox-binding-mvvm/passwordbox-plaintext-in-me
 excerpt: "PasswordBox.Password is not a dependency property, so binding it throws. Attached property vs. CommandParameter, compared on button state and plaintext left."
 ---
 
-## Overview
-
 When a sign-in screen is built with MVVM, the first attempt is often to bind `PasswordBox.Password` to a `string` on the ViewModel, the same way a `TextBox` is bound.
 XAML written as `Password="{Binding Password}"`, however, throws when it is loaded.
 The attached-property workaround can fail too: depending on how it is written, the input never reaches the ViewModel, or the typed characters come out in reverse order.
-
 This article confirms the cause from the exception and the type information, then implements two ways of handing the password to a ViewModel: syncing it with a `string` through an attached property, and passing the `PasswordBox` as a `CommandParameter`.
-The two differ in whether the button's enabled state can follow the input and whether the plaintext password stays in process memory.
-The second point was checked by actually scanning the process memory.
-
----
-
-## Prerequisites / Environment
-
-- Framework: WPF. The code requires C# 9 or later (`is not` patterns are C# 9; `using` declarations are C# 8). Behavior was measured only in the environment below
-- Architecture: MVVM. The ViewModel base class `ObservableObject` and `RelayCommand` / `RelayCommand<T>` are minimal hand-written implementations; `CanExecuteChanged` is raised only when the ViewModel calls `RaiseCanExecuteChanged` (not wired to `CommandManager.RequerySuggested`). `RelayCommand<T>` returns `false` from `CanExecute` and does nothing in `Execute` when the parameter is not a `T`. A non-generic `RelayCommand` with its own event, and one wired to `RequerySuggested`, are shown in the [related article](/articles/wpf-relaycommand-canexecute-not-updating/)
-- Verified on: .NET 10 / Windows 11 (64-bit process)
-- Input: typed into the `PasswordBox` one character at a time with `TextComposition`, the same path as keyboard input
+The code targets WPF and requires C# 9 or later (`is not` patterns are C# 9; `using` declarations are C# 8).
 
 ---
 
@@ -240,6 +227,9 @@ With such a command and a `PasswordBox`, the result may differ from the one in t
 
 ## Decision Criteria
 
+The two differ in whether the button's enabled state can follow the input and whether the plaintext password stays in process memory.
+The second point was checked by actually scanning the process memory.
+
 - **Whether the button's enabled state must follow the input.** Disabling the button while the password is empty requires the ViewModel to learn about every change.
 - **Whether the ViewModel must be able to clear the value.** An example is emptying the field after a failed sign-in.
 - **Whether the plaintext password may remain in process memory.** A `string` is immutable and cannot be erased by code after use (String versus SecureString in [SecureString](https://learn.microsoft.com/dotnet/api/system.security.securestring)).
@@ -280,7 +270,7 @@ With the article's `RelayCommand`, the design then does not check the input in `
 
 ---
 
-## Notes
+## Where Plaintext Remains, SecureString, the Scope of the Memory Scan, and Binding CommandParameter
 
 - **Option 2's advantage lasts only until the password becomes a `string`.** If the authentication API takes a `string`, a string has to be created for it, and the plaintext sequence appears just as in the "read Password once" row of the memory table. Even with an API that accepts a `SecureString` (such as the `NetworkCredential` constructor that takes one), whether it is converted to a `string` downstream has to be checked for each API.
 - **`SecureString` is not recommended for new development.** The documentation recommends against using it for new development on .NET (Core) or when migrating from .NET Framework, and suggests handling passwords through an opaque handle to credentials stored outside the process. It also states that the contents are not encrypted on non-Windows platforms, and that the strings may still be exposed through a process dump or a swap file (Remarks of [SecureString](https://learn.microsoft.com/dotnet/api/system.security.securestring): the Important note at the top and How secure is SecureString?). Option 2 only reduces the chances of a plaintext `string` appearing in memory.
@@ -290,7 +280,7 @@ With the article's `RelayCommand`, the design then does not check the input in `
 
 ---
 
-## Summary
+## Why It Cannot Be Bound, and How to Choose Between the Two Ways
 
 `PasswordBox.Password` is not a dependency property, so binding it in XAML throws `XamlParseException`.
 `PasswordBox` is `sealed`, so a mechanism has to be added from outside; this article compared an attached property and a `CommandParameter` for that purpose.
@@ -299,6 +289,19 @@ Use the Option 1 attached property on screens where the ViewModel must empty the
 Subscribe through a dedicated `Attach` property, and set `Password` only when the value differs.
 On screens that should reduce how often a plaintext `string` is created, use Option 2: pass the `PasswordBox` and read and dispose of `SecurePassword` inside the command.
 With either option, the plaintext reaches memory once the authentication API requires a `string`, so when keeping the password out of memory is a hard requirement, consider handling it as credentials stored outside the process.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11 (64-bit process)
+  Behavior was measured only in the environment above.
+- Architecture: MVVM.
+  The ViewModel base class `ObservableObject` and `RelayCommand` / `RelayCommand<T>` are minimal hand-written implementations; `CanExecuteChanged` is raised only when the ViewModel calls `RaiseCanExecuteChanged` (not wired to `CommandManager.RequerySuggested`).
+  `RelayCommand<T>` returns `false` from `CanExecute` and does nothing in `Execute` when the parameter is not a `T`.
+  A non-generic `RelayCommand` with its own event, and one wired to `RequerySuggested`, are shown in the [related article](/articles/wpf-relaycommand-canexecute-not-updating/).
+- How it was measured: the four tables were measured with the `PasswordBoxBindingScene` scene in `tools/screenshot-capture`.
+  Input was typed into the `PasswordBox` one character at a time with `TextComposition`, the same path as keyboard input.
 
 ---
 

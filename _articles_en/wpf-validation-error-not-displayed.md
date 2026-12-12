@@ -8,37 +8,17 @@ excerpt: "Validation code runs but nothing appears. The causes are isolated on .
 image: /images/articles/wpf-validation-error-not-displayed/validation-error-display.png
 ---
 
-## Overview
-
 A required-field check is in place, yet the `TextBox` never turns red.
 The symptom splits into two variants.
 In one, a breakpoint in the validation code is never hit; in the other, validation clearly runs and `Validation.GetHasError` returns `true`, but the screen does not change.
-
-Neither is a defect in the validation logic.
-WPF validation is split into three independent parts: the path that produces an error, the place that stores it, and the place that draws it.
-When one of them is missing, the other two keep working correctly while the UI stays silent.
-
-This article breaks the "no error shown" symptom into those three stages, isolates each cause, and compares `ValidationRule`, `IDataErrorInfo`, `INotifyDataErrorInfo`, and exception-based validation.
-One more symptom is covered alongside them: all three stages hold, yet the message alone is missing, which is the documented behavior of the default `ErrorTemplate`.
-Every behavior and default value described here was measured on .NET 10 / Windows 11 (the behaviors in the notes are collected in the table at their end).
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF (behavior verified on .NET 10 / Windows 11)
-- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
-  A separate MVVM sample that reproduces the article's conditions confirmed the "`IDataErrorInfo` only" and "`INotifyDataErrorInfo` only" rows of the measured table in "The Three Stages, and Where It Stops" section and the `INotifyDataErrorInfo` implementation example, with the same results as on .NET 10.
-  In the implementation example, the required-field message appeared at startup, changed to the length message at 21 characters, and disappeared on a valid value.
-  The other rows of that measured table and the table in the Notes section were not measured on .NET Framework.
-- Language: C# 12 or later / XAML (samples use collection expressions; on targets whose default language version is C# 11 or earlier, such as `net6.0`, read `[]` as `new()` and the spread element `[.. messages]` as `new List<string>(messages)`)
-- Target features: `Binding` validation (`Validation` attached properties, `ValidationRule` subclasses, `IDataErrorInfo`, `INotifyDataErrorInfo`, `ValidatesOnExceptions`)
-- Architecture: MVVM, with the view model holding validation results
-- Other constraints: the default `ErrorTemplate` is the baseline; custom templates are covered in the implementation section
+This article breaks the "no error shown" symptom into three stages (producing, storing, and drawing the error), isolates each cause, and compares `ValidationRule`, `IDataErrorInfo`, `INotifyDataErrorInfo`, and exception-based validation.
+It targets WPF on .NET 6 or later, and the samples assume C# 12 or later (they use collection expressions).
 
 ---
 
 ## Problem
+
+This article uses the default `ErrorTemplate` as the baseline; custom templates are covered in "Implementing All Three Stages."
 
 Three `TextBox` controls are stacked in one panel against the same state, an empty required name.
 Only the binding syntax and the interface implemented by the view model differ.
@@ -89,6 +69,10 @@ In an application that replaces the `ControlTemplate` of its `Window`, `Validati
 ---
 
 ## The Three Stages, and Where It Stops
+
+None of these symptoms is a defect in the validation logic.
+WPF validation is split into three independent parts: the path that produces an error, the place that stores it, and the place that draws it.
+When one of them is missing, the other two keep working correctly while the UI stays silent.
 
 WPF validation consists of three independent stages, all of which must hold before anything reaches the screen.
 
@@ -230,6 +214,8 @@ The last row is a case that reaches stage 3 and stops there. `HasError` is `True
 
 ## Implementing All Three Stages
 
+On targets whose default language version is C# 11 or earlier, such as `net6.0`, read the collection expression `[]` as `new()` and the spread element `[.. messages]` as `new List<string>(messages)`.
+
 With the three in place, supply an `ErrorTemplate` that renders the message.
 The default template draws only a red border and never shows the contents of `Validation.Errors`.
 
@@ -295,7 +281,7 @@ Driving `CanExecute` of an `ICommand` instead requires a separate trigger for re
 However, `InvalidateRequerySuggested` only reaches commands that subscribe to `CommandManager.RequerySuggested`; CommunityToolkit.Mvvm and Prism commands instead need their own `CanExecuteChanged` to be raised.
 The ways to do that in each library are covered in the following article ([Why InvalidateRequerySuggested Does Not Update CommunityToolkit.Mvvm and Prism Commands in WPF](/articles/wpf-mvvm-library-command-requery/)).
 
-The property name passed to `SetErrors` must match the binding path exactly; the behavior on mismatch is covered in the notes.
+The property name passed to `SetErrors` must match the binding path exactly; the behavior on mismatch is covered in "Pitfalls: The Default ErrorTemplate, Mode, ErrorsChanged, Exceptions, DataGrid, and More."
 
 A derived class only describes the validation of its own properties.
 
@@ -374,7 +360,7 @@ Adorners take no part in layout, so without that margin the message overlaps the
 
 ---
 
-## Notes
+## Pitfalls: The Default ErrorTemplate, Mode, ErrorsChanged, Exceptions, DataGrid, and More
 
 - **The default `ErrorTemplate` does not display a message.**
 It draws only a red border on the adorner layer.
@@ -462,7 +448,7 @@ An `ErrorTemplate` that shows only the first entry therefore depends on this eva
 
 ---
 
-## Summary
+## Isolate the Stage by the Value of GetHasError, Then Choose an Approach
 
 Start from the value of `Validation.GetHasError` when an error fails to appear.
 
@@ -478,3 +464,17 @@ Choose the approach on these criteria.
 For new implementations where the view model owns validation, adopt `INotifyDataErrorInfo`.
 Use a custom `ValidationRule` only when an input format check belongs inside the view, and combine `ValidatesOnExceptions` when the domain model enforces its invariants in setters.
 For existing code built on `IDataErrorInfo`, check first that `ValidatesOnDataErrors="True"` has not been omitted.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11 (Japanese locale)
+- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
+  A separate MVVM sample that reproduces the article's conditions confirmed the "`IDataErrorInfo` only" and "`INotifyDataErrorInfo` only" rows of the measured table in "The Three Stages, and Where It Stops" section and the `INotifyDataErrorInfo` implementation example, with the same results as on .NET 10.
+  In the implementation example, the required-field message appeared at startup, changed to the length message at 21 characters, and disappeared on a valid value.
+  The other rows of that measured table and the table in the "Pitfalls: The Default ErrorTemplate, Mode, ErrorsChanged, Exceptions, DataGrid, and More" section were not measured on .NET Framework.
+- Target control / feature: `Binding` validation (`Validation` attached properties, `ValidationRule` subclasses, `IDataErrorInfo`, `INotifyDataErrorInfo`, `ValidatesOnExceptions`)
+- Architecture: MVVM, with the view model holding validation results
+- How it was measured: the two screenshots and the two tables were measured with the `ValidationErrorNotDisplayedScene` scene in `tools/screenshot-capture`.
+  Every behavior and default value described here was measured on .NET 10 / Windows 11 (the behaviors in the "Pitfalls: The Default ErrorTemplate, Mode, ErrorsChanged, Exceptions, DataGrid, and More" section are collected in the table at its end).

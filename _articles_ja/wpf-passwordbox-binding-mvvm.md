@@ -7,24 +7,11 @@ image: /images/articles/wpf-passwordbox-binding-mvvm/passwordbox-plaintext-in-me
 excerpt: "PasswordBox.Password は依存関係プロパティでなく、XAML でバインドすると XamlParseException になる。添付プロパティと CommandParameter の 2 つの渡し方を、ボタンの有効化とメモリに残る平文で実測比較する。"
 ---
 
-## 概要
-
 MVVM でログイン画面を作るとき、`TextBox` と同じように `PasswordBox` の `Password` をビューモデルの `string` にバインドする書き方が最初に試される。
 しかし `Password="{Binding Password}"` と書いた XAML は、読み込むと例外になる。
 回避策の添付プロパティも、書き方によっては入力がビューモデルに届かなかったり、入力した文字の順序が逆になったりする。
-
 本記事では、バインドできない原因を例外と型の情報から確かめたうえで、ビューモデルへパスワードを渡す 2 つの方法（添付プロパティで `string` と同期する / `CommandParameter` で `PasswordBox` を渡す）を実装する。
-2 つの方法は、ボタンの有効・無効を入力に追従させられるか、パスワードの平文がプロセスのメモリに残るかで結果が分かれる。
-後者はプロセスのメモリを実際に走査して確かめた。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: WPF。コード例は C# 9 以降が要る（`is not` パターンは C# 9、`using` 宣言は C# 8）。動作は下記の検証環境でだけ測った
-- アーキテクチャ: MVVM。ビューモデルの基底クラス `ObservableObject` と `RelayCommand` / `RelayCommand<T>` は自前の最小実装で、`CanExecuteChanged` はビューモデルが `RaiseCanExecuteChanged` を呼んだときだけ発生する（`CommandManager.RequerySuggested` にはつながない）。`RelayCommand<T>` は、パラメーターが `T` でなければ `CanExecute` が `false` を返し、`Execute` も何もしない。ジェネリックでない `RelayCommand` を自前のイベントで実装する例と、`RequerySuggested` につなぐ例は[関連記事](/ja/articles/wpf-relaycommand-canexecute-not-updating/)にある
-- 検証環境: .NET 10 / Windows 11（64 ビットのプロセス）
-- 入力の再現: キーボードからの入力と同じく、1 文字ずつ `TextComposition` を送って `PasswordBox` に入力した
+コード例は WPF を対象とし、C# 9 以降が要る（`is not` パターンは C# 9、`using` 宣言は C# 8）。
 
 ---
 
@@ -238,6 +225,9 @@ public sealed class SignInViewModel
 
 ## 判断の軸
 
+2 つの方法は、ボタンの有効・無効を入力に追従させられるか、パスワードの平文がプロセスのメモリに残るかで結果が分かれる。
+後者はプロセスのメモリを実際に走査して確かめた。
+
 - **ボタンの有効・無効を入力に追従させる必要があるか。** 「パスワードが空なら押せない」を実現するには、ビューモデルが入力のたびに変更を知る必要がある。
 - **ビューモデルから値を消す必要があるか。** 認証に失敗したときに入力欄を空にする、といった操作である。
 - **パスワードの平文をプロセスのメモリに残してよいか。** `string` は不変で、使い終わってもコードから消せない（[SecureString](https://learn.microsoft.com/dotnet/api/system.security.securestring) の String versus SecureString）。
@@ -278,7 +268,7 @@ public sealed class SignInViewModel
 
 ---
 
-## 注意点
+## 平文が残る範囲・SecureString・メモリの計測の範囲・CommandParameter のバインド
 
 - **方法 2 の利点は、`string` に直すまでしか続かない。** 認証に使う API が `string` を受け取るなら、そこへ渡すために `string` を作ることになり、メモリの表の「`Password` を 1 回読んだ」の行と同じく平文の並びができる。`SecureString` を受け取る API（`NetworkCredential` の `SecureString` を取るコンストラクターなど）でも、受け取った先で `string` に直されないかは API ごとに確かめる必要がある。
 - **`SecureString` は新規の開発で使うことを推奨されていない。** ドキュメントは、.NET（Core）での新規開発や .NET Framework からの移行では `SecureString` を使わないよう勧め、パスワードはプロセスの外に保存した資格情報へのハンドルで扱うことを代替に挙げている。Windows 以外では中身が暗号化されないことと、プロセスのダンプやスワップファイルからは読まれうることも明記されている（[SecureString](https://learn.microsoft.com/dotnet/api/system.security.securestring) の Remarks。冒頭の Important と How secure is SecureString?）。方法 2 は、メモリ上に平文の `string` ができる機会を減らすだけである。
@@ -288,7 +278,7 @@ public sealed class SignInViewModel
 
 ---
 
-## まとめ
+## バインドできない理由と、2 つの受け渡し方の選び方
 
 `PasswordBox.Password` は依存関係プロパティではないため、XAML でバインドすると `XamlParseException` になる。
 `PasswordBox` は `sealed` なので外側から仕組みを足すことになり、本記事ではその手段として添付プロパティと `CommandParameter` を比べた。
@@ -297,6 +287,19 @@ public sealed class SignInViewModel
 購読は専用の `Attach` プロパティで行い、`Password` は値が違うときだけ設定し直す。
 平文の `string` を作る回数を減らしたい画面では、方法 2 で `PasswordBox` を渡し、実行の中で `SecurePassword` を読んで破棄する。
 どちらを選んでも、認証の API が `string` を要求する時点で平文はメモリに出るので、メモリ上の秘匿を強く求める要件ではパスワードをプロセスの外の資格情報で扱う設計を検討する。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11（64 ビットのプロセス）
+  動作は上記の検証環境でだけ測った。
+- アーキテクチャ: MVVM。
+  ビューモデルの基底クラス `ObservableObject` と `RelayCommand` / `RelayCommand<T>` は自前の最小実装で、`CanExecuteChanged` はビューモデルが `RaiseCanExecuteChanged` を呼んだときだけ発生する（`CommandManager.RequerySuggested` にはつながない）。
+  `RelayCommand<T>` は、パラメーターが `T` でなければ `CanExecute` が `false` を返し、`Execute` も何もしない。
+  ジェネリックでない `RelayCommand` を自前のイベントで実装する例と、`RequerySuggested` につなぐ例は[関連記事](/ja/articles/wpf-relaycommand-canexecute-not-updating/)にある。
+- 計測の方法: 4 つの表は、`tools/screenshot-capture` の `PasswordBoxBindingScene` で計測した。
+  入力は、キーボードからの入力と同じく、1 文字ずつ `TextComposition` を送って `PasswordBox` に入力した。
 
 ---
 

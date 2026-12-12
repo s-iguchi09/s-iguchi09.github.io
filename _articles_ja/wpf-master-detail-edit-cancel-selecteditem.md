@@ -8,28 +8,20 @@ image: /images/articles/wpf-master-detail-edit-cancel-selecteditem/master-detail
 excerpt: "SelectedItem に直接バインドした詳細欄は、入力が一覧のアイテムへ書き込まれ、Cancel で戻せない。編集用コピーと IEditableObject で取り消し、行の切り替えをセッターや CurrentChanging で止めると選択がずれることを実測する。"
 ---
 
-## 概要
-
 顧客の一覧で行を選び、横の詳細欄で名前や住所を直して Save か Cancel を押す。
 業務アプリで最もよく作るこの「マスター詳細」の画面は、詳細欄を一覧の `SelectedItem` に直接バインドするだけで形になる。
 ところがその作りでは、Cancel を押しても入力した値が一覧に残る。
-詳細欄と一覧が同じアイテムを見ているため、入力はアイテムに直接書き込まれ（既定のトリガーでも、Cancel のコマンドが動くまでに）、取り消すための元の値がどこにも残らないからである。
-
 本記事では、取り消せる詳細欄を 2 段階で作る。
-1 段目では、入力を編集用のコピーで受ける方法と `IEditableObject` で元の値を控える方法を比べる。
-2 段目では、未保存の入力があるまま一覧の別の行をクリックされる問題を扱う。
-よく紹介される「`SelectedItem` のセッターで変更を拒む」「`CurrentChanging` を取り消す」の 2 つは、どちらも画面の選択とビューモデルを食い違わせる。
-各段階の挙動は、実際のマウスで Cancel・Save・一覧の行をクリックして実測した。
+コード例は .NET の WPF を対象とし、C# 9 以降（`is not null`、型を省いた `new()`、ラムダの引数の `_`）と、null 許容参照型を有効にしたプロジェクト（`<Nullable>enable</Nullable>`）を前提にする。
 
 ---
 
-## 前提・対象環境
+## 問題
 
-- フレームワーク: .NET の WPF。コード例は C# 9 以降（`is not null`、型を省いた `new()`、ラムダの引数の `_`）と、null 許容参照型を有効にしたプロジェクト（`<Nullable>enable</Nullable>`）を前提にする。動作は下記の検証環境でだけ測り、.NET Framework 4.8 では測っていない
-- アーキテクチャ: MVVM。ビューモデルの基底クラス `ObservableObject`（値が変わったときに `true` を返す `SetProperty` と、`[CallerMemberName]` で呼び出し元のプロパティ名を補う `OnPropertyChanged` を持つ）と `RelayCommand` は自前の最小実装で、外部のライブラリは使わない。本記事の `RelayCommand` は `CanExecute` を常に `true` にした最小のもので、`CanExecute` を更新する実装は[関連記事](/ja/articles/wpf-relaycommand-canexecute-not-updating/)にある
-- 検証環境: .NET 10 / Windows 11。文字の入力は WPF の入力処理（`InputManager`）に送り、ボタンと一覧の行のクリックは OS の実際のマウス入力で行った
-- 題材: 左に顧客の一覧（`ListBox`、または読み取り専用の `DataGrid`）、右に名前（`Name`）と都市（`City`）の詳細欄、下に Save と Cancel を置いた画面。1 行目の `"alpha"` を選び、詳細欄の Name を `"edited"` に打ち替えてから操作する
-- 扱う範囲: 1 件ずつ、文字列などの単純な値のプロパティを編集する画面。子のコレクションを持つアイテム、複数行の選択、検証エラーの表示は扱わない
+題材は、左に顧客の一覧（`ListBox`、または読み取り専用の `DataGrid`）、右に名前（`Name`）と都市（`City`）の詳細欄、下に Save と Cancel を置いた画面である。
+1 行目の `"alpha"` を選び、詳細欄の Name を `"edited"` に打ち替えてから操作する。
+扱う範囲は、1 件ずつ、文字列などの単純な値のプロパティを編集する画面である。
+子のコレクションを持つアイテム、複数行の選択、検証エラーの表示は扱わない。
 
 顧客は、2 つのプロパティの変更を通知するクラスである。
 編集用のコピーを作る `Clone`、コピーの値を書き戻す `CopyFrom`、値が同じかを比べる `HasSameValues` も持たせておく。
@@ -67,10 +59,6 @@ public class Customer : ObservableObject
 この 3 つのメソッドは、プロパティを 1 つずつ列挙している。
 `Customer` にプロパティを足したら、3 か所すべてに足す必要がある。
 
----
-
-## 問題
-
 最初に書かれがちなのは、詳細欄の `TextBox` を一覧の選択中のアイテムへ直接バインドする形である。
 
 ```xml
@@ -94,10 +82,13 @@ public class Customer : ObservableObject
 `TextBox.Text` の既定のトリガー（フォーカスを失ったときに更新する `LostFocus`）なら打っている間は書き込まれないため、Save を押すまで待てるように見える。
 しかし Cancel ボタンをクリックすると、フォーカスは `TextBox` からボタンへ移る。
 実測では、Cancel のコマンドが動いた時点でソースはすでに書き込まれており、元の `"alpha"` はもう残っていなかった。
+詳細欄と一覧が同じアイテムを見ているため、入力はアイテムに直接書き込まれ（既定のトリガーでも、Cancel のコマンドが動くまでに）、取り消すための元の値がどこにも残らないからである。
 
 ---
 
 ## 第一の壁: 入力がアイテムに書き込まれ、取り消す値が残らない
+
+1 段目では、入力を編集用のコピーで受ける方法と `IEditableObject` で元の値を控える方法を比べる。
 
 詳細欄の Name に `"edited"` と打ち、実際のマウスで Cancel をクリックした結果を、詳細欄のバインド先ごとに並べる。
 
@@ -253,6 +244,8 @@ Name に `"edited"` と打ってから Save をクリックし、続けて `"aga
 ---
 
 ## 第二の壁: 編集中に別の行を選ぶと、入力が消えるか画面とずれる
+
+よく紹介される「`SelectedItem` のセッターで変更を拒む」「`CurrentChanging` を取り消す」の 2 つは、どちらも画面の選択とビューモデルを食い違わせる。
 
 取り消しができても、未保存の入力を残したまま一覧の別の行をクリックされる問題が残る。
 1 行目の Name に `"edited"` と打った後、実際のマウスで一覧の 2 行目（`"beta"`）をクリックした。
@@ -501,7 +494,7 @@ Save の後は、コピーとアイテムの値が同じになるので `IsDirty
 
 ---
 
-## 注意点
+## プロパティの列挙・測った操作の範囲・ウィンドウを閉じる操作・UpdateSourceTrigger
 
 - **`Clone`・`CopyFrom`・`HasSameValues` はプロパティを列挙している。** `Customer` にプロパティを足して 1 か所でも書き忘れると、そのプロパティは取り消し・保存・未保存の判定のどれかから漏れる。
 - **`DataGrid` を一覧にする場合は、読み取り専用（`IsReadOnly="True"`）で測った。** セルで直接編集できる `DataGrid` は、行の編集で `IEditableObject` のメソッドを自分で呼ぶ。詳細欄と同じアイテムを `DataGrid` でも編集させる構成は測っていない。
@@ -511,7 +504,7 @@ Save の後は、コピーとアイテムの値が同じになるので `IsDirty
 
 ---
 
-## まとめ
+## 入力をコピーで受けて取り消し、未保存の間は一覧を無効にする
 
 - 詳細欄を `SelectedItem` に直接バインドすると、入力は一覧のアイテムへ書き込まれる。既定のトリガーでも、Cancel のコマンドが動くまでに書き込まれ、取り消す値が残らない
 - 取り消すには、入力を編集用のコピーで受けるか、`IEditableObject` で元の値を控える。一覧に未保存の値を出したくない画面には、編集用のコピーが向く
@@ -519,3 +512,16 @@ Save の後は、コピーとアイテムの値が同じになるので `IsDirty
 - 未保存の入力がある間は、一覧の `IsEnabled` を `false` にして、選択の変更そのものを起こさせない。そのために詳細欄は `UpdateSourceTrigger=PropertyChanged` で編集用のコピーにバインドする
 
 一覧を `DataGrid` にして、行のダブルクリックで詳細をダイアログや別の画面に開く場合は、[WPF DataGrid の行のダブルクリックをコマンドにつなぐ: MouseDoubleClick は列ヘッダーでも発火する](/ja/articles/wpf-datagrid-row-doubleclick-command-mvvm/)で、ダブルクリックをコマンドにつなぐ 4 つの書き方を比べている。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+  動作は上記の検証環境でだけ測り、.NET Framework 4.8 では測っていない。
+- アーキテクチャ: MVVM。
+  ビューモデルの基底クラス `ObservableObject`（値が変わったときに `true` を返す `SetProperty` と、`[CallerMemberName]` で呼び出し元のプロパティ名を補う `OnPropertyChanged` を持つ）と `RelayCommand` は自前の最小実装で、外部のライブラリは使わない。
+  本記事の `RelayCommand` は `CanExecute` を常に `true` にした最小のもので、`CanExecute` を更新する実装は[関連記事](/ja/articles/wpf-relaycommand-canexecute-not-updating/)にある。
+- 計測の方法: 4 つの表と 2 つの画面の図は、`tools/screenshot-capture` の `MasterDetailEditCancelScene` で計測した。
+  各段階の挙動は、実際のマウスで Cancel・Save・一覧の行をクリックして実測した。
+  文字の入力は WPF の入力処理（`InputManager`）に送り、ボタンと一覧の行のクリックは OS の実際のマウス入力で行った。

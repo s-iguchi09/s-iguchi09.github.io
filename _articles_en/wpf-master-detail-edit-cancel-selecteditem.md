@@ -8,28 +8,20 @@ image: /images/articles/wpf-master-detail-edit-cancel-selecteditem/master-detail
 excerpt: "A detail form bound to SelectedItem writes into the list item, so Cancel cannot undo it. Measured: a copy, IEditableObject, and guards that split selection."
 ---
 
-## Overview
-
 A user picks a customer in a list, corrects the name or city in the detail form beside it, and presses Save or Cancel.
 This master-detail screen is one of the most common screens in line-of-business applications, and binding the detail form directly to the list's `SelectedItem` is enough to make it look finished.
 With that design, however, pressing Cancel leaves the typed value in the list.
-The detail form and the list look at the same item, so the input is written straight into that item (even with the default trigger, by the time the Cancel command runs), and the original value is no longer kept anywhere.
-
 This article builds a cancelable detail form in two stages.
-The first stage compares receiving the input in a copy for editing with saving the original values through `IEditableObject`.
-The second stage deals with the user clicking another row in the list while unsaved input remains.
-The two commonly suggested guards, rejecting the change in the `SelectedItem` setter and canceling `CurrentChanging`, both leave the selection on screen out of step with the view model.
-Each stage was measured by clicking Cancel, Save, and list rows with the real mouse.
+The code targets WPF on .NET and assumes C# 9 or later (`is not null`, target-typed `new()`, and `_` discards as lambda parameters) and a project with nullable reference types enabled (`<Nullable>enable</Nullable>`).
 
 ---
 
-## Prerequisites and Environment
+## Problem
 
-- Framework: WPF on .NET. The code assumes C# 9 or later (`is not null`, target-typed `new()`, and `_` discards as lambda parameters) and a project with nullable reference types enabled (`<Nullable>enable</Nullable>`). Behavior was measured only in the environment below; .NET Framework 4.8 was not measured
-- Architecture: MVVM. The view model base class `ObservableObject` (with a `SetProperty` that returns `true` when the value changes and an `OnPropertyChanged` that fills in the caller's property name through `[CallerMemberName]`) and `RelayCommand` are minimal hand-written implementations with no external library. The `RelayCommand` in this article always returns `true` from `CanExecute`; an implementation that updates `CanExecute` is in a [related article](/articles/wpf-relaycommand-canexecute-not-updating/)
-- Verified on: .NET 10 / Windows 11. Text was typed through WPF's input pipeline (`InputManager`), and buttons and list rows were clicked with real OS mouse input
-- Subject: a window with a customer list on the left (a `ListBox`, or a read-only `DataGrid`), a detail form with `Name` and `City` on the right, and Save and Cancel at the bottom. Each measurement selects the first row, `"alpha"`, and retypes the Name box as `"edited"`
-- Scope: a screen that edits one item at a time, with simple value properties such as strings. Items with child collections, multiple selection, and display of validation errors are out of scope
+The subject is a window with a customer list on the left (a `ListBox`, or a read-only `DataGrid`), a detail form with `Name` and `City` on the right, and Save and Cancel at the bottom.
+Each measurement selects the first row, `"alpha"`, and retypes the Name box as `"edited"`.
+The scope is a screen that edits one item at a time, with simple value properties such as strings.
+Items with child collections, multiple selection, and display of validation errors are out of scope.
 
 The customer is a class that raises change notifications for two properties.
 It also has `Clone` to make a copy for editing, `CopyFrom` to write the copy's values back, and `HasSameValues` to compare values.
@@ -67,10 +59,6 @@ public class Customer : ObservableObject
 These three methods list the properties one by one.
 When a property is added to `Customer`, it has to be added in all three places.
 
----
-
-## Problem
-
 The first version is usually written by binding the detail form's `TextBox` controls directly to the item selected in the list.
 
 ```xml
@@ -94,10 +82,13 @@ With `UpdateSourceTrigger=PropertyChanged`, which updates the source on every ke
 With the default trigger of `TextBox.Text` (`LostFocus`, which updates when the box loses focus), nothing is written while typing, so it looks as if the write can wait until Save.
 Clicking the Cancel button, however, moves focus from the `TextBox` to the button.
 In the measurement, the source had already been written by the time the Cancel command ran, and the original `"alpha"` was gone.
+The detail form and the list look at the same item, so the input is written straight into that item (even with the default trigger, by the time the Cancel command runs), and the original value is no longer kept anywhere.
 
 ---
 
 ## First Obstacle: Input Is Written into the Item, Leaving Nothing to Restore
+
+The first stage compares receiving the input in a copy for editing with saving the original values through `IEditableObject`.
 
 The table shows the result of typing `"edited"` into the Name box and clicking Cancel with the real mouse, for each binding target of the detail form.
 
@@ -253,6 +244,8 @@ The rest of this article uses a copy for editing, which keeps unsaved values out
 ---
 
 ## Second Obstacle: Switching Rows During an Edit Discards Input or Desynchronizes the Screen
+
+The two commonly suggested guards, rejecting the change in the `SelectedItem` setter and canceling `CurrentChanging`, both leave the selection on screen out of step with the view model.
 
 Even with a working Cancel, the user can still click another row in the list while unsaved input remains.
 After typing `"edited"` into the Name box of the first row, the second row (`"beta"`) was clicked with the real mouse.
@@ -501,7 +494,7 @@ Apart from sizes and names (`x:Name`), the scene used for the measurements build
 
 ---
 
-## Caveats
+## Property Enumeration, the Operations Measured, Closing the Window, and UpdateSourceTrigger
 
 - **`Clone`, `CopyFrom`, and `HasSameValues` list the properties explicitly.** If a property is added to `Customer` and forgotten in any one of them, that property drops out of cancel, save, or the unsaved-change check.
 - **A `DataGrid` used as the list was measured only as read-only (`IsReadOnly="True"`).** A `DataGrid` that allows editing in cells calls the `IEditableObject` methods itself during row editing. A setup where the same item is edited both in the `DataGrid` and in the detail form was not measured.
@@ -511,7 +504,7 @@ Apart from sizes and names (`x:Name`), the scene used for the measurements build
 
 ---
 
-## Summary
+## Receive Input in a Copy to Cancel, and Disable the List While Changes Are Unsaved
 
 - Binding the detail form directly to `SelectedItem` writes the input into the list item. Even with the default trigger, the write happens before the Cancel command runs, leaving nothing to restore
 - To cancel, receive the input in a copy for editing or save the original values with `IEditableObject`. A copy for editing suits screens that should not show unsaved values in the list
@@ -519,3 +512,16 @@ Apart from sizes and names (`x:Name`), the scene used for the measurements build
 - While unsaved input exists, set the list's `IsEnabled` to `false` so the selection cannot change at all. For that, bind the detail form to the copy for editing with `UpdateSourceTrigger=PropertyChanged`
 
 When the list is a `DataGrid` and a row double-click opens the details in a dialog or another view, [WPF DataGrid Row Double-Click to a Command: MouseDoubleClick Also Fires on Column Headers](/articles/wpf-datagrid-row-doubleclick-command-mvvm/) compares four ways of connecting the double-click to a command.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+  Behavior was measured only in the environment above; .NET Framework 4.8 was not measured.
+- Architecture: MVVM.
+  The view model base class `ObservableObject` (with a `SetProperty` that returns `true` when the value changes and an `OnPropertyChanged` that fills in the caller's property name through `[CallerMemberName]`) and `RelayCommand` are minimal hand-written implementations with no external library.
+  The `RelayCommand` in this article always returns `true` from `CanExecute`; an implementation that updates `CanExecute` is in a [related article](/articles/wpf-relaycommand-canexecute-not-updating/).
+- How it was measured: the four tables and the two screenshots were measured with the `MasterDetailEditCancelScene` scene in `tools/screenshot-capture`.
+  Each stage was measured by clicking Cancel, Save, and list rows with the real mouse.
+  Text was typed through WPF's input pipeline (`InputManager`), and buttons and list rows were clicked with real OS mouse input.

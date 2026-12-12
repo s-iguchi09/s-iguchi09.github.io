@@ -7,28 +7,11 @@ image: /images/articles/wpf-window-closing-async-cancel/closing-cancel-after-awa
 excerpt: "Window.Closing で保存を await してから e.Cancel を立てても、ハンドラーが完了していない await で戻った直後に WPF が Cancel を読むため閉じる。先に止めて後で閉じ直す実装と、再入・同期完了・Shutdown の落とし穴を実測で示す。"
 ---
 
-## 概要
-
 未保存の変更があるウィンドウを閉じるとき、`Closing` で保存を `await` し、失敗したら `e.Cancel = true` にして閉じるのを止める。
 この書き方は、保存に時間がかかると効かない。
 `Cancel` を立てる前にウィンドウは閉じ、最後のウィンドウであればプロセスも終わり、保存の続きは実行されないまま消える。
-一方、判定が待たずに `false` を返す場合は同じコードで止まる（`await` より前に同期の確認ダイアログで決まる場合などがこれに当たる）ため、手元の確認だけでは気付きにくい。
-
 本記事では、WPF のソースから `Closing` の後で `Cancel` が読まれる時点を確かめ、そこから「先に止めて、判定の後で閉じ直す」実装を導く。
-閉じ直すときに踏む 4 つの落とし穴（`Closing` の繰り返し、`Closing` の中での `Close` の例外、判定中の × の再入、`ShowDialog` の戻り値が `false` になること）と、`Application.Shutdown` などでは判定そのものが効かないことも、検証用のアプリで測る。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 6 以降 / WPF
-- 検証環境: .NET 10（10.0.13）/ Windows 11
-- アーキテクチャ: MVVM（判定はビューモデルに置き、`Closing` の処理は添付プロパティにまとめる）
-- 比較に使うライブラリ: CommunityToolkit.Mvvm 8.4.0（「現象」の節の書き方だけで使う）
-
-計測は、条件ごとに検証用のアプリを別のプロセスで起動して行った。
-× ボタンを押したときと同じ `WM_CLOSE` をウィンドウに送り（条件によっては、代わりに `Application.Shutdown` を呼ぶ、別のウィンドウを閉じる、終了ボタンを UI オートメーションで押す、`DialogResult` を設定する）、`Closing`・`Closed`・判定の開始と完了・未処理の例外を、起きた順にログへ書かせて読んだ。
-.NET Framework と、OS のサインアウトやシャットダウンで閉じる場合は測っていない。
+対象は .NET 6 以降の WPF である。
 
 ---
 
@@ -36,6 +19,7 @@ excerpt: "Window.Closing で保存を await してから e.Cancel を立てて�
 
 よく見る書き方では、`Closing` をビューモデルのコマンドへ渡し、判定を `await` した後で `Cancel` を立てる。
 コマンドには CommunityToolkit.Mvvm の `AsyncRelayCommand<T>` を使う。
+CommunityToolkit.Mvvm は 8.4.0 を、この節の書き方だけで使う。
 
 ```csharp
 using System.ComponentModel;
@@ -121,6 +105,7 @@ XAML では、この添付プロパティにコマンドをバインドする。
 最後のウィンドウだったのでプロセスも終わり、判定の完了は記録されなかった。
 保存の処理であれば、その途中でアプリが終わることになる。
 **判定がすぐに完了する 2 行目では、同じコードで閉じるのを止められた。**
+判定が待たずに `false` を返す場合は同じコードで止まる（`await` より前に同期の確認ダイアログで決まる場合などがこれに当たる）ため、手元の確認だけでは気付きにくい。
 
 ---
 
@@ -188,6 +173,8 @@ private bool ShouldCloseWindow(bool cancelled)
 ---
 
 ## 経路から導ける帰結
+
+閉じ直すときに踏む 4 つの落とし穴（`Closing` の繰り返し、`Closing` の中での `Close` の例外、判定中の × の再入、`ShowDialog` の戻り値が `false` になること）と、`Application.Shutdown` などでは判定そのものが効かないことを、検証用のアプリで測る。
 
 ### 先に Cancel を立て、判定の後で閉じ直す
 
@@ -454,7 +441,7 @@ public sealed class EditorViewModel : IClosingGuard
 
 ---
 
-## 注意点
+## この実装が扱う範囲と、Shutdown・Owner・OS の終了で判定が効かない経路
 
 - **この実装が扱う範囲。** 表示したウィンドウを、× ボタン・`Close`・`DialogResult` で閉じる場合を対象にする。次の使い方は扱わない（測っていない）ので、使う側で避ける。
   - 判定の途中や閉じ直しの途中で `DataContext` を替える。
@@ -467,7 +454,7 @@ public sealed class EditorViewModel : IClosingGuard
 
 ---
 
-## まとめ
+## Closing で非同期の判定を待つときの手順と、止められない終了の経路
 
 `Closing` のハンドラーで判定を `await` してから `Cancel` を立てる書き方は、判定が同期で完了するときしか効かない。
 WPF は `Closing` のハンドラーが戻った直後に `Cancel` を 1 回だけ読み、`async` のハンドラーは最初の完了していない `await` で戻るためである。
@@ -482,6 +469,17 @@ WPF は `Closing` のハンドラーが戻った直後に `Cancel` を 1 回だ�
 この手順は添付プロパティにまとめておけば、ビューモデルは `CanCloseAsync` を実装するだけで済む。
 ただし、`Application.Shutdown` ではすべてのウィンドウの、`OnMainWindowClose` ではメインウィンドウの後に残ったウィンドウの `Cancel` が無視され、`Owner` を閉じると所有されたウィンドウでは `Closing` 自体が発生しない。
 終了の操作は `Shutdown` ではなくウィンドウの `Close` に通し、`OnLastWindowClose` でアプリを終える。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10（10.0.13）/ Windows 11
+- アーキテクチャ: MVVM（判定はビューモデルに置き、`Closing` の処理は添付プロパティにまとめる）
+- 計測の方法: 4 つの表は、`tools/screenshot-capture` の `WindowClosingAsyncScene` で計測した。
+  計測は、条件ごとに検証用のアプリを別のプロセスで起動して行った。
+  × ボタンを押したときと同じ `WM_CLOSE` をウィンドウに送り（条件によっては、代わりに `Application.Shutdown` を呼ぶ、別のウィンドウを閉じる、終了ボタンを UI オートメーションで押す、`DialogResult` を設定する）、`Closing`・`Closed`・判定の開始と完了・未処理の例外を、起きた順にログへ書かせて読んだ。
+  .NET Framework と、OS のサインアウトやシャットダウンで閉じる場合は測っていない。
 
 ---
 
