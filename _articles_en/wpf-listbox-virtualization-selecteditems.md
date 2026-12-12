@@ -8,34 +8,11 @@ excerpt: "Why ListBox selection appears lost under UI virtualization, why an Ite
 image: /images/articles/wpf-listbox-virtualization-selecteditems/listbox-selection-sync-measurement.png
 ---
 
-## Overview
-
 A WPF `ListBox` enables UI virtualization through `VirtualizingStackPanel` when displaying large data sets.
 With virtualization active, the containers (`ListBoxItem`) for off-screen items are discarded and regenerated when needed.
 If selection state is managed on the container, previously selected items can appear to be missing from `SelectedItems` after scrolling.
-
-The widely known remedy is to give each item's ViewModel an `IsSelected` property and TwoWay-bind `ListBoxItem.IsSelected` to it through `ItemContainerStyle`.
-However, **that configuration alone is insufficient.**
-Unrealized containers have no binding, so a `Ctrl + A` or a `Shift` range selection that extends off-screen never reaches the data.
-Worse, once those containers are realized by scrolling, the `false` on the data side is written back to the UI and **part of the selection that had been established is lost**.
-
-This article demonstrates that asymmetry with measurements, then presents a configuration that pairs `SelectionChanged` with the binding to make synchronization work in both directions.
-
----
-
-## Prerequisites / Environment
-
-- Framework / Language: .NET 10 / C# 14
-- Target control: WPF `ListBox` (`System.Windows.Controls`)
-- Architecture: MVVM (each item ViewModel exposes `IsSelected`)
-- OS: Windows 11 (WPF is Windows-only)
-- Verification environment: display scaling 100%, default theme (Aero2)
-
-The examples below assume UI virtualization is active (the `ListBox` default) and that a collection of roughly 10,000 items is bound to the `ListBox`.
-`SelectionMode` is `Extended` to handle multiple selection.
-The behavior was checked on .NET 10 and not on other versions.
-
-The values in this article were obtained by running an actual application in this environment and counting `SelectedItems.Count` alongside the number of items whose `IsSelected` is true.
+This article measures the asymmetry of binding `IsSelected` through `ItemContainerStyle` alone, where write-back from the UI to the data works only for realized containers, then presents a configuration that pairs `SelectionChanged` with the binding to make synchronization work in both directions.
+It targets WPF and was verified on .NET 10 / C# 14.
 
 ---
 
@@ -72,6 +49,9 @@ The write-back direction, from container to data, works only for the 31 realized
 ---
 
 ## Solution: Give Each Item an IsSelected Property
+
+The examples below assume UI virtualization is active (the `ListBox` default) and that a collection of roughly 10,000 items is bound to the `ListBox`.
+`SelectionMode` is `Extended` to handle multiple selection.
 
 As the foundation for handling multiple selection in MVVM, give each item ViewModel an `IsSelected` property.
 With selection state on the data side, the value survives container disposal and regeneration.
@@ -179,6 +159,11 @@ This is where the commonly published guidance ends.
 ---
 
 ## The ItemContainerStyle Binding Alone Loses Selections
+
+The widely known remedy is to give each item's ViewModel an `IsSelected` property and TwoWay-bind `ListBoxItem.IsSelected` to it through `ItemContainerStyle`.
+However, **that configuration alone is insufficient.**
+Unrealized containers have no binding, so a `Ctrl + A` or a `Shift` range selection that extends off-screen never reaches the data.
+Worse, once those containers are realized by scrolling, the `false` on the data side is written back to the UI and **part of the selection that had been established is lost**.
 
 Against the configuration above, selecting all items with `Ctrl + A` (`SelectAll`) and then paging down was measured.
 For comparison, a configuration that writes back to the data through `SelectionChanged`, and one that uses both, were measured at the same time.
@@ -329,7 +314,7 @@ Setting `CanContentScroll="False"` in pursuit of smooth pixel-based scrolling sa
 
 ---
 
-## Notes and Limitations
+## Pitfalls: SelectedItems, Container-Dependent Logic, Item Count, and ItemTemplate
 
 ### 1. Do Not TwoWay-Bind SelectedItems Directly
 
@@ -368,7 +353,7 @@ Control choice inside templates is covered in [Why WPF Slows Down with Many Labe
 
 ---
 
-## Summary
+## Keep Selection on the Data Side and Sync Both Ways with the Binding and SelectionChanged
 
 With virtualization enabled on a WPF `ListBox`, managing selection state on the container makes `SelectedItems` appear to vanish after scrolling.
 The remedy is to hold selection state on the data side and, critically, **to make that synchronization work in both directions**.
@@ -383,6 +368,17 @@ The remedy is to hold selection state on the data side and, critically, **to mak
 The binding alone, or `SelectionChanged` alone, covers only one direction.
 For multiple selection over lists of thousands to tens of thousands of items, combine both.
 For small lists with few selections and no need for virtualization, using the standard `SelectedItems` directly is simpler.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / C# 14 / Windows 11 (WPF is Windows-only), display scaling 100%, default theme (Aero2)
+- Target control / feature: WPF `ListBox` (`System.Windows.Controls`)
+- Architecture: MVVM (each item ViewModel exposes `IsSelected`)
+- How it was measured: the three tables were measured with the `ListBoxSelectionSyncScene` scene in `tools/screenshot-capture`.
+  The values in this article were obtained by running an actual application in the environment above and counting `SelectedItems.Count` alongside the number of items whose `IsSelected` is true.
+  The behavior was checked on .NET 10 and not on other versions.
 
 ---
 

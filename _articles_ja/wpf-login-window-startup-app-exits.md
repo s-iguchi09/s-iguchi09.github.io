@@ -7,29 +7,11 @@ image: /images/articles/wpf-login-window-startup-app-exits/login-startup-exit-ma
 excerpt: "OnStartup でログイン画面を ShowDialog した後にメイン画面を Show すると、例外なしにアプリが終わる。OnMainWindowClose やメイン画面の先行生成が失敗する条件と、ログイン中は OnExplicitShutdown にする書き方を実測で示す。"
 ---
 
-## 概要
-
 WPF でログイン画面を先に出すには、`App.xaml` の `StartupUri` を外し、`OnStartup` でログイン画面を `ShowDialog` してからメイン画面を `Show` する形がよく使われる。
 この形をそのまま書くと、ログイン画面で認証を通した直後にアプリが終了し、メイン画面は一度も表示されない。
 例外は出ず、`Show()` も何事もなく戻るため、コードを読んでも原因が見えにくい。
-
-原因は `ShutdownMode` ごとに分かれる。
-既定の `OnLastWindowClose` では、ログインの間はログイン画面がアプリの最後のウィンドウになる。
-`OnMainWindowClose` に変えても、最初に生成されたログイン画面が `MainWindow` になる。
-どちらの場合も、ログイン画面を閉じて `ShowDialog` が戻った時点で、終了の処理はすでに始まっている。
-
-本記事では、この 2 つの原因と、`ShutdownMode` の説明から導かれる対処がどの条件で失敗するかを実測で確かめる。
-最後に、ログインの間だけ `ShutdownMode` を `OnExplicitShutdown` にする書き方を MVVM で実装する。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: .NET 5 以降の WPF を想定している。挙動を測ったのは下記の検証環境だけで、.NET 5〜9 と .NET Framework 4.8 では測っていない
-- 言語: コード例は null 許容参照型の注釈（`object?`）を使うため C# 8 以降が要る
-- アーキテクチャ: MVVM。ビューモデルの基底クラス `ObservableObject`（値が変わったときに `true` を返す `SetProperty` を持つ）と `RelayCommand` は下記の自前の最小実装で、外部のライブラリは使わない。ビューのコードビハインドは `InitializeComponent` だけにし、ウィンドウを組み立てる処理は `App` の `OnStartup` に置く
-- 検証環境: .NET 10 / Windows 11。構成ごとに別のプロセスとして検証用アプリを起動し、`Application.Exit` の発生とプロセスの終了を記録した
-- 題材: ログイン画面でユーザー名を入れてログインし、メイン画面に「ログイン中のユーザー」を表示する
+本記事では、`ShutdownMode` ごとに分かれる 2 つの原因と、`ShutdownMode` の説明から導かれる対処がどの条件で失敗するかを実測で確かめ、最後に、ログインの間だけ `ShutdownMode` を `OnExplicitShutdown` にする書き方を MVVM で実装する。
+対象は .NET 5 以降の WPF で、コード例は null 許容参照型の注釈（`object?`）を使うため C# 8 以降が要る。
 
 ---
 
@@ -161,6 +143,11 @@ protected override void OnStartup(StartupEventArgs e)
 このコードでログインすると、`ShowDialog` は `true` を返し、`main.Show()` まで進む。
 それでもメイン画面は表示されず、`Application.Exit` が発生してプロセスが終わる。
 `Show()` は例外を投げず、呼んだ直後の `main.IsVisible` は `false` だった（下の表の「OnLastWindowClose（既定）、ログイン後に Show」の行）。
+
+原因は `ShutdownMode` ごとに分かれる。
+既定の `OnLastWindowClose` では、ログインの間はログイン画面がアプリの最後のウィンドウになる。
+`OnMainWindowClose` に変えても、最初に生成されたログイン画面が `MainWindow` になる。
+どちらの場合も、ログイン画面を閉じて `ShowDialog` が戻った時点で、終了の処理はすでに始まっている。
 
 ---
 
@@ -363,7 +350,7 @@ namespace LoginSample
 
 ---
 
-## 注意点
+## Show() の戻り・ShutdownMode を変える時期・切り替え忘れ・モードレスのログイン画面
 
 - **`Show()` の戻りでは失敗を検出できない。** 終了処理が始まった後の `Show()` は例外を投げずに戻った。メイン画面が出ない症状を調べるときは、`Show()` の直後に `IsVisible` を読むか、`Application.Exit` イベントのハンドラー（または `OnExit` のオーバーライド）にブレークポイントを置く
 - **`ShutdownMode` は `ShowDialog` より前に変える。** 表の「ShowDialog が戻った後に OnExplicitShutdown を設定」の行では、終了処理がすでに始まっていたため、`ShutdownMode` の設定そのものが `InvalidOperationException` になった。例外で `OnStartup` の残りが実行されず、メイン画面は生成されないまま終了した（検証用アプリでは `DispatcherUnhandledException` で例外を処理済みにした。ハンドラーが無いアプリでの挙動は測っていない）
@@ -372,7 +359,7 @@ namespace LoginSample
 
 ---
 
-## まとめ
+## ログインの間だけ OnExplicitShutdown にし、成功したら OnMainWindowClose に切り替える
 
 ログイン画面を閉じた直後にアプリが終わるのは、`ShutdownMode` が既定の `OnLastWindowClose` ならログイン画面が最後のウィンドウになり、`OnMainWindowClose` に変えてもログイン画面が `MainWindow` になるためである。
 どちらでも、ログイン画面を閉じて `ShowDialog` が戻った時点で終了処理が始まっており、続く `Show()` は表示しないまま戻る。
@@ -381,6 +368,19 @@ namespace LoginSample
 ログイン画面を先に出すアプリでは、ログインの間だけ `ShutdownMode` を `OnExplicitShutdown` にする。
 ログインに成功したらメイン画面を `MainWindow` に代入して `OnMainWindowClose` に切り替え、取り消したら `Shutdown()` を呼ぶ。
 この構成なら、成功・取り消し・× のいずれでも、終了するタイミングがコードに書いたとおりになる。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- アーキテクチャ: MVVM。
+  ビューモデルの基底クラス `ObservableObject`（値が変わったときに `true` を返す `SetProperty` を持つ）と `RelayCommand` は「問題」の節に載せた自前の最小実装で、外部のライブラリは使わない。
+  ビューのコードビハインドは `InitializeComponent` だけにし、ウィンドウを組み立てる処理は `App` の `OnStartup` に置く。
+- 計測の方法: 表は、`tools/screenshot-capture` の `LoginStartupExitScene` で計測した。
+  構成ごとに別のプロセスとして検証用アプリを起動し、`Application.Exit` の発生とプロセスの終了を記録した。
+  題材は、ログイン画面でユーザー名を入れてログインし、メイン画面に「ログイン中のユーザー」を表示するアプリである。
+  挙動を測ったのは上記の検証環境だけで、.NET 5〜9 と .NET Framework 4.8 では測っていない。
 
 ---
 

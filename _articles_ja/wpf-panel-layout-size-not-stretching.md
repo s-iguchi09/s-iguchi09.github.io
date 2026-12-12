@@ -7,26 +7,12 @@ image: /images/articles/wpf-panel-layout-size-not-stretching/symptoms.png
 excerpt: "TextBox が伸びない、文字が折り返さずにはみ出す症状は、要素自身の設定か親パネルが割り当てる領域で起きる。ActualWidth と LayoutSlot を比べて原因の側を決める手順と、Auto 列・StackPanel・DockPanel の順序の直し方を実測で示す。"
 ---
 
-## 概要
-
 WPF で入力画面を組むと、`TextBox` が横いっぱいに伸びない、`TextWrapping="Wrap"` を付けた文字が折り返さずに枠の外へ切れる、`*` の列に置いた `TextBox` が消える、といった症状が出ることがある。
 親が割り当てる領域が狭いままなら、`HorizontalAlignment="Stretch"` を書き足しても変わらない。
 `Stretch` は親が割り当てた領域を埋めるだけで、領域そのものを広げないためである。
 
-要素の大きさは、要素自身の設定（`HorizontalAlignment`・`Width` など）と、親のパネルが割り当てる領域の 2 段で決まる。
-どちらで狭くなっているかは、要素の `ActualWidth` と、親が割り当てた領域（`LayoutInformation.GetLayoutSlot` が返すレイアウトスロット）を比べれば決まる。
-
-本記事では、症状の出る構成を幅 320 の領域で実測し、この 2 つの値から原因の側を切り分ける手順と、原因別の直し方を示す。
-
----
-
-## 前提・対象環境
-
-- フレームワーク: WPF（.NET 10）。計測したのは下記の検証環境だけで、.NET Framework 4.8 では測っていない
-- 対象: `Grid`・`StackPanel`・`DockPanel`・`ScrollViewer` と、その中に置いた `TextBox`・`TextBlock`・`Button`
-- アーキテクチャ: XAML だけで組む。切り分けに使う `LayoutTrace` は添付プロパティで、ビューのコードビハインドには `InitializeComponent` 以外を書かない
-- 計測の条件: 幅 320・高さ 160 の `Border` の中に各構成を置き、テーマは既定（Fluent テーマは使わない）、表示スケールは 100%。計測は Release ビルドで行った
-- 検証環境: .NET 10 / Windows 11。計測は `tools/screenshot-capture` のシーンで行い、本文と同じ XAML を表示して値を読んだ。本文に XAML を載せていない構成は、表の「レイアウト」の列に構成を書いた。XAML はシーン（`tools/screenshot-capture/Scenes/PanelLayoutSizeScene.cs`）にある
+本記事では、症状の出る構成を幅 320 の領域で実測し、要素の `ActualWidth` と、親が割り当てた領域の 2 つの値から原因の側を切り分ける手順と、原因別の直し方を示す。
+対象は WPF（.NET 10）で、.NET Framework 4.8 では測っていない。
 
 ---
 
@@ -83,6 +69,9 @@ WPF で入力画面を組むと、`TextBox` が横いっぱいに伸びない、
 ---
 
 ## 症状から絞り込めること
+
+要素の大きさは、要素自身の設定（`HorizontalAlignment`・`Width` など）と、親のパネルが割り当てる領域の 2 段で決まる。
+どちらで狭くなっているかは、要素の `ActualWidth` と、親が割り当てた領域（`LayoutInformation.GetLayoutSlot` が返すレイアウトスロット）を比べれば決まる。
 
 WPF のレイアウトは 2 段で進む。
 親はまず子を測り（Measure）、子が求める大きさ（`DesiredSize`）を受け取る。
@@ -355,7 +344,7 @@ public static class LayoutTrace
 
 ---
 
-## 注意点
+## LayoutTrace の扱い、Margin による差、測っていないパネル
 
 - `LayoutTrace` は切り分けのための道具で、調べ終わったら XAML から外す。書くのは `Loaded` の時点の値だけで、ウィンドウの大きさを変えた後の値は書かない。`Loaded` はシステムのテーマの変更などで再び発生することがあり（[FrameworkElement.Loaded](https://learn.microsoft.com/ja-jp/dotnet/api/system.windows.frameworkelement.loaded)）、そのたびに同じ要素の行が書かれる。
 - `LayoutTrace` がたどるのはビジュアルツリーなので、`Window` の既定のテンプレートの `Border` や `AdornerDecorator` など、XAML に書いていない要素も出力される。
@@ -364,13 +353,28 @@ public static class LayoutTrace
 
 ---
 
-## まとめ
+## ActualWidth と LayoutSlot を比べて、直す側を決める
 
 要素が伸びないときは、`HorizontalAlignment="Stretch"` を書き足す前に、要素からウィンドウまでの `ActualWidth` と `LayoutSlot` を比べ、ウィンドウの枠・`*` 列どうしの比率による分け合い・`Margin` を除いて、祖先の側から見て最初に幅が減った箇所を探す。
 `Auto` 列が幅を使ったせいで `*` 列が減った場合は、原因として扱う。
 親の `ActualWidth` から子の `LayoutSlot` で減っていれば親のパネルを、子の `LayoutSlot` から `ActualWidth` で減っていれば子自身の `HorizontalAlignment`・`Width`・`MaxWidth` を直す。
 入力画面の行は、横向きの `StackPanel` ではなく `Auto` と `*` の列を持つ `Grid` で組み、長さの決まらない `Auto` 列には `MaxWidth` を付ける。
 `DockPanel` では残りを埋めたい要素を最後に書き、折り返したい `TextBlock` は幅の決まる場所に置く。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: `Grid`・`StackPanel`・`DockPanel`・`ScrollViewer` と、その中に置いた `TextBox`・`TextBlock`・`Button`
+- アーキテクチャ: XAML だけで組む。
+  切り分けに使う `LayoutTrace` は添付プロパティで、ビューのコードビハインドには `InitializeComponent` 以外を書かない。
+- 計測の方法: 計測は `tools/screenshot-capture` の `PanelLayoutSizeScene` で行い、本文と同じ XAML を表示して値を読んだ。
+  本文に XAML を載せていない構成は、表の「レイアウト」の列に構成を書いた。
+  XAML はシーン（`tools/screenshot-capture/Scenes/PanelLayoutSizeScene.cs`）にある。
+  幅 320・高さ 160 の `Border` の中に各構成を置き、テーマは既定（Fluent テーマは使わない）、表示スケールは 100%。
+  計測は Release ビルドで行った。
+  計測したのは上記の検証環境だけで、.NET Framework 4.8 では測っていない。
 
 ---
 
