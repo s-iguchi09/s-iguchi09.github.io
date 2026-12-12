@@ -9,41 +9,16 @@ image: /images/articles/wpf-datagrid-sort-reset/datagrid-sort-three-states.png
 
 WPF の `DataGrid` はソート機能を標準で持つが、要件によっては「初期状態に戻す（ソートを解除する）」動作の明示的な実装が求められる場合がある。
 本記事では、`DataGrid` のソート初期化を実現する代表的な方法を整理する。
+対象は .NET Framework 4.8 と .NET 6 以降の WPF で、C# 9 以降が要る。
 
-## 概要
-
-本記事では、以下の方法で `DataGrid` のソート初期化を扱う。
-
-- コードで明示的にソートをクリアする方法
-- `Sorting` イベントで未ソート状態を制御する方法
-- `CollectionView` を使って ViewModel から初期化する方法
-- Behavior 化して再利用する方法
-
-## 前提・対象環境
-
-- フレームワーク: WPF `DataGrid`
-- 対応バージョン: .NET Framework 4.8 / .NET 6 以降
-- 言語: C# 9 以降
-- アーキテクチャ: MVVM / コードビハインド
-- 対象要件: 単一列ソート / 複数列ソート
-- 検証環境: .NET 10 / Windows 11
-
-本記事の表は、上記の環境で実際に計測したものである。
-計測の条件は、それぞれの表の説明に書いた。
-この環境で確認しているのは次の点である。
-
-- 並び替えの状態は、`ICollectionView` の `SortDescriptions` と列の `SortDirection` に分かれて保持される。
-- `SortDescriptions` を消しただけでは列の `SortDirection` が残り、ヘッダーの矢印が消えない。
-- `SortDescriptions` を足しただけでは、列の `SortDirection` は付かない。
-- `SortDescriptions` を 2 つ足すと、複数列ソートになる。
-  1 つ目の条件で同点の行は、2 つ目の条件で並ぶ。
-- 複数列ソート中に、Shift を押さずに降順の列をもう一度クリックすると、他の列の矢印は消える。
-  `Sorting` イベントで対象列の条件だけを外すと、他の列の条件は矢印の無いまま残る。
+---
 
 ## 問題
 
 WPF `DataGrid` では、業務要件として「現在の並び替え状態を初期状態へ戻す」操作が必要になる場合がある。
 このとき、標準操作だけでは意図したタイミングでの初期化を統一しづらい場合がある。
+
+---
 
 ## 原因・背景
 
@@ -365,6 +340,8 @@ Behavior 化により、同じ三状態ソート解除ロジックを画面ご�
 
 XAML 側は Behavior を宣言するだけで済むため、利用画面追加時の実装コストを抑制しやすい。
 
+---
+
 ## 選択の分岐点
 
 どの方法を使うかは、初期化を起こす操作と、同じ挙動を何画面に広げるかで決まる。
@@ -386,10 +363,6 @@ View と ViewModel の責務分離が前提になる。
 XAML に宣言を 1 行足すだけで横展開でき、重複コードを減らせる。
 画面ごとの差分を吸収する拡張ポイントを設計しておく必要がある。
 
----
-
-## 方法別の比較
-
 | 方法 | メリット | デメリット | 適するケース |
 |---|---|---|---|
 | 明示クリア（`SortDescriptions.Clear` + `SortDirection = null`） | 実装が単純で導入が速い。 | DataGrid 参照が必要で MVVM 純度は下がる。 | 画面単位で即時に全解除したい場合。 |
@@ -399,7 +372,7 @@ XAML に宣言を 1 行足すだけで横展開でき、重複コードを減ら
 
 ---
 
-## 注意点
+## 矢印と並び順の食い違い・SortMemberPath が空の列・TriStateSort の分岐
 
 - `SortDescriptions` のクリアだけでは、ヘッダーの矢印の表示と並び順が食い違う。
 - `SortMemberPath` が空の列は、標準の並び替えでも並ばず、矢印も付かない（[DefaultSort](https://github.com/dotnet/wpf/blob/v10.0.13/src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/DataGrid.cs#L7145-L7209)）。
@@ -410,13 +383,34 @@ XAML に宣言を 1 行足すだけで横展開でき、重複コードを減ら
 
 ---
 
-## まとめ
+## 2 か所の状態を戻し、初期化を起こす操作で方法を選ぶ
 
 WPF `DataGrid` のソート状態は `ICollectionView.SortDescriptions` と `DataGridColumn.SortDirection` の 2 か所に分かれており、コードから一方だけを触ると食い違う。
 初期化ではその両方を戻す必要がある。
 
 分岐点は、初期化を起こす操作と、同じ挙動を何画面に広げるかにある。
 ボタンから即時に解除するなら明示クリア、ヘッダークリックで完結させるなら `Sorting` イベント、MVVM 徹底なら `ICollectionView`、複数画面へ広げるなら Behavior 化を選ぶ。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11
+- 対象コントロール・機能: WPF `DataGrid` の単一列ソートと複数列ソート
+- アーキテクチャ: MVVM / コードビハインド
+- 計測の方法: 画面の図と 3 つの表は、`tools/screenshot-capture` の `DataGridSortResetScene` で計測した。
+  計測の条件は、それぞれの表の説明に書いた。
+  上記の検証環境で確認しているのは次の点である。
+
+  - 並び替えの状態は、`ICollectionView` の `SortDescriptions` と列の `SortDirection` に分かれて保持される。
+  - `SortDescriptions` を消しただけでは列の `SortDirection` が残り、ヘッダーの矢印が消えない。
+  - `SortDescriptions` を足しただけでは、列の `SortDirection` は付かない。
+  - `SortDescriptions` を 2 つ足すと、複数列ソートになる。
+    1 つ目の条件で同点の行は、2 つ目の条件で並ぶ。
+  - 複数列ソート中に、Shift を押さずに降順の列をもう一度クリックすると、他の列の矢印は消える。
+    `Sorting` イベントで対象列の条件だけを外すと、他の列の条件は矢印の無いまま残る。
+
+---
 
 ## 関連記事
 

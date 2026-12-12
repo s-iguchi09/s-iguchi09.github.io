@@ -7,24 +7,18 @@ image: /images/articles/wpf-mvvm-dialog-service/owner-main.png
 excerpt: "ビューモデルから MessageBox.Show を呼ぶとテストが止まり、Owner も Topmost も無い子ウィンドウはメインを Z オーダーの先頭へ移すとその下に回る。ダイアログを IDialogService に任せる最小の実装と、戻り値の受け渡しを実測で確かめる。"
 ---
 
-## 概要
-
 MVVM で「削除の前に確認する」「読み込むファイルを選ばせる」「子ウィンドウで編集させる」といった処理を書くと、ビューモデルの中からダイアログを出したくなる。
 ビューモデルで `MessageBox.Show` を呼べば動くが、その書き方はテストのスレッドから実行すると止まる。
 ダイアログを別のクラスへ移すと、今度はビューモデルがウィンドウを知らないため、ダイアログの所有者（`Owner`）を決められない。
-所有者の無い子ウィンドウは、`Topmost` でなければ、メインウィンドウを Z オーダーの先頭へ移すとその下に回る。
-
-本記事では、この 3 つの壁を順に越えながら、確認・ファイル選択・子ウィンドウをまとめて扱う `IDialogService` を自前で実装する。
-各段階の挙動は、別のスレッドからのコマンドの実行、Win32 の所有者と Z オーダー、ビューモデルが受け取った値を実測して確かめた。
+本記事では、これらの壁を順に越えながら、確認・ファイル選択・子ウィンドウをまとめて扱う `IDialogService` を自前で実装する。
+対象は .NET 5 以降の WPF で、コード例は C# 9 以降が要る（`is not null` と、型を省いた `new()`）。
 
 ---
 
-## 前提・対象環境
+## 問題
 
-- フレームワーク: .NET 5 以降の WPF（.NET Framework 4.8 では測っていない）。コード例は C# 9 以降が要る（`is not null` と、型を省いた `new()`）。型の定義には using を付け、メソッドだけを抜き出したコードでは省いた。動作は下記の検証環境でだけ測った
-- アーキテクチャ: MVVM。ビューモデルの基底クラス `ObservableObject`（値が変わったときに `true` を返す `SetProperty` を持つ）と `RelayCommand`（`RaiseCanExecuteChanged` を持つ）は自前の最小実装で、外部のライブラリは使わない。`RelayCommand` の実装例は[関連記事](/ja/articles/wpf-relaycommand-canexecute-not-updating/)にある
-- 検証環境: .NET 10 / Windows 11（対話できるデスクトップで実行）。計測で開いたウィンドウには、表の上下関係を読む時点では `Topmost` を設定していない（図の撮影の間だけ付けた。第二の壁を参照。`Topmost` のウィンドウは、`Topmost` でないすべてのウィンドウより上に表示される。[Window.Topmost](https://learn.microsoft.com/dotnet/api/system.windows.window.topmost)）
-- 題材: 顧客の一覧画面（メインウィンドウ）から、削除の確認（`MessageBox`）、読み込むファイルの選択（`OpenFileDialog`）、顧客名の編集（子ウィンドウ）を出す
+題材は、顧客の一覧画面（メインウィンドウ）から、削除の確認（`MessageBox`）、読み込むファイルの選択（`OpenFileDialog`）、顧客名の編集（子ウィンドウ）を出すアプリである。
+型の定義には using を付け、メソッドだけを抜き出したコードでは省いた。
 
 顧客は、名前の変更を通知するだけのクラスである。
 
@@ -42,10 +36,6 @@ public sealed class Customer : ObservableObject
     }
 }
 ```
-
----
-
-## 問題
 
 最初に書かれがちなのは、ビューモデルのコマンドの中で `MessageBox.Show` を呼ぶ形である。
 
@@ -180,6 +170,7 @@ public void Delete_does_not_remove_when_cancelled()
 
 ダイアログを出す処理をサービスへ移すと、そのサービスはどのウィンドウの上にダイアログを出すかを決める必要がある。
 ビューモデルはウィンドウを参照しないので、`Owner` を素直に渡せない。
+所有者の無い子ウィンドウは、`Topmost` でなければ、メインウィンドウを Z オーダーの先頭へ移すとその下に回る。
 `Owner` を設定しなかった場合に何が起きるかを、ダイアログの Win32 の所有者（`GetWindow` の `GW_OWNER`）、メインウィンドウを Z オーダーの先頭へ移した後の上下、両者の矩形の重なりで測った。
 
 {% include tables/articles/wpf-mvvm-dialog-service/dialog-service-owner.ja.md %}
@@ -411,7 +402,7 @@ protected override void OnStartup(StartupEventArgs e)
 
 ---
 
-## 注意点
+## DataContext の一致・同じビューモデルのウィンドウ・モーダルだけ・ShowDialog の間の制約
 
 - **呼び出すビューモデルは、ウィンドウの `DataContext` そのものでなければならない。** どのウィンドウの `DataContext` でもないビューモデル（`UserControl` に別に持たせたビューモデルなど）が `this` を渡すと、所有者が見つからずに `InvalidOperationException` になる（結果の表の最後の 3 行。最後の行は比較用の順序のサービス）。その場合はウィンドウのビューモデルを渡す。
 - **同じビューモデルを `DataContext` に持つウィンドウが 2 つあると、`First` は先に見つかった方を返す。** 本記事の実装は 1 つのビューモデルを 1 つのウィンドウに付ける前提である。
@@ -420,7 +411,7 @@ protected override void OnStartup(StartupEventArgs e)
 
 ---
 
-## まとめ
+## ダイアログをサービスへ移し、所有者と結果をサービスで決める
 
 ビューモデルから `MessageBox.Show` を直接呼ぶと、テストのスレッドでメッセージボックスが開いて処理が止まり、OK とキャンセルの分岐をテストのコードから選べない。
 ダイアログは `IDialogService` の向こうへ移し、テストでは決めた答えを返す実装を渡す。
@@ -431,6 +422,21 @@ protected override void OnStartup(StartupEventArgs e)
 
 子ウィンドウの結果は、ビューモデルが `CloseRequested` で知らせ、サービスが `DialogResult` に設定する。
 編集させる値は写しにし、`true` が返ったときだけ元へ書き戻す。
+
+---
+
+## 検証した環境
+
+- 検証環境: .NET 10 / Windows 11（対話できるデスクトップで実行）
+  動作は上記の検証環境でだけ測り、.NET Framework 4.8 では測っていない。
+- アーキテクチャ: MVVM。
+  ビューモデルの基底クラス `ObservableObject`（値が変わったときに `true` を返す `SetProperty` を持つ）と `RelayCommand`（`RaiseCanExecuteChanged` を持つ）は自前の最小実装で、外部のライブラリは使わない。
+  `RelayCommand` の実装例は[関連記事](/ja/articles/wpf-relaycommand-canexecute-not-updating/)にある。
+- 計測の方法: 3 つの表と 2 つの画面の図は、`tools/screenshot-capture` の `MvvmDialogServiceScene` で計測した。
+  各段階の挙動は、別のスレッドからのコマンドの実行、Win32 の所有者と Z オーダー、ビューモデルが受け取った値を実測して確かめた。
+  計測で開いたウィンドウには、表の上下関係を読む時点では `Topmost` を設定していない。
+  `Topmost` は図の撮影の間だけ付けた（第二の壁を参照）。
+  `Topmost` のウィンドウは、`Topmost` でないすべてのウィンドウより上に表示される（[Window.Topmost](https://learn.microsoft.com/dotnet/api/system.windows.window.topmost)）。
 
 ---
 

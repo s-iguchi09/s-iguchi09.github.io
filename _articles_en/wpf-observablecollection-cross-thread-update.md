@@ -7,22 +7,10 @@ category: WPF
 excerpt: "Modifying a bound ObservableCollection off the UI thread throws a NotSupportedException from CollectionView affinity. This covers the cause and two fixes."
 ---
 
-## Overview
-
 By default, modifying an `ObservableCollection<T>` bound to an `ItemsControl` from a thread other than the UI thread throws a `NotSupportedException` (registering `BindingOperations.EnableCollectionSynchronization`, described below, lifts this restriction).
 The message reads along the lines of "This type of `CollectionView` does not support changes to its `SourceCollection` from a thread different from the `Dispatcher` thread" (the exact wording varies by .NET version and locale).
 This article explains that the exception comes from the thread affinity of the `CollectionView` rather than the collection itself, and it organizes the fixes based on `BindingOperations.EnableCollectionSynchronization` and the `Dispatcher`, along with the criteria for choosing between them.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF (the same applies to .NET Framework 4.5 and later)
-- Language: C# / XAML (the code samples use a target-typed `new` (`= new();`, C# 9 or later); on C# 8 or earlier, use an explicit type such as `= new ObservableCollection<string>();`)
-- Target controls: `ObservableCollection<T>`, `ItemsControl` (including `ListBox`, `DataGrid`, `ListView`), `CollectionView`
-- Architecture: applicable to both MVVM and code-behind
-- Assumption: the collection is updated on a background thread (`Task.Run` or a worker thread)
-- Verification environment: .NET 10 / Windows 11 (the measured results in this article were obtained here)
+It targets WPF on .NET 6 or later (the same applies to .NET Framework 4.5 and later), in a setup where the collection is updated on a background thread (`Task.Run` or a worker thread).
 
 ---
 
@@ -191,6 +179,13 @@ It lets WPF wait on something other than a lock. This is the most complex to imp
 This avoids producing a cross-thread modification in the first place. The benefit of doing the work in the background shrinks, but no synchronization design is needed.
 Even when 50,000 items were applied in one batch, adding them one at a time stalled rendering, as measured in the next section.
 
+| Approach | Pros | Cons | Best suited for |
+| --- | --- | --- | --- |
+| `Dispatcher.Invoke` / `InvokeAsync` | No extra setup; simple and easy to retrofit | With the synchronous `Invoke`, each item waits for its own run on the UI thread, so large volumes apply slowly (measured with `Invoke` for 50,000 items, more than 10 times slower than `EnableCollectionSynchronization` at the median) | Low update frequency and volume; occasional add or remove |
+| `EnableCollectionSynchronization` (simple lock) | Direct modification from the background; notifications are applied on the UI thread asynchronously (access still waits for the shared lock) | Requires consistent locking; slightly more design effort | High-volume, high-frequency updates on another thread |
+| `EnableCollectionSynchronization` (callback) | Allows non-lock mechanisms such as semaphores | Most complex to implement | A design that already has a custom synchronization mechanism |
+| Batch on the UI thread | Avoids the threading issue entirely; with one `Reset` notification, the median longest frame interval for 50,000 items was under a third of that with one `Add` per item | Loses the benefit of background work; adding 50,000 items one at a time stalled rendering while they were applied; with a `Reset` notification on a non-empty collection, every container realized afterwards was newly created and no earlier instance was used (as measured with a virtualized `ListBox`) | Work that can apply all changes at once after gathering |
+
 ### Measured: How Rendering Stalls Under a Burst of Updates
 
 To check whether rendering stalls when many updates arrive at once, 50,000 items were produced at once in the background, and the longest interval between rendered frames was measured for each way of applying them.
@@ -260,18 +255,7 @@ These results are for a virtualized `ListBox` showing strings.
 
 ---
 
-## Comparing the Approaches
-
-| Approach | Pros | Cons | Best suited for |
-| --- | --- | --- | --- |
-| `Dispatcher.Invoke` / `InvokeAsync` | No extra setup; simple and easy to retrofit | With the synchronous `Invoke`, each item waits for its own run on the UI thread, so large volumes apply slowly (measured with `Invoke` for 50,000 items, more than 10 times slower than `EnableCollectionSynchronization` at the median) | Low update frequency and volume; occasional add or remove |
-| `EnableCollectionSynchronization` (simple lock) | Direct modification from the background; notifications are applied on the UI thread asynchronously (access still waits for the shared lock) | Requires consistent locking; slightly more design effort | High-volume, high-frequency updates on another thread |
-| `EnableCollectionSynchronization` (callback) | Allows non-lock mechanisms such as semaphores | Most complex to implement | A design that already has a custom synchronization mechanism |
-| Batch on the UI thread | Avoids the threading issue entirely; with one `Reset` notification, the median longest frame interval for 50,000 items was under a third of that with one `Add` per item | Loses the benefit of background work; adding 50,000 items one at a time stalled rendering while they were applied; with a `Reset` notification on a non-empty collection, every container realized afterwards was newly created and no earlier instance was used (as measured with a virtualized `ListBox`) | Work that can apply all changes at once after gathering |
-
----
-
-## Notes
+## Sharing the lock, atomic notifications, registering and unregistering on the UI thread, UI elements, and worker shutdown
 
 - **Protect all application access with the same lock:** the lock passed to `EnableCollectionSynchronization` must guard every read and write in the application, not only WPF's access. Leaving any path unlocked can race with the `CollectionView`.
 - **Atomicity of change and notification:** a change (such as `Add`) and its `CollectionChanged` notification must be atomic. `ObservableCollection<T>` guarantees this as long as all changes are protected by the same synchronization.
@@ -281,7 +265,7 @@ These results are for a virtualized `ListBox` showing strings.
 
 ---
 
-## Summary
+## Dispatcher for occasional updates, EnableCollectionSynchronization for heavy, frequent ones
 
 The exception raised when a bound `ObservableCollection<T>` is modified from another thread comes from the thread affinity of the `CollectionView`, not the collection.
 
@@ -289,6 +273,16 @@ The deciding factor is the volume and frequency of the updates. Marshal to the U
 When a burst is applied in one batch on the UI thread, collapse it into one `Reset` notification instead of adding the items one at a time (when 50,000 items were added to an empty collection at once, this cut the median longest frame interval to under a third of that with one `Add` per item).
 When items were added to a non-empty collection with a `Reset` notification, every container realized afterwards was newly created and no earlier instance was used (measured with a virtualized `ListBox`), so keep item state in the data and bind it back.
 In every case, design with the understanding that UI elements themselves remain UI-thread-only, and that only collection access is relaxed.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11 (the measured results in this article were obtained here)
+- Target control / feature: `ObservableCollection<T>`, `ItemsControl` (including `ListBox`, `DataGrid`, `ListView`), `CollectionView`
+  The language is C# / XAML; the code samples use a target-typed `new` (`= new();`, C# 9 or later), and on C# 8 or earlier, use an explicit type such as `= new ObservableCollection<string>();`.
+- Architecture: applicable to both MVVM and code-behind
+- How it was measured: the four measured tables were measured by the `CollectionCrossThreadScene` scene in `tools/screenshot-capture`.
 
 ---
 
