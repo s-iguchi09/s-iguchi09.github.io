@@ -10,7 +10,7 @@ image: /images/articles/wpf-radiobutton-enum-binding/radiobutton-enum-groupname.
 WPF で列挙体の値を選ばせる UI は、`RadioButton.IsChecked` をコンバーター経由で列挙体のプロパティにバインドして組むことが多い。
 この構成では、ViewModel が正しい値を保持しているにもかかわらず、画面上では対応する `RadioButton` が選択されていない、という状態が発生する。
 本記事では、この現象が `GroupName` の省略によるグループの統合に起因することを実測で示し、`GroupName` の指定方針と `ConvertBack` の戻り値の選び方、さらにコンバーター・ラッパープロパティ・添付ビヘイビア・選択コントロールへの置き換えという 4 方式の使い分けを整理する。
-コード例は C# / XAML で、nullable 参照型を有効にすることを前提とする。
+対象は WPF（.NET 10 と .NET Framework 4.8 で確認）で、コード例は C# / XAML で書き、nullable 参照型を有効にすることを前提とする。
 
 ---
 

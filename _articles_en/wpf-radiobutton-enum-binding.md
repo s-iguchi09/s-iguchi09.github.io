@@ -11,7 +11,7 @@ image: /images/articles/wpf-radiobutton-enum-binding/radiobutton-enum-groupname.
 A WPF UI that lets the user pick an enum value is usually built by binding `RadioButton.IsChecked` to an enum property through a converter.
 With this arrangement, the ViewModel can hold the correct value while the matching `RadioButton` is displayed as cleared.
 Using measured results, this article traces that behavior to a grouping mistake — the omission of `GroupName` — and then covers how to set `GroupName`, what `ConvertBack` should return, and how to choose among four approaches: a converter, wrapper properties, an attached behavior, and replacing the radio buttons with a selection control.
-The code samples are in C# / XAML and assume nullable reference types are enabled.
+It targets WPF (confirmed on .NET 10 and .NET Framework 4.8), and the code samples are in C# / XAML and assume nullable reference types are enabled.
 
 ---
 
