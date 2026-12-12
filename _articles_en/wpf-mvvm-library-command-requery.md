@@ -8,27 +8,11 @@ excerpt: "The Toolkit RelayCommand and Prism DelegateCommand keep a button disab
 image: /images/articles/wpf-mvvm-library-command-requery/library-command-requery.png
 ---
 
-## Overview
-
 After a hand-written `RelayCommand` is replaced with a CommunityToolkit.Mvvm (the Toolkit) or Prism command, a Save button that used to become enabled as the user typed can stay disabled.
 Calling `CommandManager.InvalidateRequerySuggested()`, a common fix for a stale `CanExecute`, does not change the button either.
-
 This article shows, by measuring the button's `IsEnabled` and the assemblies the libraries reference, that the Toolkit `RelayCommand` and the Prism `DelegateCommand` are not part of the `CommandManager` requery mechanism.
 It then lists the ways each library raises `CanExecuteChanged`, with the results of the same measurement.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF
-- Libraries: CommunityToolkit.Mvvm 8.4.0 / Prism.Core 8.1.97 (the package is Prism.Core and the assembly is Prism; 8.1.97 is the last version released under the MIT license, and the license changed from version 9)
-- Verified on: .NET 10 / Windows 11
-- Also tested: built for .NET Framework 4.8 and run on 4.8.1 (4.8.9363) / Windows 11 (outside the supported range, but tested because applications maintained on .NET Framework 4.8 are also in scope)
-- Architecture: MVVM (the view works only through bindings and has no code-behind)
-
-The additional test used an MVVM sample that reproduces the same `CanExecute` condition with a different view.
-It confirmed the two "setter calls `SetProperty` only" rows for the Toolkit and Prism (before typing, after setting the name, and after `InvalidateRequerySuggested`) and the `[NotifyCanExecuteChangedFor]` and `ObservesProperty` rows (before typing and after setting the name), all with the same results as on .NET 10.
-The two rows that call a notification in the setter, the two hand-written command rows, the "after moving focus" column, the assembly reference table, and the figure were not measured on .NET Framework.
+It targets WPF on .NET 6 or later, with CommunityToolkit.Mvvm 8.4.0 and Prism.Core 8.1.97 commands driven only through bindings in the view (MVVM).
 
 ---
 
@@ -230,7 +214,7 @@ No notification call is needed in the setter, so a setter that only calls `SetPr
 
 ---
 
-## Notes
+## Dependent properties, other paths, what a migration hides, and InvalidateRequerySuggested
 
 - **Every dependent property needs it.**
   `[NotifyCanExecuteChangedFor]` notifies the command from the setter of the property it is attached to, and `ObservesProperty` from the change notification of the property it registers.
@@ -250,7 +234,7 @@ No notification call is needed in the setter, so a setter that only calls `SetPr
 
 ---
 
-## Summary
+## SetProperty alone leaves the button unchanged; raise the command's own CanExecuteChanged
 
 The Toolkit `RelayCommand` and the Prism `DelegateCommand` keep `CanExecuteChanged` as their own event and were not notified by `CommandManager.RequerySuggested`.
 Neither library's assembly statically references any of the three WPF assemblies checked (`PresentationCore`, `PresentationFramework`, and `WindowsBase`).
@@ -259,6 +243,19 @@ As a result, when the setter only calls `SetProperty`, neither calling `CommandM
 To update the button, the command's own `CanExecuteChanged` has to be raised.
 `[NotifyCanExecuteChangedFor]` in the Toolkit and `ObservesProperty` in Prism record the relationship between the property and the command as a declaration, so the call in the setter cannot be forgotten.
 `NotifyCanExecuteChanged()` or `RaiseCanExecuteChanged()` is called directly only when the condition depends on state those mechanisms do not watch, at the point where the change is received.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Also tested on: built for .NET Framework 4.8 and run on 4.8.1 (4.8.9363) / Windows 11 (outside the supported range, but tested because applications maintained on .NET Framework 4.8 are also in scope)
+  The additional test used an MVVM sample that reproduces the same `CanExecute` condition with a different view.
+  It confirmed the two "setter calls `SetProperty` only" rows for the Toolkit and Prism (before typing, after setting the name, and after `InvalidateRequerySuggested`) and the `[NotifyCanExecuteChangedFor]` and `ObservesProperty` rows (before typing and after setting the name), all with the same results as on .NET 10.
+  The two rows that call a notification in the setter, the two hand-written command rows, the "after moving focus" column, the assembly reference table, and the figure were not measured on .NET Framework.
+- Target control / feature: CommunityToolkit.Mvvm 8.4.0 / Prism.Core 8.1.97 (the package is Prism.Core and the assembly is Prism; 8.1.97 is the last version released under the MIT license, and the license changed from version 9)
+- Architecture: MVVM (the view works only through bindings and has no code-behind)
+- How it was measured: the figure and the two tables whose captions state how they were measured were measured by the `MvvmLibraryCommandRequeryScene` scene in `tools/screenshot-capture`.
 
 ---
 

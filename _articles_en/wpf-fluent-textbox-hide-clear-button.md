@@ -7,33 +7,11 @@ excerpt: "How to hide the clear button a Fluent-themed WPF TextBox shows on focu
 image: /images/articles/wpf-fluent-textbox-hide-clear-button/fluent-clear-button-default.png
 ---
 
-## Overview
-
 A WPF `TextBox` with the Fluent theme applied shows a clear button (×) at the right edge of the text when an editable, single-line box that contains text receives focus.
 This default behavior helps with input, but it is unnecessary for search or filter fields that already provide their own clear action, where two buttons with the same role appear side by side.
-This article explains how to hide only that clear button without effectively changing the template's input behavior, targeting `.NET 10` as the primary version.
-There are two approaches.
-One hides the button element (a named part) inside the template directly, and the other uses the hide trigger of the `AcceptsReturn` property.
+This article explains how to hide only that clear button without effectively changing the template's input behavior, targeting `.NET 10` (C# 13) as the primary version.
+There are two approaches: one hides the button element (a named part) inside the template directly, and the other uses the hide trigger of the `AcceptsReturn` property.
 Because the part name differs on `.NET 9`, that difference and the corresponding code are also documented.
-
----
-
-## Prerequisites / Environment
-
-- Framework / Language: `.NET 10` as the primary target (with `.NET 9` differences noted) / C# 13
-- Target control: WPF `TextBox` (with the Fluent theme applied)
-- Theme: `PresentationFramework.Fluent` (via `ThemeMode` or a merge of `Fluent.xaml`)
-- Architecture: applicable to both MVVM and code-behind
-- Verification environment: .NET 10 / Windows 11
-
-The tables in this article were measured in the environment above.
-Each caption states how its table was measured.
-The following points were confirmed in that environment:
-
-- The part name of the clear button on .NET 10 was read from the template itself.
-- The part is present both when `ThemeMode` is set and when `Fluent.xaml` is merged directly.
-- Placing an implicit style under the same key without `BasedOn` removes the part on either route.
-- An implicit style that inherits the original through `BasedOn` keeps the part on either route, while its own setters still apply.
 
 ---
 
@@ -156,7 +134,7 @@ public static partial class TextBoxHelper
         }
     }
 
-    // Public so that it can be called again after the template is replaced (see Notes).
+    // Public so that it can be called again after the template is replaced (see "Fully replaced templates, omitted BasedOn, ThemeMode switches, and no code to show the button again" below).
     public static void HideClearButtonPart(TextBox textBox)
     {
         textBox.ApplyTemplate();
@@ -306,10 +284,6 @@ Approach 1 references the part name directly. It actually changed from `ClearBut
 **Building out an entire theme calls for full template replacement.**
 It gives complete control over the structure at the cost of far more markup. That is not a scale you choose for a single clear button.
 
----
-
-## Comparing the Approaches
-
 | Approach | Pros | Cons | Best suited for |
 |---|---|---|---|
 | Collapse the named part (Approach 1) | Direct and reliable control of the display, easy to support both `.NET 9` and `.NET 10`, no side effects on input | Depends on the internal part name (which has been renamed across versions) | The common case of hiding it reliably while staying single-line |
@@ -318,7 +292,7 @@ It gives complete control over the structure at the cost of far more markup. Tha
 
 ---
 
-## Notes
+## Fully replaced templates, omitted BasedOn, ThemeMode switches, and no code to show the button again
 
 - A `TextBox` whose control template has been fully replaced may not contain a clear-button part. In that case, remove the button element itself within the replaced template.
 - The implementations above only hide the button when `True` is set and do not include logic to restore it dynamically. If toggling on and off at runtime is required, add a branch that restores `Visibility` and the handler registrations.
@@ -332,12 +306,28 @@ Measured on .NET 10 / Windows 11 by applying Approach 1, switching the window's 
 
 ---
 
-## Summary
+## Approach 1 by default, Approach 2 on .NET 10 or later to avoid part-name dependence
 
 To remove the clear button on a Fluent-themed `TextBox`, setting `Visibility=Collapsed` as a local value on the target part (`DeleteButton` on `.NET 10`, `ClearButton` on `.NET 9`) is the default choice. It removes the button reliably, preserves input behavior, and covers both versions.
 
 The deciding questions are whether `.NET 9` is a target and whether a dependency on the part name is acceptable.
 With `.NET 9` in scope, Approach 1 is the only option; consider Approach 2 only for `.NET 10`-or-later designs that need to avoid part-name dependence. Choose full template replacement when redesigning the entire theme.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: WPF `TextBox` (with the Fluent theme applied through `PresentationFramework.Fluent`, via `ThemeMode` or a merge of `Fluent.xaml`)
+- Architecture: applicable to both MVVM and code-behind
+- How it was measured: the two screenshots, the named-parts table, and the ThemeMode switch table were measured with the `FluentClearButtonScene` scene in `tools/screenshot-capture`.
+  Each caption states how its table was measured.
+  The following points were confirmed in that environment (.NET 10 / Windows 11):
+
+  - The part name of the clear button on .NET 10 was read from the template itself.
+  - The part is present both when `ThemeMode` is set and when `Fluent.xaml` is merged directly.
+  - Placing an implicit style under the same key without `BasedOn` removes the part on either route.
+  - An implicit style that inherits the original through `BasedOn` keeps the part on either route, while its own setters still apply.
 
 ---
 

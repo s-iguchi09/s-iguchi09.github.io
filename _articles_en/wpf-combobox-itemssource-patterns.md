@@ -8,28 +8,9 @@ excerpt: "The right mix of DisplayMemberPath, SelectedItem, SelectedValue and Se
 image: /images/articles/wpf-combobox-itemssource-patterns/combobox-itemssource-patterns.png
 ---
 
-## Overview
-
-In WPF's `ComboBox`, the configuration of `DisplayMemberPath`, `ItemTemplate`, `SelectedItem`, `SelectedValue`, and `SelectedValuePath` varies depending on the element type of the collection bound to `ItemsSource`.  
-This article organizes the representative binding patterns and explains how to select the appropriate properties for each case.  
-
----
-
-## Prerequisites / Environment
-
-- Framework / Language: .NET 8 / C# 12
-- Target control: WPF ComboBox
-- Architecture: MVVM (binding through DataContext)
-- Prior knowledge: WPF binding basics, `INotifyPropertyChanged`
-- Verification environment: .NET 10 / Windows 11
-
-The tables in this article were measured in the environment above.
-Each caption states how its table was measured.
-The following points were confirmed in that environment:
-
-- Whether `SelectedValuePath` is set changes what `SelectedValue` holds.
-- Whether `DisplayMemberPath` is set changes the string that is displayed.
-- What happens with the settings in [Notes](#notes) that are often said to fail: setting both `DisplayMemberPath` and `ItemTemplate`, a type difference between `SelectedValue` and the property at `SelectedValuePath`, and setting `SelectedValue` before `ItemsSource`.
+In WPF's `ComboBox`, the configuration of `DisplayMemberPath`, `ItemTemplate`, `SelectedItem`, `SelectedValue`, and `SelectedValuePath` varies depending on the element type of the collection bound to `ItemsSource`.
+This article organizes the representative binding patterns and explains how to select the appropriate properties for each case.
+It targets the WPF `ComboBox` on .NET 8 / C# 12, in an MVVM setup that binds through the DataContext.
 
 ---
 
@@ -175,7 +156,9 @@ public int SelectedDepartmentId
 }
 ```
 
-A type difference between `SelectedValue` and the property named by `SelectedValuePath` did not break the selection in the measurement: with an `int` `Id` and a source property of type `string` holding `"20"`, the item with `Id` 20 was selected, and selecting another item wrote back the string `"30"` (see [Notes](#notes)). With a property declared as `object` holding `"20"`, however, the `Int32` value 30 was written back, changing the value's type. Keeping the ViewModel property the same type as the path is still clearer.  
+A type difference between `SelectedValue` and the property named by `SelectedValuePath` did not break the selection in the measurement: with an `int` `Id` and a source property of type `string` holding `"20"`, the item with `Id` 20 was selected, and selecting another item wrote back the string `"30"` (see [Conflicting settings, initial values, Equals, and null](#conflicting-settings-initial-values-equals-and-null)).
+With a property declared as `object` holding `"20"`, however, the `Int32` value 30 was written back, changing the value's type.
+Keeping the ViewModel property the same type as the path is still clearer.
 `SelectedItem` and `SelectedValue` can coexist; updating one automatically updates the other.  
 
 ---
@@ -259,10 +242,6 @@ Which pattern applies is settled by the element type in `ItemsSource` and by wha
 
 Keeping the ViewModel property type aligned with the `ComboBox` configuration is what prevents missed initial selections and update failures.
 
----
-
-## Comparing the Patterns
-
 | Pattern | `ItemsSource` type | Retrieving the selection | Best suited for |
 | --- | --- | --- | --- |
 | A: string list | `ObservableCollection<string>` | `SelectedItem` (`string`) | Options that are plain labels |
@@ -273,7 +252,7 @@ Keeping the ViewModel property type aligned with the `ComboBox` configuration is
 
 ---
 
-## Notes
+## Conflicting settings, initial values, Equals, and null
 
 {% include tables/articles/wpf-combobox-itemssource-patterns/combobox-pitfalls.en.md %}
 
@@ -299,13 +278,27 @@ Measured on .NET 10 / Windows 11 with three items whose <code>Id</code> values a
 
 ---
 
-## Summary
+## Choosing a pattern
 
 The implementation pattern for a `ComboBox` follows from the type passed to `ItemsSource`.
 Simple values call for `SelectedItem`; for objects, choose between `SelectedItem` and `SelectedValue` by whether the whole object is needed or one field suffices.
 
 Most cases where an initial value fails to appear come down to a value in `SelectedItem` that matches no item in `ItemsSource` through `Equals`, or to an initial value that is not in `ItemsSource` at all.
 The first is avoided by comparing a value such as an ID through `SelectedValuePath`, or by passing the same instance that `ItemsSource` holds. The second is not: with no matching item, `SelectedValuePath` selects nothing either, so pick the initial value from what `ItemsSource` contains.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: WPF ComboBox
+- Architecture: MVVM (binding through DataContext)
+- How it was measured: the figure and the two tables whose captions state how they were measured were measured by the `ComboBoxItemsSourceScene` scene in `tools/screenshot-capture`.
+  The following points were confirmed in that environment:
+
+  - Whether `SelectedValuePath` is set changes what `SelectedValue` holds.
+  - Whether `DisplayMemberPath` is set changes the string that is displayed.
+  - What happens with the settings in [Conflicting settings, initial values, Equals, and null](#conflicting-settings-initial-values-equals-and-null) that are often said to fail: setting both `DisplayMemberPath` and `ItemTemplate`, a type difference between `SelectedValue` and the property at `SelectedValuePath`, and setting `SelectedValue` before `ItemsSource`.
 
 ---
 

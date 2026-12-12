@@ -8,33 +8,19 @@ excerpt: "With a OneWay or TwoWay binding to a non-INotifyPropertyChanged source
 image: /images/articles/wpf-memory-leak-binding-non-inpc-source/binding-non-inpc-retention.svg
 ---
 
-## Overview
-
-After a report window is opened and closed, the view model of the closed window can remain uncollected by the GC.
-If the remaining object holds large data, repeated opening and closing can look like a memory leak.
+After a report window is opened and closed, the view model of the closed window can remain uncollected by the GC, and if the remaining object holds large data, repeated opening and closing can look like a memory leak.
 In this measurement on .NET 10, one cause was a `OneWay` or `TwoWay` binding to a property of an object that does not implement `INotifyPropertyChanged` (INPC below).
-
-Since something survives the window, it is natural to assume that the whole window survives.
-Counting over 100 open/close cycles on .NET 10, however, shows that the objects left uncollected are neither the windows nor the `BindingExpression` objects, but the binding sources.
-In this measurement, the number left behind did not grow in proportion to the number of windows opened.
-
-This article traces the reference path that still leads to the source after the window closes, by reading WPF's internal table.
-It then compares, by measurement, which bindings leave the source behind and which do not, and shows view model implementations that avoid it.
-
----
-
-## Prerequisites / Environment
-
-- Framework: WPF (.NET). The code examples use collection expressions and therefore assume C# 12 or later (available by default when targeting .NET 8 or later)
-- Verified on: .NET 10 (10.0.13) / Windows 11
-- Architecture: MVVM (the view shows values through bindings only and has no code-behind)
-
-The behavior was checked only on .NET 10; .NET 8, .NET 9, and .NET Framework 4.8 were not measured.
-The internal table is observed through non-public fields, which may not be readable under the same names in other versions.
+It targets WPF on .NET, and the code examples use collection expressions and therefore assume C# 12 or later (available by default when targeting .NET 8 or later).
+This article traces the reference path that still leads to the source after the window closes by reading WPF's internal table, then compares by measurement which bindings leave the source behind and which do not.
+The fix is to implement INPC on the object that owns the property at each step of the binding path, or to bind display-only values that do not change while displayed with `OneTime`.
 
 ---
 
 ## Symptom
+
+Since something survives the window, it is natural to assume that the whole window survives.
+Counting over 100 open/close cycles on .NET 10, however, shows that the objects left uncollected are neither the windows nor the `BindingExpression` objects, but the binding sources.
+In this measurement, the number left behind did not grow in proportion to the number of windows opened.
 
 The view model does not implement INPC.
 It holds a 1 MB array in place of the report data.
@@ -316,7 +302,7 @@ This approach is limited to display-only elements.
 
 ---
 
-## Notes
+## What to check when identifying this route, and how urgently to fix it
 
 - **Use the internal type names for observation only.** `_valueChangedHandlers`, `ValueChangedRecord`, and `_source` are non-public implementation details whose names and structure may change in other versions. Do not touch them from application code.
 - **Check the retention path in a memory profiler.** When the view model of a closed window stays alive and it is held by the `_valueChangedHandlers` (`ConcurrentDictionary`) of a `System.ComponentModel.ReflectPropertyDescriptor` (Table 3) or by the `_source` of a `ValueChangedEventManager` record, it is the path described here.
@@ -326,7 +312,7 @@ This approach is limited to display-only elements.
 
 ---
 
-## Summary
+## Implement INPC at each step of the binding path and use OneTime for display-only values that do not change
 
 In the measurement, when the object owning a property bound with `OneWay` or `TwoWay` did not implement INPC, that object became a key in the registration table of a `PropertyDescriptor` that was reused for that property.
 That object is not necessarily the `DataContext`; it can be an object in the middle of the path, such as the `List<T>` in `{Binding Rows.Count}`.
@@ -338,6 +324,16 @@ When binding to view models created per window or to objects that hold large dat
 Show list counts through `ObservableCollection<T>` or through a count property on the view model.
 For values that do not change and whose class cannot be modified, use `Mode=OneTime`.
 For a single long-lived source shared across the application, the windows are not retained, so the priority is low.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 (10.0.13) / Windows 11
+- Architecture: MVVM (the view shows values through bindings only and has no code-behind)
+- How it was measured: Tables 1–5 were measured with the `BindingNonInpcLeakScene` scene in `tools/screenshot-capture`.
+  The behavior was checked only on .NET 10; .NET 8, .NET 9, and .NET Framework 4.8 were not measured.
+  The internal table is observed through non-public fields, which may not be readable under the same names in other versions.
 
 ---
 
