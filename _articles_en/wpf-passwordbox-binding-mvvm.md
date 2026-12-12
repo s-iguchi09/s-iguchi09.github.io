@@ -301,7 +301,7 @@ With either option, the plaintext reaches memory once the authentication API req
   `RelayCommand<T>` returns `false` from `CanExecute` and does nothing in `Execute` when the parameter is not a `T`.
   A non-generic `RelayCommand` with its own event, and one wired to `RequerySuggested`, are shown in the [related article](/articles/wpf-relaycommand-canexecute-not-updating/).
 - How it was measured: the four tables were measured with the `PasswordBoxBindingScene` scene in `tools/screenshot-capture`.
-  Input was typed into the `PasswordBox` one character at a time with `TextComposition`, the same path as keyboard input.
+  Input was typed into the `PasswordBox` one character at a time by sending `TextComposition` (no key events were sent).
 
 ---
 

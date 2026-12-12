@@ -9,7 +9,7 @@ excerpt: "IValueConverter で bool を Visibility に、enum を表示名に変�
 
 ビューモデルの `bool` による要素の表示の切り替えと、列挙値の画面向けの表示名は、どちらも WPF では `IValueConverter` で書く。
 組み込みの `BooleanToVisibilityConverter` は `true` を `Visible`、`false` を `Collapsed` にする既定の変換しか持たず、反転も `Hidden` も指定できない。
-そのため自作することになるが、XAML の属性に書いた `ConverterParameter` は文字列で届くため、「`ConverterParameter=True` で反転を指定する」書き方は、`parameter` を `bool` と比べる実装では反転しない。
+そのため自作することになるが、属性に `ConverterParameter=True` と直接書いた値は文字列で届くため、この書き方は、`parameter` を `bool` と比べる実装では反転しない。
 本記事では、反転と `Hidden` をコンバーターのプロパティで指定する `BoolToVisibilityConverter` と、`Description` 属性から表示名を引く `EnumDescriptionConverter` を書き、あわせて、`ConverterParameter` が届く型、`Hidden` と `Collapsed` の配置の違い、null を確かめない実装が属性の無い値や定義の無い値で投げる例外、ビューモデルに表示用のプロパティを持たせる方法との違いを実測で示す。
 対象は .NET 5 以降の WPF で（`Enum.GetValues<T>()` が .NET 5 以降の API であるため）、コード例は C# 8 以降と、null 許容参照型を有効にしたプロジェクト（`<Nullable>enable</Nullable>`）を前提にする。
 

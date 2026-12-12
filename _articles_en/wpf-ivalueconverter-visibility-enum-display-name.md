@@ -9,7 +9,7 @@ excerpt: "IValueConverter for inverse Visibility, Hidden, and enum display names
 
 Showing or hiding an element from a view model `bool`, and showing enum values under readable display names, are both written with `IValueConverter` in WPF.
 The built-in `BooleanToVisibilityConverter` only has its default mapping of `true` to `Visible` and `false` to `Collapsed`; it cannot be told to invert or to produce `Hidden`.
-So a custom converter is needed, and because a `ConverterParameter` written as an attribute arrives as a string, the "invert with `ConverterParameter=True`" approach does not invert when the implementation compares `parameter` with a `bool`.
+So a custom converter is needed, and because `ConverterParameter=True` written directly in an attribute arrives as a string, that approach does not invert when the implementation compares `parameter` with a `bool`.
 This article writes a `BoolToVisibilityConverter` whose inversion and `Hidden` are set through converter properties, and an `EnumDescriptionConverter` that reads the display name from a `Description` attribute, and also measures the type in which `ConverterParameter` arrives, the layout difference between `Hidden` and `Collapsed`, the exceptions that an implementation without null checks throws for values without an attribute and for undefined values, and how the converter differs from a display property on the view model.
 It targets WPF on .NET 5 or later (because `Enum.GetValues<T>()` is an API from .NET 5 onward), and the code assumes C# 8 or later and a project with nullable reference types enabled (`<Nullable>enable</Nullable>`).
 

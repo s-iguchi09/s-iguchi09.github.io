@@ -299,7 +299,7 @@ public sealed class SignInViewModel
   `RelayCommand<T>` は、パラメーターが `T` でなければ `CanExecute` が `false` を返し、`Execute` も何もしない。
   ジェネリックでない `RelayCommand` を自前のイベントで実装する例と、`RequerySuggested` につなぐ例は[関連記事](/ja/articles/wpf-relaycommand-canexecute-not-updating/)にある。
 - 計測の方法: 4 つの表は、`tools/screenshot-capture` の `PasswordBoxBindingScene` で計測した。
-  入力は、キーボードからの入力と同じく、1 文字ずつ `TextComposition` を送って `PasswordBox` に入力した。
+  入力は、1 文字ずつ `TextComposition` を送って `PasswordBox` に入力した（キーのイベントは送っていない）。
 
 ---
 

@@ -11,7 +11,7 @@ excerpt: "A detail form bound to SelectedItem writes into the list item, so Canc
 A user picks a customer in a list, corrects the name or city in the detail form beside it, and presses Save or Cancel.
 This master-detail screen is one of the most common screens in line-of-business applications, and binding the detail form directly to the list's `SelectedItem` is enough to make it look finished.
 With that design, however, pressing Cancel leaves the typed value in the list.
-This article builds a cancelable detail form in two stages.
+This article builds a cancelable detail form in two stages: receiving the input in an editing copy, and disabling the list while changes are unsaved.
 The code targets WPF on .NET and assumes C# 9 or later (`is not null`, target-typed `new()`, and `_` discards as lambda parameters) and a project with nullable reference types enabled (`<Nullable>enable</Nullable>`).
 
 ---
