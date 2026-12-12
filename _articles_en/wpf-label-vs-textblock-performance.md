@@ -8,29 +8,11 @@ excerpt: "Why many WPF Labels slow rendering, from measured visual trees: the ga
 image: /images/articles/wpf-label-vs-textblock-performance/label-vs-textblock-measurement.png
 ---
 
-## Overview
-
 Initial layout takes longer on screens that place a large number of WPF `Label` controls.
 This article analyzes the cause based on the structural difference between `Label` and `TextBlock`, and presents an implementation policy for performance-sensitive screens.
-
-The conclusion first.
 The gap between `Label` and `TextBlock` is measurable, but **it only matters on screens where UI virtualization is not in effect**.
 With 10,000 items bound to a virtualized `ListBox`, no practical difference in layout time remains between the two.
 Replacing controls is worth considering only after virtualization has been confirmed.
-
----
-
-## Prerequisites / Environment
-
-- Framework / Language: .NET 10 / C# / WPF
-- Target controls: `Label`, `TextBlock`, `ContentPresenter`
-- Architecture: MVVM (the same applies to code-behind)
-- Target screens: lists, dashboards, and other screens displaying many text elements
-- Measurement environment: Windows 11, default theme (Aero2), display scaling 100%
-
-The values in this article were obtained by running an actual application in the environment above and timing the interval from `Measure` to `UpdateLayout`.
-Each condition was run 15 times in alternation, and the minimum was taken.
-Elapsed time depends on the execution environment, so read the values **as ratios between conditions rather than as absolute numbers**.
 
 ---
 
@@ -214,8 +196,6 @@ To keep the appearance of `Label` while avoiding `AccessText`, specify a `TextBl
 The `ContentPresenter` no longer produces an `AccessText`, so underscores render as-is and the rendering cost returns to that of a `Label` without underscores.
 Because `ContentTemplate` also applies when `Content` is an object rather than a string, restrict its scope to string display.
 
----
-
 ### Where Label stays
 
 The example below shows an input form caption that requires `Label`.
@@ -236,7 +216,9 @@ Performance work therefore calls for requirement-based separation rather than a 
 An `AccessText` is constructed in this example because the access key is intentional, but form captions are few in number and the cost is immaterial.
 `AccessText` cost matters only when displaying **large volumes** of underscore-bearing data.
 
-## Notes and Limitations
+---
+
+## What replacing gives up, what to check before replacing, and what the measurements cover
 
 - Replacing `Label` with `TextBlock` loses access keys (`_`) and focus integration through `Target`.
 - For long text, `TextWrapping="Wrap"` or `TextTrimming` must be specified on the `TextBlock` side, or the display may not match expectations.
@@ -259,7 +241,7 @@ An `AccessText` is constructed in this example because the access key is intenti
 
 ---
 
-## Summary
+## Check virtualization first, and move to TextBlock on screens that cannot virtualize
 
 The slowdown from placing many WPF `Label` controls stems from the rendering overhead of its general-purpose `ContentControl` features.
 Each `Label` constructs four visuals, four times that of `TextBlock`.
@@ -273,6 +255,17 @@ The practical priority, however, is as follows.
 - **Keep `Label` where `Target` and access keys are required.** At the scale of form captions, the cost is immaterial.
 
 Rather than "avoid `Label` because it is slow," first confirm whether virtualization is in effect and whether the screen genuinely renders at volume, then choose according to the requirements.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / C# / WPF, Windows 11, default theme (Aero2), display scaling 100%
+- Target control / feature: `Label`, `TextBlock`, `ContentPresenter` (the target screens are lists, dashboards, and other screens displaying many text elements)
+- Architecture: MVVM (the same applies to code-behind)
+- How it was measured: the layout-time values in this article were obtained by running an actual application in the environment above and timing the interval from `Measure` to `UpdateLayout`.
+  Each condition was run 15 times in alternation, and the minimum was taken.
+  Elapsed time depends on the execution environment, so read the values **as ratios between conditions rather than as absolute numbers**.
 
 ---
 

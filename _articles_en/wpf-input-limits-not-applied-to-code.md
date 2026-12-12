@@ -8,31 +8,11 @@ excerpt: "Limits such as MaxLength and DisplayDateStart do not stop values from 
 image: /images/articles/wpf-input-limits-not-applied-to-code/input-limits-by-path.svg
 ---
 
-## Overview
-
-If a database column holds 50 characters, the `TextBox` gets `MaxLength="50"`.
-If deliveries are accepted only within a period, the `DatePicker` gets `DisplayDateStart` and `DisplayDateEnd`.
+If a database column holds 50 characters, the `TextBox` gets `MaxLength="50"`, and if deliveries are accepted only within a period, the `DatePicker` gets `DisplayDateStart` and `DisplayDateEnd`.
 Input limits on the screen are a common way to keep values within range.
 Yet when saved data is loaded, or when values imported from a file flow in through a binding, values beyond these limits appear on the screen as they are and go on to be saved.
-
-This article tries seven common input limits on three paths: user input, assignment from code, and a bound value.
-A table shows which path each limit applies to.
-It then shows an implementation that moves validation and rounding into the view model, so that values beyond the limits are stopped reliably.
-All values in the tables were measured by running the code on .NET 10 / Windows 11.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF
-- Tested on: .NET 10 / Windows 11
-- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
-  A separate MVVM sample that reproduces the article's conditions confirmed the `TextBox` `MaxLength` row of the per-path table (the "user input" and "value from a binding" columns), its two `Slider` rows (the "value from a binding" column), and the five rows of the view-model table, with the same results as on .NET 10.
-  In the "user input" column of the `Slider` rows in the view-model table, the sent values (200 and 55) were not compared.
-  The `CharacterCasing`, `PasswordBox`, `DatePicker`, and `TabItem` rows, and the table of `DisplayDateStart` / `DisplayDateEnd` bindings, were not measured on .NET Framework.
-- Language: C# 10 or later / XAML (the code assumes nullable reference types and implicit usings are enabled)
-- Controls: `TextBox` / `PasswordBox` / `DatePicker` / `Slider` / `TabControl` and `TabItem`
-- Architecture: MVVM, with input values bound two-way to a view model
+This article tries seven common input limits on three paths (user input, assignment from code, and a bound value), shows in a table which path each limit applies to, and then shows an implementation that moves validation and rounding into the view model, so that values beyond the limits are stopped reliably.
+It targets WPF on .NET 6 or later, and the code assumes C# 10 or later with nullable reference types and implicit usings enabled.
 
 ---
 
@@ -53,7 +33,7 @@ The screen has these input limits.
 ```
 
 The intent is a name of at most 50 characters, a delivery date within the period, and a volume from 0 to 100 in steps of 10.
-`DisplayDateStart` and `DisplayDateEnd` bind two-way by default, and when the period is held in read-only properties, the default binding throws `InvalidOperationException` when the `DataContext` is set or when the window is shown, whichever comes later (the third table, under Notes).
+`DisplayDateStart` and `DisplayDateEnd` bind two-way by default, and when the period is held in read-only properties, the default binding through the `DataContext` throws `InvalidOperationException` when the `DataContext` is set or when the window is shown, whichever comes later (the third table, under "Error display, PasswordBox, DatePicker, disabled tabs, Slider, and binding the accepted period").
 The bindings that only pass the period from the view model therefore specify `Mode=OneWay`.
 As long as the user works with the keyboard and the calendar, the screen mostly behaves as intended.
 The 51st character is not accepted, dates outside the period cannot be picked in the calendar, and the slider moves in steps of 10.
@@ -305,7 +285,7 @@ The Save button followed the changes of `HasErrors`, both for values from code a
 
 ---
 
-## Notes
+## Error display, PasswordBox, DatePicker, disabled tabs, Slider, and binding the accepted period
 
 - **As long as typing starts from a value within the limit, no validation error appears.**
 With `MaxLength` kept, typing stops at the limit and a value that is too long never reaches the view model.
@@ -345,7 +325,7 @@ Measured on .NET 10 / Windows 11. The first two rows are the values after Select
 
 ---
 
-## Summary
+## Guarantee values in the view model and keep control limits as input aids
 
 `TextBox.MaxLength`, `CharacterCasing`, `PasswordBox.MaxLength`, `DisplayDateStart`, `IsSnapToTickEnabled`, and `TabItem.IsEnabled` all restrict what the user does; none of them constrains the property value itself.
 Assignment from code gets past all of them, bound values get past the ones that can be bound, and the `DatePicker` does not even stop input from its text box.
@@ -361,6 +341,20 @@ Control limits such as `MaxLength` stay, so that the user cannot type a value ou
 The limit should match the view model's constant.
 - **When the control alone is enough:**
 Only input fields where the user of that control is the only writer, no code puts a value in, and the control is not one like `DatePicker`, whose limit covers only part of the user input.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
+  A separate MVVM sample that reproduces the article's conditions confirmed the `TextBox` `MaxLength` row of the per-path table (the "user input" and "value from a binding" columns), its two `Slider` rows (the "value from a binding" column), and the five rows of the view-model table, with the same results as on .NET 10.
+  In the "user input" column of the `Slider` rows in the view-model table, the sent values (200 and 55) were not compared.
+  The `CharacterCasing`, `PasswordBox`, `DatePicker`, and `TabItem` rows, and the table of `DisplayDateStart` / `DisplayDateEnd` bindings, were not measured on .NET Framework.
+- Target control / feature: `TextBox` / `PasswordBox` / `DatePicker` / `Slider` / `TabControl` and `TabItem`
+- Architecture: MVVM, with input values bound two-way to a view model
+- How it was measured: the per-path table, the view-model table, and the table of `DisplayDateStart` / `DisplayDateEnd` bindings were measured with the `InputLimitsFromCodeScene` scene in `tools/screenshot-capture`.
+  All values in the tables were measured by running the code on .NET 10 / Windows 11.
 
 ---
 

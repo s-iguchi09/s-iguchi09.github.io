@@ -8,40 +8,11 @@ excerpt: "Blocking on .Result on the WPF UI thread freezes the window when the c
 image: /images/articles/wpf-task-result-deadlock-synchronizationcontext/task-result-deadlock-matrix.svg
 ---
 
-## Overview
-
 Inside a synchronous method such as a button's Click handler, writing `LoadAsync().Result` to get the result of an asynchronous method makes a WPF window stop responding the moment the button is clicked, if that method returns to the UI thread after an `await`.
 No exception is thrown, and the wait in `.Result` itself has no timeout, so the window never comes back.
-In the measurements for this article, a watchdog thread detects this state after 2.5 seconds and terminates the process from outside (see Prerequisites and Environment).
-
 The `await` tries to send the rest of the method back to the UI thread it started on, and that UI thread is sitting inside `.Result` waiting for the rest of the method.
 Each waits for the other, so neither makes progress.
-
-For cases where blocking cannot be avoided, Microsoft Learn lists two mitigations: adding `ConfigureAwait(false)` to every `await` in the asynchronous method, and offloading the call to the thread pool with `Task.Run`.
-Both work under the right conditions.
-Code that adds `ConfigureAwait(false)` only to an `await` on an already-completed `Task` or only to the outer `await`, or that calls into the UI thread synchronously from inside `Task.Run`, froze in the same way.
-Even when they work, the UI thread stops while it waits.
-
-The sections below wait for the same work from a Click handler in twelve different ways and tabulate where each one stops and where it gets through.
-The table is then used to work out which `await`s actually need `ConfigureAwait(false)`.
-
----
-
-## Prerequisites and Environment
-
-- Framework: .NET 6 or later / WPF (measured on .NET 10; .NET Framework 4.8.1 only within the "Also tested on" item below)
-- Language: C# (uses `async` / `await`)
-- Features covered: `Task.Result`, `Task.Wait`, `Task.GetAwaiter().GetResult()`, `Task.ConfigureAwait`, `Task.Run`, `Dispatcher.Invoke`, `DispatcherSynchronizationContext`
-- Architecture: the table was measured with a code-behind Click handler.
-  Calling from an MVVM `ICommand` was measured only for `.Result` and `async void`, with the sample in the "Also tested on" item below, on both .NET 10 and .NET Framework 4.8.1.
-- Verified on: .NET 10 / Windows 11
-- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
-  A separate MVVM sample that reproduces the article's conditions from a command confirmed the table's rows for `LoadAsync().Result` and for `await LoadAsync()` in an `async void` Click handler, with the same results as on .NET 10.
-  The "code after the inner await" column and the delay before the queued work ran were not compared.
-  The other rows of the table were not measured on .NET Framework.
-- Method: for each way of waiting, a separate WPF test application was started, a window was shown, and Click was raised through `ButtonAutomationPeer.Invoke`. The Click handler first queues two items of work on the UI thread (`Dispatcher.BeginInvoke`, at `Normal` priority and at `Render`, the priority used for rendering) and then waits for the asynchronous method. A watchdog thread treats the handler as "stays blocked" if it has not returned after 2.5 seconds, and records the state of the `Task.Delay` and of the queued work at that moment. A frozen process is terminated from outside. The measurement is implemented as a scene in `tools/screenshot-capture`; the table is re-measured on every run, and the run fails if any result differs from the expected one
-
-On .NET Framework, only the "Also tested on" item above was run, and application models other than WPF were not tested.
+It targets WPF on .NET 6 or later.
 
 ---
 
@@ -106,6 +77,9 @@ There were two ways of writing it that froze even though `ConfigureAwait(false)`
 
 ## Why They Do Not Work
 
+The sections below wait for async methods from a Click handler in twelve different ways and tabulate where each one stops and where it gets through.
+The table is then used to work out which `await`s actually need `ConfigureAwait(false)`.
+
 The following table shows the result of waiting for an asynchronous method from a Click handler, changing only how it is waited for.
 The body of each method is as shown in the code examples in the article.
 
@@ -117,7 +91,7 @@ Each way of waiting was run once in a separate process (.NET 10 / Windows 11). T
 Inside the Click handler, `SynchronizationContext.Current` was a `DispatcherSynchronizationContext`.
 `await` captures this context, and when the awaited `Task` completes, it sends the rest of the method to the UI thread through that context.
 The UI thread is blocked inside `.Result`, so what was sent never runs.
-That both the `Normal` and the `Render` work queued at the start stay Pending also shows that the UI thread cannot run the queued work.
+That both the `Normal` and the `Render` work queued at the start of the Click handler (see the measurement method under "Environment tested") stay Pending also shows that the UI thread cannot run the queued work.
 
 The `LoadAsync().Wait(TimeSpan.FromSeconds(1))` row shows that the continuation is waiting its turn on the UI thread.
 After `Wait` returns `false` at the one-second timeout and the Click handler releases the UI thread, the code after `await` ran on the UI thread.
@@ -282,7 +256,7 @@ The fix on the application side is still to wait with `await`.
 
 ---
 
-## Caveats
+## Limits when using ConfigureAwait(false), Task.Run, Wait(TimeSpan), and Dispatcher.Invoke
 
 - When an `await` with `ConfigureAwait(false)` suspends, the rest of the method is not sent back to the original context; which thread it continues on depends on how the `Task` completes (the thread pool, for the `Task.Delay` in the measurement). When it is applied to an already-completed `Task`, the `await` does not suspend and the code continues on the UI thread. Do not add it to an `await` that precedes code updating the window.
 - Whether a called library uses `ConfigureAwait(false)` cannot be known without reading its source. If only some of its `await`s have it, a branch that returns a completed `Task` lets a later `await` without it capture the UI thread's context. Do not rely on the callee's implementation for `.Result` to return.
@@ -293,7 +267,7 @@ The fix on the application side is still to wait with `await`.
 
 ---
 
-## Summary
+## Do not block on the UI thread; carry async up to the caller
 
 Calling `.Result`, `.Wait()`, or `.GetAwaiter().GetResult()` on the UI thread always blocks the UI thread while it waits.
 On top of that, if an incomplete `await` has captured the UI thread's context, the continuation keeps waiting for the UI thread to become free and the call never returns.
@@ -305,6 +279,25 @@ Offloading with `Task.Run` also freezes as soon as the work inside calls `Dispat
 In a WPF application, make the event handler `async void`, use `await`, and carry `async` up through the callers.
 Treat `ConfigureAwait(false)` as something added to every `await` in library code whose continuations do not need the original context.
 Reserve `Task.Run(...).Result` for cases where rewriting is not possible, such as implementing an interface that requires a synchronous method, and use it only after confirming that the wrapped work never calls into the UI thread synchronously and that a frozen window is acceptable for the duration of the wait.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: `Task.Result`, `Task.Wait`, `Task.GetAwaiter().GetResult()`, `Task.ConfigureAwait`, `Task.Run`, `Dispatcher.Invoke`, `DispatcherSynchronizationContext`
+- Also tested on: .NET Framework 4.8.1 (4.8.9363) / Windows 11 (built for .NET Framework 4.8)
+  A separate MVVM sample that reproduces the article's conditions from a command confirmed the table's rows for `LoadAsync().Result` and for `await LoadAsync()` in an `async void` Click handler, with the same results as on .NET 10.
+  The "code after the inner await" column and the delay before the queued work ran were not compared.
+  The other rows of the table were not measured on .NET Framework.
+- Architecture: the table was measured with a code-behind Click handler.
+  Calling from an MVVM `ICommand` was measured only for `.Result` and `async void`, with the sample in the "Also tested on" item above, on both .NET 10 and .NET Framework 4.8.1.
+- How it was measured: for each way of waiting, a separate WPF test application was started, a window was shown, and Click was raised through `ButtonAutomationPeer.Invoke`.
+  The Click handler first queues two items of work on the UI thread (`Dispatcher.BeginInvoke`, at `Normal` priority and at `Render`, the priority used for rendering) and then waits for the asynchronous method.
+  A watchdog thread treats the handler as "stays blocked" if it has not returned after 2.5 seconds, and records the state of the `Task.Delay` and of the queued work at that moment.
+  A frozen process is terminated from outside.
+  The measurement is implemented as the `TaskResultDeadlockScene` scene in `tools/screenshot-capture`; the table is re-measured on every run, and the run fails if any result differs from the expected one.
+  On .NET Framework, only the "Also tested on" item above was run, and application models other than WPF were not tested.
 
 ---
 

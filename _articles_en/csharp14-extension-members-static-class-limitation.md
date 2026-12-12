@@ -7,33 +7,23 @@ category: C#
 excerpt: "A C# 14 extension block can target a static class like Directory, but only for static members; instance members fail with CS0721 or CS9303. Plus alternatives."
 ---
 
-## Overview
-
 This article clarifies what does and does not work when a C# 14 (.NET 10) `extension` block targets a static class such as `System.IO.Directory`.
 
-The short answer: a static class *can* be the target of an `extension` block, but only static members can be added. Declaring an instance member is a compile error.
+The short answer: a static class *can* be the target of an `extension` block, but only static members can be added.
+Declaring an instance member is a compile error.
 Which of the two you get is decided by the receiver form — whether you write the type alone or give the receiver a parameter name.
 
 The article also covers the alternatives when instance-style calls are required, and the evolution of extension member support from C# 3.0 to C# 14.
 
-{% include tables/articles/csharp14-extension-members-static-class-limitation/extension-receiver-form-matrix.en.md %}
-
-What an <code>extension</code> block can declare when the target is a static class, verified by building against .NET SDK 10.0.302 with <code>LangVersion 14.0</code>. Once the receiver has a name, the block fails with <code>CS0721</code> regardless of the members that follow.
-{: .table-caption}
-
----
-
-## Prerequisites / Environment
-
-- Language: C# 14 (`LangVersion` set to `14.0`)
-- Framework: .NET 10 (verified with SDK 10.0.302)
-- Target feature: Extension members (`extension` block syntax)
-- Reference: Classic extension methods (`this` parameter syntax)
-- Verification environment: .NET SDK 10.0.302 / Windows 11 (the compilation results in this article were obtained here)
-
 ---
 
 ## Problem
+
+{% include tables/articles/csharp14-extension-members-static-class-limitation/extension-receiver-form-matrix.en.md %}
+
+What an <code>extension</code> block can declare when the target is a static class, verified by building against .NET SDK 10.0.302 with <code>LangVersion 14.0</code>.
+Once the receiver has a name, the block fails with <code>CS0721</code> regardless of the members that follow.
+{: .table-caption}
 
 Whether an `extension` block targeting a static class compiles depends on how it is written.
 Here is the form that does not compile.
@@ -313,10 +303,6 @@ The `extension` block is available only from C# 14 (.NET 10). Anything earlier f
 
 Options A and B both require the declaring namespace to be imported at the call site. Forgetting it yields `CS0117` for A (the static call) and `CS1061` for B (the instance call), and neither obviously indicates a failed extension member lookup.
 
----
-
-## Comparing the Options
-
 | Approach | Call form | Pros | Cons | Best suited for |
 |---|---|---|---|---|
 | Static extension member (Option A) | `Directory.DeleteIfExists(path)` | Looks identical to the standard API | C# 14 or later only; a missing `using` is easy to misdiagnose | Filling gaps in a static class API on C# 14 or later |
@@ -325,7 +311,7 @@ Options A and B both require the declaring namespace to be imported at the call 
 
 ---
 
-## Notes
+## Operators, and what C# 13 and earlier extension methods cannot do
 
 - An `extension` block that extends a static class cannot contain user-defined operators (`CS9321`).
   An operator must take the extended type as a parameter, and a static class cannot be one.
@@ -349,13 +335,21 @@ Adding a member such as `Directory.DeleteIfExists(...)` to a static class first 
 
 ---
 
-## Summary
+## Choose Option A, B, or C by call form and target version
 
 Targeting a static class with an `extension` block is possible.
 What is not possible is adding an instance member: naming the receiver turns the static class into a parameter type, which produces `CS0721`.
 
 The deciding factors are the call form and the target version.
 Option A matches the standard API's shape, Option B unifies on instance-style calls, and Option C covers C# 13 or earlier.
+
+---
+
+## Environment tested
+
+- Tested on: .NET SDK 10.0.302 (`LangVersion` set to `14.0`) / Windows 11
+- Target control / feature: extension members (`extension` block syntax), compared with classic extension methods (`this` parameter syntax)
+- How it was measured: the two tables in the Problem and Cause sections were obtained with the `ExtensionReceiverMatrixScene` scene in `tools/screenshot-capture`, by actually building each combination of receiver form and member kind.
 
 ---
 
