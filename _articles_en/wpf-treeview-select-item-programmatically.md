@@ -8,23 +8,10 @@ excerpt: "TreeView.SelectedItem cannot be assigned or data-bound: the selection 
 image: /images/articles/wpf-treeview-select-item-programmatically/treeview-select-from-viewmodel.png
 ---
 
-## Overview
-
 Jumping to a folder returned by a search, restoring the node selected in the previous session, selecting a newly added item — any screen built around a `TreeView` eventually needs to select an arbitrary node from code.
 Writing `treeView.SelectedItem = node;` — the pattern that works for `ListBox` and `DataGrid` — fails to compile, and binding the property in XAML breaks the build in an ordinary project.
-
 This article explains how the restriction follows from the way `TreeView` stores its selection, and presents two ways to request a selection from code, combined with an attached behavior that controls scroll position and focus.
-The behaviors and exception types summarized in the tables were all observed by running the code on .NET 10 / Windows 11.
-
----
-
-## Prerequisites / Environment
-
-- Framework: .NET 6 or later / WPF (behavior verified on .NET 10 / Windows 11)
-- Language: C# 9 or later / XAML (the samples use collection expressions, a C# 12 feature, and assume nullable reference types are enabled; on C# 11 or earlier, replace `[]` with a target-typed `new()`)
-- Target controls: `TreeView` / `TreeViewItem` / `HierarchicalDataTemplate`
-- Architecture: MVVM (selection state owned by the view model) and code-behind that manipulates containers directly
-- Other constraints: `TreeView` does not virtualize by default; differences under virtualization are covered in Notes
+It targets WPF on .NET 6 or later with C# 9 or later; the samples use collection expressions, a C# 12 feature, and assume nullable reference types are enabled.
 
 ---
 
@@ -141,6 +128,10 @@ How `ItemsControl` switches the `DataContext` of a container to its data item is
 ---
 
 ## Implementation
+
+On C# 11 or earlier, replace the collection expression `[]` with a target-typed `new()`.
+`TreeView` does not virtualize by default.
+Differences under virtualization are covered in "Pitfalls: Scrolling, Expanding Ancestors, How the Setter Is Written, Exclusivity, Virtualization, and More."
 
 The node view model carries display data plus the selection state, the expansion state, and a reference to its parent.
 The parent reference is used to expand every ancestor so the target becomes visible.
@@ -323,7 +314,7 @@ Running the XAML and the code above and calling `SelectAndReveal` on `drivers`, 
 
 ---
 
-## Notes
+## Pitfalls: Scrolling, Expanding Ancestors, How the Setter Is Written, Exclusivity, Virtualization, and More
 
 - **Selecting a node does not scroll it into view.**
 In a `TreeView` holding 200 nodes, selecting one near the end left the `ScrollViewer`'s `VerticalOffset` at `0`.
@@ -414,7 +405,7 @@ Since the number of calls grows with the depth of the path, confine the calls to
 
 ---
 
-## Summary
+## Request Selection Through IsSelected and Choose the Approach by Screen Design
 
 `TreeView.SelectedItem` is read-only not as an implementation shortcut, but because the selection state belongs to `TreeViewItem`.
 Selecting from code means making the container for the target node exist and setting its `IsSelected` to `true`.
@@ -433,6 +424,16 @@ Being independent of how selection is requested, it combines with either approac
 - **Virtualized trees:**
 Off-screen nodes have no containers, so an implementation that assumes direct container access does not work without extra machinery.
 Standardize on the two-way binding approach.
+
+---
+
+## Environment tested
+
+- Tested on: .NET 10 / Windows 11
+- Target control / feature: `TreeView` / `TreeViewItem` / `HierarchicalDataTemplate`
+- Architecture: MVVM (selection state owned by the view model) and code-behind that manipulates containers directly
+- How it was measured: the two tables and the screenshot were measured with the `TreeViewSelectItemScene` scene in `tools/screenshot-capture`.
+  The behaviors and exception types summarized in the tables were all observed by running the code on .NET 10 / Windows 11.
 
 ---
 
