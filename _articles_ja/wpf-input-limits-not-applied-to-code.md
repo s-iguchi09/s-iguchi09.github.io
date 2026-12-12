@@ -32,7 +32,7 @@ image: /images/articles/wpf-input-limits-not-applied-to-code/input-limits-by-pat
 ```
 
 名前は 50 文字まで、配送日は期間内、音量は 0〜100 の 10 刻み、という意図である。
-`DisplayDateStart` と `DisplayDateEnd` は既定で双方向にバインドされ、受付期間を読み取り専用のプロパティで持つと、既定のバインドは、`DataContext` を設定した時点か、ウィンドウを表示した時点の遅いほうで `InvalidOperationException` になる（3 つ目の表、「エラーの出方・PasswordBox・DatePicker・無効なタブ・Slider・受付期間のバインド」の節）。
+`DisplayDateStart` と `DisplayDateEnd` は既定で双方向にバインドされ、受付期間を読み取り専用のプロパティで持つと、`DataContext` 経由の既定のバインドは、`DataContext` を設定した時点か、ウィンドウを表示した時点の遅いほうで `InvalidOperationException` になる（3 つ目の表、「エラーの出方・PasswordBox・DatePicker・無効なタブ・Slider・受付期間のバインド」の節）。
 そのため、ビューモデルから渡すだけの受付期間には `Mode=OneWay` を指定している。
 キーボードやカレンダーで操作している限り、この画面はおおむね意図どおりに動く。
 51 文字目は入らず、期間外の日付はカレンダーで選べず、スライダーは 10 刻みで動く。

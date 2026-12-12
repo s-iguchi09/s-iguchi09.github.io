@@ -134,7 +134,7 @@ public static partial class TextBoxHelper
         }
     }
 
-    // Public so that it can be called again after the template is replaced (see "Fully replaced templates, omitted BasedOn, ThemeMode switches, and restoring the button" below).
+    // Public so that it can be called again after the template is replaced (see "Fully replaced templates, omitted BasedOn, ThemeMode switches, and no code to show the button again" below).
     public static void HideClearButtonPart(TextBox textBox)
     {
         textBox.ApplyTemplate();
@@ -292,7 +292,7 @@ It gives complete control over the structure at the cost of far more markup. Tha
 
 ---
 
-## Fully replaced templates, omitted BasedOn, ThemeMode switches, and restoring the button
+## Fully replaced templates, omitted BasedOn, ThemeMode switches, and no code to show the button again
 
 - A `TextBox` whose control template has been fully replaced may not contain a clear-button part. In that case, remove the button element itself within the replaced template.
 - The implementations above only hide the button when `True` is set and do not include logic to restore it dynamically. If toggling on and off at runtime is required, add a branch that restores `Visibility` and the handler registrations.

@@ -134,7 +134,7 @@ public static partial class TextBoxHelper
         }
     }
 
-    // テンプレートが差し替わった後にもう一度呼べるよう public にしている（後述の「テンプレートの全面差し替え・BasedOn の省略・ThemeMode の切り替えと、再表示への戻し方」を参照）。
+    // テンプレートが差し替わった後にもう一度呼べるよう public にしている（後述の「テンプレートの全面差し替え・BasedOn の省略・ThemeMode の切り替えと、再表示の処理が無いこと」を参照）。
     public static void HideClearButtonPart(TextBox textBox)
     {
         textBox.ApplyTemplate();
@@ -292,7 +292,7 @@ XAML 側では、対象の `TextBox` に `SingleLineHideClear` を付与する�
 
 ---
 
-## テンプレートの全面差し替え・BasedOn の省略・ThemeMode の切り替えと、再表示への戻し方
+## テンプレートの全面差し替え・BasedOn の省略・ThemeMode の切り替えと、再表示の処理が無いこと
 
 - コントロールテンプレートを全面差し替えした `TextBox` にはクリアボタンのパーツが存在しない場合がある。その際は差し替えたテンプレート内でボタン要素自体を除く。
 - 上記実装は `True` 設定時に非表示化するのみで、動的に再表示へ戻す処理は含まない。実行時にオン・オフを切り替える要件があれば、`Visibility` やハンドラー登録を元に戻す分岐を追加する。

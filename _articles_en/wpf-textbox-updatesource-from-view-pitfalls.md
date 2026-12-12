@@ -345,7 +345,7 @@ The separate question of *when* the update fires (choosing among `LostFocus` / `
 ## Environment tested
 
 - Tested on: .NET 10 / Windows 11
-- Target control / feature: two-way binding on `TextBox.Text` (`Mode=TwoWay` / `OneWayToSource`)
+- Target control / feature: `Mode=TwoWay` bindings on `TextBox.Text`, and `OneWayToSource` bindings, which update only from the target to the source
 - Architecture: MVVM (a ViewModel property bound to a `TextBox` in the View)
 - How it was measured: the two tables in the Cause / Background and Implementation sections were measured with the `UpdateSourcePitfallScene` scene in `tools/screenshot-capture`.
 

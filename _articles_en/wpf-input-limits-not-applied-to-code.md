@@ -33,7 +33,7 @@ The screen has these input limits.
 ```
 
 The intent is a name of at most 50 characters, a delivery date within the period, and a volume from 0 to 100 in steps of 10.
-`DisplayDateStart` and `DisplayDateEnd` bind two-way by default, and when the period is held in read-only properties, the default binding throws `InvalidOperationException` when the `DataContext` is set or when the window is shown, whichever comes later (the third table, under "Error display, PasswordBox, DatePicker, disabled tabs, Slider, and binding the accepted period").
+`DisplayDateStart` and `DisplayDateEnd` bind two-way by default, and when the period is held in read-only properties, the default binding through the `DataContext` throws `InvalidOperationException` when the `DataContext` is set or when the window is shown, whichever comes later (the third table, under "Error display, PasswordBox, DatePicker, disabled tabs, Slider, and binding the accepted period").
 The bindings that only pass the period from the view model therefore specify `Mode=OneWay`.
 As long as the user works with the keyboard and the calendar, the screen mostly behaves as intended.
 The 51st character is not accepted, dates outside the period cannot be picked in the calendar, and the slider moves in steps of 10.

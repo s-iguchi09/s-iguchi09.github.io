@@ -344,7 +344,7 @@ MVVM を保ったまま送信ボタンで複数入力を一括確定するには
 ## 検証した環境
 
 - 検証環境: .NET 10 / Windows 11
-- 対象コントロール・機能: `TextBox.Text` の双方向バインディング（`Mode=TwoWay` / `OneWayToSource`）
+- 対象コントロール・機能: `TextBox.Text` の `Mode=TwoWay` のバインディングと、ターゲットからソースへの単方向の `OneWayToSource` のバインディング
 - アーキテクチャ: MVVM（ViewModel のプロパティを View の `TextBox` へバインド）
 - 計測の方法: 「原因・背景」と「実装例」の節の 2 つの表は、`tools/screenshot-capture` の `UpdateSourcePitfallScene` で計測した。
 

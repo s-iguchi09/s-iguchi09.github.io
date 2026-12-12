@@ -10,8 +10,8 @@ image: /images/articles/wpf-collectionviewsource-filter-not-refreshing/collectio
 
 Screens that narrow a list by a condition, such as an inventory grid or a list filtered through a search box, are commonly built with `ICollectionView.Filter`.
 The display is correct immediately after the filter is assigned, yet later changes to item values or to the search condition leave the list showing stale contents.
-This article isolates which operations re-evaluate the filter and which do not.
-It then compares three approaches — full re-evaluation through `ICollectionView.Refresh`, incremental re-evaluation through `ICollectionViewLiveShaping`, and building a filtered collection by hand — in terms of re-evaluation cost, notification granularity, and the effect on selection state.
+The cause is not the predicate: by default, a property change on an item is not among the triggers that re-evaluate the filter.
+This article isolates which operations re-evaluate the filter and which do not, and then compares three approaches — full re-evaluation through `ICollectionView.Refresh`, incremental re-evaluation through `ICollectionViewLiveShaping`, and building a filtered collection by hand — in terms of re-evaluation cost, notification granularity, and the effect on selection state.
 It targets WPF on .NET 6 or later, and the samples use collection expressions (C# 12 or later) and assume nullable reference types are enabled.
 
 ---
