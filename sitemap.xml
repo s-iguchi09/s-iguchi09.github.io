@@ -1097,7 +1097,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/linq-backport-netframework-to-net8/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/linq-backport-netframework-to-net8/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/linq-backport-netframework-to-net8/linq-todictionary-without-selectors.png</image:loc></image:image>
-    <lastmod>2026-11-25T07:11:47Z</lastmod>
+    <lastmod>2026-12-12T14:52:44Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1108,7 +1108,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/linq-backport-netframework-to-net8/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/linq-backport-netframework-to-net8/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/linq-backport-netframework-to-net8/linq-todictionary-without-selectors.png</image:loc></image:image>
-    <lastmod>2026-11-25T07:11:47Z</lastmod>
+    <lastmod>2026-12-12T14:52:44Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1428,7 +1428,7 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-datatemplate-parent-datacontext-binding/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-datatemplate-parent-datacontext-binding/datacontext-scope-and-popup-boundary.svg</image:loc></image:image>
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-datatemplate-parent-datacontext-binding/datatemplate-parent-binding.png</image:loc></image:image>
-    <lastmod>2026-10-19T22:44:57Z</lastmod>
+    <lastmod>2026-12-12T14:52:44Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1440,7 +1440,7 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-datatemplate-parent-datacontext-binding/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-datatemplate-parent-datacontext-binding/datacontext-scope-and-popup-boundary.svg</image:loc></image:image>
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-datatemplate-parent-datacontext-binding/datatemplate-parent-binding.png</image:loc></image:image>
-    <lastmod>2026-10-19T22:44:57Z</lastmod>
+    <lastmod>2026-12-12T14:52:44Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1552,7 +1552,7 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-fluent-thememode-runtime-switch/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-fluent-thememode-runtime-switch/switched-main-window.png</image:loc></image:image>
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-fluent-thememode-runtime-switch/switched-pinned-window.png</image:loc></image:image>
-    <lastmod>2026-10-03T12:42:15Z</lastmod>
+    <lastmod>2026-12-12T14:52:44Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1564,7 +1564,7 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-fluent-thememode-runtime-switch/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-fluent-thememode-runtime-switch/switched-main-window.png</image:loc></image:image>
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-fluent-thememode-runtime-switch/switched-pinned-window.png</image:loc></image:image>
-    <lastmod>2026-10-03T12:42:15Z</lastmod>
+    <lastmod>2026-12-12T14:52:44Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1639,7 +1639,7 @@
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-label-underscore-issue/label-underscore-rendering.png</image:loc></image:image>
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-label-underscore-issue/label-underscore-affected-controls.png</image:loc></image:image>
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-label-underscore-issue/label-underscore-workarounds.png</image:loc></image:image>
-    <lastmod>2026-10-03T12:42:15Z</lastmod>
+    <lastmod>2026-12-12T14:52:44Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1652,7 +1652,7 @@
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-label-underscore-issue/label-underscore-rendering.png</image:loc></image:image>
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-label-underscore-issue/label-underscore-affected-controls.png</image:loc></image:image>
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-label-underscore-issue/label-underscore-workarounds.png</image:loc></image:image>
-    <lastmod>2026-10-03T12:42:15Z</lastmod>
+    <lastmod>2026-12-12T14:52:44Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1749,7 +1749,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-memory-leak-binding-non-inpc-source/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-memory-leak-binding-non-inpc-source/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-memory-leak-binding-non-inpc-source/binding-non-inpc-reference-path.svg</image:loc></image:image>
-    <lastmod>2026-10-31T21:29:29Z</lastmod>
+    <lastmod>2026-12-12T14:52:44Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1760,7 +1760,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-memory-leak-binding-non-inpc-source/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-memory-leak-binding-non-inpc-source/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-memory-leak-binding-non-inpc-source/binding-non-inpc-reference-path.svg</image:loc></image:image>
-    <lastmod>2026-10-31T21:29:29Z</lastmod>
+    <lastmod>2026-12-12T14:52:44Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -2036,7 +2036,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://s-iguchi09.github.io/articles/wpf-task-result-deadlock-synchronizationcontext/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-task-result-deadlock-synchronizationcontext/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-task-result-deadlock-synchronizationcontext/" />
-    <lastmod>2026-10-19T22:44:57Z</lastmod>
+    <lastmod>2026-12-12T14:52:44Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -2046,7 +2046,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://s-iguchi09.github.io/articles/wpf-task-result-deadlock-synchronizationcontext/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-task-result-deadlock-synchronizationcontext/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-task-result-deadlock-synchronizationcontext/" />
-    <lastmod>2026-10-19T22:44:57Z</lastmod>
+    <lastmod>2026-12-12T14:52:44Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
