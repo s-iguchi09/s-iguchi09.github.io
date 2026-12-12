@@ -386,7 +386,7 @@ var query = numbers.CountBy(n => n);
 
 - 検証環境: .NET 10 / Windows 11
 - 追検証: .NET SDK 10.0.404 / Linux（`net8.0` 向けのビルドで `CountBy` の結果がポリフィルから返ることと、`Dispose` が呼ばれる時点）
-- 対象コントロール・機能: LINQ の 3 メソッド（CountBy / AggregateBy / Index）と各オーバーロード
+- 対象コントロール・機能: LINQ の 3 メソッド（CountBy / AggregateBy / Index）
 - 計測の方法: ポリフィルと本家の突き合わせの表と、図は、`tools/screenshot-capture` の `LinqBackportNet9Scene` で取得した。
   集計結果のキーの並び順は API として保証されておらず、実装が違えば食い違い得る。
   そこで `net48`（ポリフィル）と `net10.0`（本家）で同じ入力を集計し、値だけでなく並び順まで比べた。

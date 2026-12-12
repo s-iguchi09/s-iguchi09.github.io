@@ -336,7 +336,7 @@ Since key enumeration order is not guaranteed by the API, as noted above, making
 
 ---
 
-## Re-aggregation of Lazy Results, `notnull` Keys, `CountBy` Overflow, and the `Index` Tuple Order and Name Clash
+## Re-aggregation of Lazy Results, `notnull` Keys, `CountBy` Overflow, and the `Index` Tuple Order and Type Name
 
 - **Results are lazy sequences and re-aggregate on every enumeration**: the return value is not a `Dictionary` but a deferred sequence. Materialize with `.ToList()` or `.ToDictionary()` when the result is used more than once; otherwise each enumeration re-walks and re-aggregates the source.
 - **Key types are `notnull`**: the polyfill carries the built-in `where TKey : notnull` constraint, and a runtime `null` key throws `ArgumentNullException` at enumeration. To aggregate data with `null` keys, map them first (e.g. `?? "(none)"`).
@@ -386,7 +386,7 @@ For codebases that routinely aggregate large data sets by key on .NET Framework,
 
 - Tested on: .NET 10 / Windows 11
 - Also tested on: .NET SDK 10.0.404 / Linux (that a `net8.0` build returns the `CountBy` result from the polyfill, and when `Dispose` is called)
-- Target control / feature: LINQ `CountBy`, `AggregateBy`, `Index` and their overloads
+- Target control / feature: LINQ `CountBy`, `AggregateBy`, and `Index`
 - How it was measured: the parity table and the figure come from the `LinqBackportNet9Scene` scene in `tools/screenshot-capture`.
   The API does not guarantee the order of keys in the aggregated result, so two implementations may disagree on it.
   The same input was therefore aggregated on `net48` (polyfill) and `net10.0` (BCL) and compared down to the key order, not just the values.
