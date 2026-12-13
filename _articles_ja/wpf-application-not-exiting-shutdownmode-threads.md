@@ -17,6 +17,10 @@ WPF アプリケーションの開発で頻繁に起きる状況である。
 
 ## 問題
 
+> **筆者のメモ：**
+> 自作の TreePaste はタスクトレイに常駐するため、`ShutdownMode` を `OnExplicitShutdown` にし、トレイの終了メニューから `Shutdown()` を呼んでいる。
+> 自作の FlatFileList では、ファイルの前回保存日時を読み込むスレッドに `IsBackground = true` を付けている。
+
 掲載するコードは記事の主題に関わる部分だけを抜き出している。
 `Trace` は `System.Diagnostics`、`Thread` と `ManualResetEventSlim` と `ApartmentState` は `System.Threading`、`Application` と `Window` と `ExitEventArgs` は `System.Windows`、`Dispatcher` は `System.Windows.Threading` にある。
 

@@ -17,6 +17,9 @@ image: /images/articles/wpf-collectionviewsource-filter-not-refreshing/collectio
 
 ## 問題
 
+> **筆者のメモ：**
+> 自作の FlatFileList では、`CollectionViewSource` の `Filter` イベントで行を絞り込み、絞り込みの有無の切り替えなど項目の外の状態が変わったときに `View.Refresh()` を呼んでいる。
+
 在庫がある商品だけを一覧に出す画面を想定する。
 商品は在庫数 `Stock` を持ち、その値は補充や出荷で変化する。
 

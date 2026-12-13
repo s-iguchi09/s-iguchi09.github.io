@@ -17,6 +17,9 @@ It targets WPF (confirmed on .NET 10 and .NET Framework 4.8), and the code sampl
 
 ## Problem
 
+> **Author's note:**
+> FlatFileList, the author's own app, uses a converter that takes an enum value through `ConverterParameter` so that `RadioButton` controls can select the comparison condition (an enum) for date filters.
+
 The code samples use the following namespaces and XAML prefix.
 
 - Namespaces: `System`, `System.ComponentModel`, `System.Globalization`, `System.Windows.Data`

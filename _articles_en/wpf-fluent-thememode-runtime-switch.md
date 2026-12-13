@@ -18,6 +18,9 @@ It targets WPF on .NET 9 or later (`net9.0-windows` or later; `ThemeMode` was ad
 
 ## Problem
 
+> **Author's note:**
+> FlatFileList and TreePaste, the author's own apps, set `ThemeMode="System"` on `Application` to follow the Windows light or dark setting.
+
 The following XAML places text that references a Fluent brush through both `DynamicResource` and `StaticResource`, alongside standard controls that receive Fluent styles.
 With the whole app set to Light, two windows with the same content are open.
 

@@ -16,6 +16,9 @@ WPF で列挙体の値を選ばせる UI は、`RadioButton.IsChecked` をコン
 
 ## 問題
 
+> **筆者のメモ：**
+> 自作の FlatFileList では、日時で絞り込むときの比較条件（enum）を `RadioButton` で選ぶために、`ConverterParameter` に enum の値を渡すコンバーターを使っている。
+
 コード例は次の名前空間と XAML の接頭辞を使う。
 
 - 名前空間: `System`、`System.ComponentModel`、`System.Globalization`、`System.Windows.Data`

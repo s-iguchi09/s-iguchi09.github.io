@@ -18,6 +18,9 @@ It targets WPF on .NET 6 or later, and the samples use collection expressions (C
 
 ## Problem
 
+> **Author's note:**
+> FlatFileList, the author's own app, filters rows with the `Filter` event of `CollectionViewSource`, and calls `View.Refresh()` when state outside the items changes, such as turning filtering on or off.
+
 Consider a screen that lists only products that are in stock.
 Each product carries a `Stock` count that changes as goods are restocked or shipped.
 

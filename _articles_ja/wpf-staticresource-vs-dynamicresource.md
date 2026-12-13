@@ -17,6 +17,9 @@ WPF のリソース参照には `StaticResource` と `DynamicResource` の2種�
 
 ## 問題
 
+> **筆者のメモ：**
+> 自作の FlatFileList では、テーマで変わる文字色や背景色を、`TextFillColorPrimaryBrush` などの Fluent のキーで `DynamicResource` 参照している。
+
 アプリ実行中に `ResourceDictionary` のエントリを変更したにもかかわらず、コントロールの外観が変わらないケースがある。
 
 たとえば、以下のように `Window.Resources` に定義した `SolidColorBrush` をコードから差し替えても、ボタンの背景色は変化しない。

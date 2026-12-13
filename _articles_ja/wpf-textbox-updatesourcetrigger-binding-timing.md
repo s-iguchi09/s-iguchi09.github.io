@@ -17,6 +17,9 @@ WPF の双方向バインディングでは、`TextBox` に入力した文字が
 
 ## 問題
 
+> **筆者のメモ：**
+> 自作の FlatFileList では、ファイル名などで絞り込む `TextBox` に `UpdateSourceTrigger=PropertyChanged` を指定し、フォーカスを外さなくても入力が絞り込みに使われるようにしている。
+
 ViewModel のプロパティに `TextBox` をバインドし、その値を使う「保存」ボタンや別の `TextBlock` を用意する。
 ユーザーが `TextBox` に文字を入力し、まだ入力欄にカーソルがある状態で、フォーカスを移動させない操作(後述の `Focusable="False"` のボタンなど)で確定すると、ViewModel 側のプロパティには**入力前の古い値**が入っている。
 

@@ -16,6 +16,9 @@ It targets WPF on .NET 6 or later (the same applies to .NET Framework 4.5 and la
 
 ## Problem
 
+> **Author's note:**
+> FlatFileList, the author's own app, collects file information on a background thread, holds it until a batch accumulates, and then adds the batch to the UI-thread collection with `Dispatcher.Invoke`.
+
 Modifying a bound collection directly from a background thread raises an exception.
 The following example adds items to an `ObservableCollection<T>` from work started with `Task.Run`.
 `File.ReadLines` (from `System.IO`) is used as a stand-in data source; it enumerates a file's lines lazily.

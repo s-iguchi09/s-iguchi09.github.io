@@ -18,6 +18,9 @@ It targets .NET 8 (C# 12) with MVVM (a ViewModel property bound to a `TextBox` i
 
 ## Problem
 
+> **Author's note:**
+> FlatFileList, the author's own app, sets `UpdateSourceTrigger=PropertyChanged` on the `TextBox` controls that filter by file name and other fields, so that the input is used for filtering without moving focus away.
+
 Bind a `TextBox` to a ViewModel property, and add a "Save" button or another `TextBlock` that consumes that value.
 When the user types into the `TextBox` and, while the caret is still in the field, commits through an interaction that does not move focus away from the field (such as the `Focusable="False"` button below), the ViewModel property still holds the **old value from before the edit**.
 

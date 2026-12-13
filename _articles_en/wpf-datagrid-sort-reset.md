@@ -15,6 +15,9 @@ It targets WPF on .NET Framework 4.8 and .NET 6 or later, and requires C# 9 or l
 
 ## Problem
 
+> **Author's note:**
+> FlatFileList, the author's own app, attaches a Behavior to its `DataGrid` that resets the sort, so that clicking a column header cycles through ascending, descending, and unsorted.
+
 In WPF `DataGrid`, production requirements often include a command that resets current sorting back to the initial state.  
 Default user interaction alone may not provide a consistent reset timing across screens.
 
