@@ -17,6 +17,10 @@ image: /images/articles/wpf-fluent-theme-custom-style-not-applied/implicit-style
 
 ## 問題
 
+> **筆者のメモ：**
+> 自作の FlatFileList では、`App.xaml` の `Application.Resources` 直下に、`DefaultTextBoxStyle` と `DefaultCheckBoxStyle` を `BasedOn` で継承したスタイルを置いている。
+> 「App.xaml の構成を変えられない場合」の書き方にあたる。
+
 `<Style TargetType="Button">` のような**暗黙スタイル**は、書いた本人が意識しないままこの状態に陥る代表例である。
 `Style="{x:Null}"` でスタイルの適用そのものを外した場合も、同じく旧外観のままである。
 

@@ -16,6 +16,9 @@ WPF で `ItemsControl` にバインドした `ObservableCollection<T>` を、UI 
 
 ## 問題
 
+> **筆者のメモ：**
+> 自作の FlatFileList では、バックグラウンドで集めたファイルの情報をある程度ためてから、`Dispatcher.Invoke` で UI スレッドのコレクションへまとめて追加している。
+
 バインド済みのコレクションを、バックグラウンドスレッドから直接変更すると例外が送出される。
 以下は、`Task.Run` で開始した処理の中から `ObservableCollection<T>` に要素を追加する例である。
 データ供給元には `System.IO` の `File.ReadLines` を用いており、ファイルの各行を遅延列挙する。

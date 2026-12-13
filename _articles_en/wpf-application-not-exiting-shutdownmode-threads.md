@@ -18,6 +18,10 @@ It targets WPF on .NET 6 or later, and all code shown uses syntax valid from C# 
 
 ## Problem
 
+> **Author's note:**
+> TreePaste, the author's own app, stays in the notification area, so it sets `ShutdownMode` to `OnExplicitShutdown` and calls `Shutdown()` from the tray's exit menu.
+> FlatFileList, another of the author's apps, sets `IsBackground = true` on the threads that load each file's last-saved time.
+
 The code below is reduced to the parts relevant to the topic.
 `Trace` lives in `System.Diagnostics`; `Thread`, `ManualResetEventSlim` and `ApartmentState` in `System.Threading`; `Application`, `Window` and `ExitEventArgs` in `System.Windows`; and `Dispatcher` in `System.Windows.Threading`.
 

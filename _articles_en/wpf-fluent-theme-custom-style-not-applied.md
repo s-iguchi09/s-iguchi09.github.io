@@ -18,6 +18,10 @@ It targets WPF on .NET 9 / .NET 10 (`net9.0-windows` / `net10.0-windows`) on Win
 
 ## Problem
 
+> **Author's note:**
+> FlatFileList, the author's own app, places styles directly under `Application.Resources` in `App.xaml` that inherit `DefaultTextBoxStyle` and `DefaultCheckBoxStyle` through `BasedOn`.
+> This corresponds to the alternative for when the App.xaml structure cannot change.
+
 An **implicit style** such as `<Style TargetType="Button">` is the most common way an application ends up in that state without the author noticing.
 Setting `Style="{x:Null}"` to opt out of style application leaves the same legacy look.
 

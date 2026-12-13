@@ -18,6 +18,7 @@ docs/rules/
     ├── common.md           # 技術記事作成 共通ガイドライン（記事関連スキル共通の土台）
     ├── structures.md        # 記事の構成型（骨格の選び方）
     ├── guidelines.md        # 執筆方針・文体ルール
+    ├── author-notes.md      # 筆者のメモの書き方と、根拠にできる題材の一覧
     ├── template-ja.md       # 日本語記事テンプレート（構成型 1 の雛形）
     ├── template-en.md       # 英語記事テンプレート（構成型 1 の雛形）
     └── review-checklist.md  # 公開前レビューチェックリスト

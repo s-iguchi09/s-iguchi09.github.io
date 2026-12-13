@@ -18,6 +18,9 @@ The samples assume nullable reference types are enabled; on C# 7 or earlier, dro
 
 ## Problem
 
+> **Author's note:**
+> TreePaste, the author's own app, forwards the `CanExecuteChanged` of its own `RelayCommand` to `CommandManager.RequerySuggested`, and calls `CommandManager.InvalidateRequerySuggested()` when view model state changes, such as whether a copy is in progress.
+
 Consider binding a view model command to `Button.Command` and driving the enabled state from `CanExecute`.
 The samples use the `System` and `System.Windows.Input` namespaces.
 The following code intends to enable a save button only when a name has been entered.

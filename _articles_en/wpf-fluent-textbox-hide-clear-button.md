@@ -17,6 +17,9 @@ Because the part name differs on `.NET 9`, that difference and the corresponding
 
 ## Problem
 
+> **Author's note:**
+> FlatFileList, the author's own app, hides the clear button of Fluent-themed `TextBox` controls with an attached property that collapses the named part `DeleteButton`, as in Approach 1.
+
 A Fluent-themed `TextBox` automatically shows the clear button defined in its template when keyboard focus enters it.
 This element does not exist in the standard theme (Aero2), so it appears unexpectedly after switching themes.
 On a screen that already provides a "×" button or a command to clear the input value, a button with the same function is duplicated and layout consistency is lost.

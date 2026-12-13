@@ -17,6 +17,9 @@ It applies to WPF on .NET 6 or later (C#), with either MVVM or code-behind.
 
 ## Problem
 
+> **Author's note:**
+> FlatFileList, the author's own app, references text and background colors that change with the theme through `DynamicResource`, using Fluent keys such as `TextFillColorPrimaryBrush`.
+
 Replacing an entry in a `ResourceDictionary` at runtime does not always cause the associated control to update its appearance.
 
 For example, the following XAML defines a `SolidColorBrush` as a `StaticResource`, and the code-behind replaces it at runtime.

@@ -17,6 +17,9 @@ WPF の MVVM では、ボタンを ViewModel の `ICommand` にバインドし�
 
 ## 問題
 
+> **筆者のメモ：**
+> 自作の TreePaste では、自前の `RelayCommand` の `CanExecuteChanged` を `CommandManager.RequerySuggested` へ委譲し、コピー中かどうかなど ViewModel の状態が変わったときに `CommandManager.InvalidateRequerySuggested()` を呼んでいる。
+
 `Button.Command` に ViewModel のコマンドをバインドし、`CanExecute` に入力状態を反映する構成を考える。
 コード例は `System` と `System.Windows.Input` の名前空間を使う。
 以下は、名前の入力有無で保存ボタンの有効・無効を切り替える意図のコードである。

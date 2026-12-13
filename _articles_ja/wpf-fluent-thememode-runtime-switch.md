@@ -17,6 +17,9 @@ image: /images/articles/wpf-fluent-thememode-runtime-switch/switched-main-window
 
 ## 問題
 
+> **筆者のメモ：**
+> 自作の FlatFileList と TreePaste では、`Application` に `ThemeMode="System"` を置き、Windows のライト・ダークの設定に合わせている。
+
 次の XAML は、Fluent のブラシを `DynamicResource` と `StaticResource` の両方で参照するテキストと、Fluent のスタイルが当たる標準コントロールを並べたものである。
 アプリ全体を Light にした状態で、同じ内容のウィンドウを 2 枚開いておく。
 

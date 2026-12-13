@@ -17,6 +17,9 @@ It targets .NET Framework 4.x and .NET 5 or later, and it is Windows only becaus
 
 ## Problem
 
+> **Author's note:**
+> FlatFileList, the author's own app, uses an `IComparer<string>` that calls `StrCmpLogicalW` to sort its file-name column in the same order as Windows Explorer.
+
 The goal is simply to sort file names or key strings in ascending order, yet the default sort produces an order different from Explorer.
 
 ```csharp
