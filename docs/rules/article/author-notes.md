@@ -69,19 +69,19 @@
 | `ObservableCollection` にまとめて追加し、変更通知を 1 回（`Reset`）にする | FlatFileList `Utilities/RangeObservableCollection.cs` | 検索結果のファイルを一括で追加するコレクションとして使っている |
 | `DataGrid` の列やコンテキストメニューから ViewModel へバインドする（`Freezable` の BindingProxy） | FlatFileList `BindingProxy.cs`・`MainWindow.xaml` | セルのボタンのコマンドを BindingProxy 経由でバインドしている |
 | `TextBox` のプレースホルダーを添付プロパティで出す | FlatFileList `Helpers/TextBoxHelper.Placeholder.cs` | 日時で絞り込む入力欄に、入力の形式をプレースホルダーとして出している |
-| マウスホイール 1 回で `DataGrid` を 1 行ずつスクロールする | FlatFileList `Behaviors/LineWheelScrollBehavior.cs` | ホイールの向きに応じて `ScrollViewer.LineUp` と `LineDown` を呼ぶ Behavior を付けている |
+| マウスホイール 1 回で `ItemsControl` を 1 行ずつスクロールする | FlatFileList `Behaviors/LineWheelScrollBehavior.cs`・`AboutWindow.xaml` | ホイールの向きに応じて `ScrollViewer.LineUp` と `LineDown` を呼ぶ Behavior を、ライセンス一覧の `ListBox` に付けている |
 | `DataGrid` で表示中の行を求め、その行を優先して処理する | FlatFileList `Behaviors/DataGridVisibleItemsBehavior.cs`・`Datas/LastSaveTimeLoader.cs` | 表示中の行の前回保存日時を優先して読み込んでいる |
 | Behavior でフォルダー選択ダイアログを開き、選んだパスをバインドする | FlatFileList `Behaviors/FolderSelectBehavior.cs` | 検索するフォルダーを選ぶボタンに付けている |
 | ドキュメントの「前回保存日時」を Windows プロパティシステム（`IPropertyStore`）から読む | FlatFileList `Utilities/Shell32/DocumentDateSavedReader.cs` | `System.Document.DateSaved` を読み出している |
 | エクスプローラーのプロパティダイアログを開く（`SHObjectProperties`） | FlatFileList `Utilities/Shell32/ShellObjectProperties.cs` | 一覧のファイルやフォルダーのプロパティを開くのに使っている |
 | ユーザー設定を JSON で、一時ファイルに書いてから置き換えて保存する | FlatFileList `Utilities/UserSettingsStore.cs` | 書き込み途中の異常終了でファイルが壊れないようにしている |
 | `Popup` の開閉を Behavior で操作する | FlatFileList `Behaviors/PopupBehavior.cs` | 日時の比較条件を選ぶポップアップを、選んだときに閉じている |
-| グローバルホットキーを `RegisterHotKey` で登録する | TreePaste `Interop/Win32Api.cs`・`Views/MainWindow.xaml.cs` | ホットキーを登録し、ウィンドウメッセージのフックで `WM_HOTKEY` を受けている |
+| グローバルホットキーを `RegisterHotKey` で登録する | TreePaste `Infrastructure/Win32Api.cs`・`Views/MainWindow.xaml.cs` | ホットキーを登録し、ウィンドウメッセージのフックで `WM_HOTKEY` を受けている |
 | `Mutex` で多重起動を防ぐ | TreePaste `App.xaml.cs` | 名前付きの `Mutex` で 2 つ目の起動を止めている |
 | `TreeView` のチェックボックスを親子で連動させる | TreePaste `Models/FileTreeItem.cs` | 子へ同じ値を伝え、親の値を子から決め直している（`bool?`） |
 | 外側の `ScrollViewer` へマウスホイールを転送する | TreePaste `Views/MainWindow.xaml`・`Views/MainWindow.xaml.cs` | `TreeView` の `PreviewMouseWheel` を受けて、外側の `ScrollViewer` へ `MouseWheel` を送り直している |
-| アクティブなエクスプローラーのフォルダーのパスを取得する（COM） | TreePaste `Helpers/ExplorerHelper.cs` | アクティブなエクスプローラーのフォルダーのパスを取得している。起動時に COM のウォームアップも行っている |
-| `MessageBox.Show` のボタン・アイコン・オプションの組み合わせと戻り値 | WPFMessageBoxSampleCreator | 組み合わせを画面で選び、`MessageBox.Show` で表示を確かめるアプリを作っている |
+| アクティブなエクスプローラーのフォルダーのパスを取得する（COM） | TreePaste `Services/ExplorerHelper.cs` | アクティブなエクスプローラーのフォルダーのパスを取得している。起動時に COM のウォームアップも行っている |
+| `MessageBox.Show` のボタン・アイコン・オプションの組み合わせと戻り値 | WPFMessageBoxSampleCreator `Features/MessageBoxSampleCreator/` | 組み合わせを画面で選び、`MessageBox.Show` で表示を確かめるアプリを作っている |
 | 選択した項目まで `ScrollIntoView` でスクロールする（`Dispatcher` の `Background` 優先度で遅らせる） | WPFStandardControlDemoApp `Common/Behaviors/ScrollIntoViewBehavior.cs` | `ListBox` と `DataGrid` の選択項目を表示範囲へスクロールしている |
 | フォーカスを受けた `TextBox` の文字を全選択する | WPFStandardControlDemoApp `Common/Behaviors/TextBoxSelectAllBehavior.cs` | 添付プロパティで有効・無効を切り替えている |
 | 数値だけを受け付ける `TextBox` を型付きのプロパティと同期する | WPFStandardControlDemoApp `Common/Behaviors/Bases/TextBoxNumberInputBehaviorBase.cs` と派生 | `int`・`long`・`float`・`double`・`decimal` ごとの Behavior を用意している |
