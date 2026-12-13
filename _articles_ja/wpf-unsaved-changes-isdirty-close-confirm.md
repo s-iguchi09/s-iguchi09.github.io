@@ -167,7 +167,7 @@ public sealed class CustomerLedgerViewModel : ObservableObject
 バインドに `UpdateSourceTrigger=PropertyChanged` を書くと、入力のたびにソースが更新され、判定の時点で入力が届いて確認が出た。
 詳細の `TextBox` と `DataGrid` の列のバインドのどちらでも同じだった。
 ただし設定はバインドごとに書く必要があり、入力欄が増えるたびに書き忘れの余地が残る。
-`DataGrid` の行の編集もこの設定では終わらない（DataGrid の記事の注意点）。
+`DataGrid` の行の編集もこの設定では終わらない（DataGrid の記事の「UpdateSourceTrigger と IsFocusScope の回避の限界、EndEdit の回数、複数の DataGrid」の節）。
 
 そこで、閉じる前の判定の直前に、ビューに残っている入力をまとめて確定する。
 フォーカスのある `TextBox` はバインドの `UpdateSource` を呼び、`DataGrid` は `CommitEdit(DataGridEditingUnit.Row, true)` で行まで確定する。

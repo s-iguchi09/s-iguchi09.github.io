@@ -79,7 +79,7 @@ int value = Task.Run(() => LoadAsync()).Result;
 以下では、Click ハンドラから 12 通りの方法で非同期メソッドを待ち、どこで止まり、どこで抜けるかを表にした。
 `ConfigureAwait(false)` がどの `await` に付いていれば足りるのかを、この表から読み取る。
 
-Click ハンドラから、待ち方だけを変えて非同期メソッドを待った結果を次に示す。
+Click ハンドラから、待ち方を変えて非同期メソッドを待った結果を次に示す。
 各メソッドの中身は、本文のコード例のとおりである。
 
 {% include tables/articles/wpf-task-result-deadlock-synchronizationcontext/task-result-deadlock-matrix.ja.md %}

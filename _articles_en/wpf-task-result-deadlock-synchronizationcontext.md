@@ -80,7 +80,7 @@ There were two ways of writing it that froze even though `ConfigureAwait(false)`
 The sections below wait for async methods from a Click handler in twelve different ways and tabulate where each one stops and where it gets through.
 The table is then used to work out which `await`s actually need `ConfigureAwait(false)`.
 
-The following table shows the result of waiting for an asynchronous method from a Click handler, changing only how it is waited for.
+The following table shows the result of waiting for an asynchronous method from a Click handler, changing how it is waited for.
 The body of each method is as shown in the code examples in the article.
 
 {% include tables/articles/wpf-task-result-deadlock-synchronizationcontext/task-result-deadlock-matrix.en.md %}
