@@ -16,6 +16,10 @@ This applies to WPF on .NET 6 or later (C# 10 or later), and to both code-behind
 
 ## Basic usage: column-header sorting, and choosing a mechanism per use case
 
+> **Author's note:**
+> The author has sorted a list in the same order as Windows Explorer.
+> That comparison is covered in [the article on replicating Windows Explorer sort order](/articles/csharp-natural-sort-strcmplogicalw-icomparer/).
+
 | Scenario              | Recommended approach                        |
 | --------------------- | ------------------------------------------- |
 | Simple column sorting | `CanUserSortColumns="True"` (default)       |

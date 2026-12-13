@@ -15,6 +15,9 @@ It also shows what `SystemColors` do and do not follow.
 
 ## Problem
 
+> **Author's note:**
+> The author ran into this topic while moving two of the author's own apps, TreePaste and FlatFileList, to the Fluent theme.
+
 The default WPF theme is stable and predictable, but its visual density and spacing often diverge from current Windows design language.  
 In multi-window business applications, default control styles can make interaction priority less clear, especially when all elements have similar weight and low hierarchy contrast.  
 
