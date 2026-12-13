@@ -65,8 +65,6 @@
 
 | 題材 | アプリと箇所 | メモに書ける事実 |
 |---|---|---|
-| `DataGrid` の並べ替えが遅いときに、型付きの比較器を `ListCollectionView.CustomSort` に渡す | FlatFileList `Behaviors/DataGridSortResetBehavior.cs` | 既定のソートが比較のたびにプロパティパスをリフレクションで解決するため、列ごとの型付きの比較器を `CustomSort` に設定している |
-| `ObservableCollection` にまとめて追加し、変更通知を 1 回（`Reset`）にする | FlatFileList `Utilities/RangeObservableCollection.cs` | 検索結果のファイルを一括で追加するコレクションとして使っている |
 | `DataGrid` の列やコンテキストメニューから ViewModel へバインドする（`Freezable` の BindingProxy） | FlatFileList `BindingProxy.cs`・`MainWindow.xaml` | セルのボタンのコマンドを BindingProxy 経由でバインドしている |
 | `TextBox` のプレースホルダーを添付プロパティで出す | FlatFileList `Helpers/TextBoxHelper.Placeholder.cs` | 日時で絞り込む入力欄に、入力の形式をプレースホルダーとして出している |
 | マウスホイール 1 回で `ItemsControl` を 1 行ずつスクロールする | FlatFileList `Behaviors/LineWheelScrollBehavior.cs`・`AboutWindow.xaml` | ホイールの向きに応じて `ScrollViewer.LineUp` と `LineDown` を呼ぶ Behavior を、ライセンス一覧の `ListBox` に付けている |
