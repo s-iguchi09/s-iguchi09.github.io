@@ -16,7 +16,7 @@ image: /images/articles/wpf-fluent-design-with-systemcolors/fluent-systemcolors-
 ## 問題
 
 > **筆者のメモ：**
-> 筆者は、自作の TreePaste と FlatFileList の外観を Fluent テーマに移したときに、この題材に出会った。
+> 自作の TreePaste と FlatFileList の外観を Fluent テーマに移したときに、この題材に出会った。
 
 既定の WPF テーマは長期運用で安定している一方、余白、配色、角丸、情報階層の表現が現行の Windows UI と乖離しやすい。  
 特に複数画面を持つ業務アプリでは、コントロールを既定スタイルのまま配置すると視覚的な密度が高くなり、操作対象の優先度が判別しにくくなる。  

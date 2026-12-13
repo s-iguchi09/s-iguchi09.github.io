@@ -19,7 +19,7 @@ The code samples are C# 9 or later / XAML and assume target-typed new and enable
 ## Problem
 
 > **Author's note:**
-> The author ran into this problem in FlatFileList, the author's own app, when binding from controls inside `DataGrid` cells to things outside the cell.
+> The author encountered this problem in FlatFileList, the author's own app, when binding from controls inside `DataGrid` cells to things outside the cell.
 > Inside the cell templates, the app walks up to the enclosing `DataGrid` with `RelativeSource` (`AncestorType=DataGrid`) to get its selected row, and inside the cells' context menu, it takes the `DataContext` of the clicked button through `PlacementTarget`.
 > This article does not measure the `DataGrid` case.
 

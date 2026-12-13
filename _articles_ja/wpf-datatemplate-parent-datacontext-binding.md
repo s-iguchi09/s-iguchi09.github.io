@@ -19,7 +19,7 @@ image: /images/articles/wpf-datatemplate-parent-datacontext-binding/datatemplate
 ## 問題
 
 > **筆者のメモ：**
-> 筆者は、自作の FlatFileList で、`DataGrid` のセルに置いた部品からセルの外へバインドするときに、この問題に出会った。
+> 自作の FlatFileList で、`DataGrid` のセルに置いた部品からセルの外へバインドするときに、この問題に出会った。
 > セルのテンプレートの中からは `RelativeSource`（`AncestorType=DataGrid`）で外側の `DataGrid` をたどって選択行を取り、セルの右クリックメニューの中からは `PlacementTarget` 経由でクリックされたボタンの `DataContext` を受け取っている。
 > 本記事は `DataGrid` では測っていない。
 
