@@ -166,7 +166,7 @@ Keyboard focus merely leaving the window did not send the input to the source (t
 Writing `UpdateSourceTrigger=PropertyChanged` on a binding updates the source on every keystroke, so the input reached the view model by the check and the prompt appeared.
 This held for both the detail `TextBox` and the `DataGrid` column binding.
 However, the setting must be written on every binding, and every new input field is another place to forget it.
-It also does not end the `DataGrid` row edit (see the caveats of the DataGrid article).
+It also does not end the `DataGrid` row edit (see "Limits of the UpdateSourceTrigger and IsFocusScope workarounds, EndEdit call counts, and multiple DataGrids" in the DataGrid article).
 
 The approach taken here is to commit all input left in the view immediately before the closing check.
 For the focused `TextBox`, call `UpdateSource` on its binding; for each `DataGrid`, call `CommitEdit(DataGridEditingUnit.Row, true)` to commit through the row.
