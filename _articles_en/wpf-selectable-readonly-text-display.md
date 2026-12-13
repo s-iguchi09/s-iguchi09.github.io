@@ -16,6 +16,9 @@ It applies to WPF (C# and XAML) with either MVVM or code-behind.
 
 ## Problem
 
+> **Author's note:**
+> The author encountered cases where text should look like a label but still be selectable and copyable.
+
 In screens that display error messages or detailed information, the content often needs to remain non-editable while still being easy to copy.  
 A dedicated copy button is one possible solution, but many real-world cases require copying only a part of the displayed text.  
 This creates a need for a UI element that behaves as read-only display text while still supporting text selection and copy operations.  

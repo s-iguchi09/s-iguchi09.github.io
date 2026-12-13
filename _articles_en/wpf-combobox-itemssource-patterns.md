@@ -16,6 +16,9 @@ It targets the WPF `ComboBox` on .NET 8 / C# 12, in an MVVM setup that binds thr
 
 ## Problem
 
+> **Author's note:**
+> The author has used both fixed choices from an enum and choices bound to a ViewModel value.
+
 When the element type of the collection bound to `ItemsSource` changes, the method for retrieving the selected value also changes.  
 For example, binding a list of strings differs from binding a list of objects that each have an ID and a display name: the ViewModel property type and the required XAML properties are different in each case.  
 Without understanding this distinction, the selected value may not be reflected, or the initial selection may fail to appear.  
