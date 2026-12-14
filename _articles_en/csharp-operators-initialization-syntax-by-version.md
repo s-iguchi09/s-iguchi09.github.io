@@ -312,6 +312,7 @@ For `int[] a = { 10, 20, 30, 40, 50 }`, `a[^1]` returned `50` and `a[1..3]` retu
 The `net48` target this article uses falls under that, so `Microsoft.Bcl.Memory` is the choice for a new project. What follows is measured for projects that already reference `IndexRange`.
 
 Referencing `IndexRange` 1.1.1 from `net48` makes `a[^1]` and the `Index` / `Range` types available, but **array slicing with `a[1..3]` still fails to compile**.
+The error is as follows.
 
 ```text
 error CS0656: Missing compiler required member

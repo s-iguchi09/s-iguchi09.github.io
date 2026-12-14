@@ -307,6 +307,7 @@ namespace System.Runtime.CompilerServices
 本記事が対象とする `net48` はこの条件に当てはまるため、新規に導入するなら `Microsoft.Bcl.Memory` を選ぶ。以下は既存プロジェクトで `IndexRange` を参照している場合に備えた実測である。
 
 `IndexRange` 1.1.1 を `net48` に参照させて確かめたところ、`a[^1]` と `Index` / `Range` 型は使えるようになるが、**配列のスライス `a[1..3]` は依然としてコンパイルできない**。
+そのときのエラーは次のとおりである。
 
 ```text
 error CS0656: コンパイラが必要とするメンバー
