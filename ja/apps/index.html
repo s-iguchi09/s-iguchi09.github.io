@@ -1,6 +1,6 @@
 ---
 title: "アプリ一覧 - s-iguchi"
-description: "s-iguchi が開発した WPF 開発向けの Windows アプリ・ライブラリ・リファレンスツールの一覧です。標準コントロールのデモアプリ、MessageBox のプロトタイピングツール、MVVM ライブラリ、フォルダー構成を維持する貼り付けユーティリティを公開しています。"
+description: "s-iguchi が開発した WPF 開発向けの Windows アプリ・リファレンスツールの一覧です。標準コントロールのデモアプリ、MessageBox のプロトタイピングツール、フォルダー構成を維持する貼り付けユーティリティを公開しています。"
 ---
 <!DOCTYPE html>
 <html lang="ja">
@@ -19,7 +19,7 @@ description: "s-iguchi が開発した WPF 開発向けの Windows アプリ・�
   <section class="hero">
     <h1>アプリ一覧</h1>
     <p>
-      s-iguchi が開発した Windows 向けのアプリケーション・ライブラリ・ユーティリティの一覧です。
+      s-iguchi が開発した Windows 向けのアプリケーション・ユーティリティの一覧です。
       各ページでは、機能の説明、開発の背景、UI/UX 上の検討内容、GitHub リポジトリへのリンクを掲載しています。
     </p>
   </section>
@@ -28,9 +28,8 @@ description: "s-iguchi が開発した WPF 開発向けの Windows アプリ・�
     <h2>公開しているもの</h2>
     <p>
       ここで公開しているものは、いずれも業務系の WPF アプリケーションを開発する中で生まれました。
-      繰り返し遭遇して一度きちんと解決する価値が出た課題か、
-      何度も書き直したためパッケージにまとめるべきだと判断した基盤コードのどちらかです。
-      内容は次の 3 つに分かれます。
+      繰り返し遭遇して、一度きちんと解決する価値が出た課題です。
+      内容は次の 2 つに分かれます。
     </p>
     <ul>
       <li>
@@ -38,15 +37,12 @@ description: "s-iguchi が開発した WPF 開発向けの Windows アプリ・�
         設計時や仕様レビューの場面で使えます。
       </li>
       <li>
-        <strong>ライブラリ</strong> —— アプリケーション側のコードから定型処理を取り除く、再利用可能なパッケージです。
-      </li>
-      <li>
         <strong>ユーティリティ</strong> —— 開発に限らない、日常の作業向けのデスクトップツールです。
       </li>
     </ul>
     <p>
       すべて MIT ライセンスのオープンソースとして公開しています。
-      ライブラリを除く 3 つのアプリケーション（コントロールデモ、MessageBox ツール、TreePaste）は
+      3 つのアプリケーション（コントロールデモ、MessageBox ツール、TreePaste）は
       GitHub Releases でビルド済みの実行ファイルも配布しているため、ビルド環境がなくても試せます。
     </p>
   </section>
@@ -76,25 +72,6 @@ description: "s-iguchi が開発した WPF 開発向けの Windows アプリ・�
             仕様レビューでの利用を想定しており、口頭で説明する代わりに実物を見せて、
             文言・ボタンの並び・Enter キーで押されるボタンを、コードを書く前に確定できます。
             ビルド済みの .exe を GitHub Releases で公開しています。
-          </p>
-        </a>
-      </li>
-
-    </ul>
-
-    <h2>ライブラリ</h2>
-    <ul class="app-card-list">
-
-      <li class="app-card">
-        <a href="/ja/apps/xaml-extension-pack.html">
-          <h3>Xaml.ExtensionPack</h3>
-          <p>
-            WPF 向けの軽量な XAML 拡張ライブラリで、プロジェクト参照、またはローカル/プライベートの NuGet フィード経由のパッケージとして利用します。利用側に第三者製の実行時依存を追加しません。
-            多くのアプリケーションで自前実装することになる MVVM の土台 ——
-            <code>BindableBase</code>、<code>RelayCommand</code>、二重実行の防止を内蔵した <code>AsyncRelayCommand</code>、
-            安全な fire-and-forget ヘルパー —— を提供します。
-            .NET 10 / .NET 8 / .NET Framework 4.7.2 をマルチターゲットしているため、
-            モダン .NET への移行をまたいでも同じ ViewModel のコードを使い続けられます。
           </p>
         </a>
       </li>
