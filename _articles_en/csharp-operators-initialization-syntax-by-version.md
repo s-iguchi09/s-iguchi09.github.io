@@ -1,35 +1,53 @@
 ---
 layout: article-en
 title: "C# Operators and Initialization Syntax by Version"
+seo_title: "C# ??=, init and required on .NET Framework: What Compiles"
 date: 2026-06-22
 category: C#
 image: /images/articles/csharp-operators-initialization-syntax-by-version/csharp-net-framework-matrix.svg
-excerpt: "C# operators and initialization syntax by version, compiled against net48: which need only LangVersion, which need BCL types, and how to supply them."
+excerpt: "On .NET Framework, ??= fails with CS8370 and init with CS0518. C# 8 to 12 syntax compiled against net48: what needs only LangVersion, what needs BCL types."
 ---
 
-This article covers the C# operators and initialization syntax sugar introduced across versions from C# 1.0 through C# 12.
-It explains which features are available in .NET Framework, which ones depend only on `LangVersion`, and which ones require additional BCL types or attributes.
-The goal is to help with implementation decisions when newer syntax cannot be used in a legacy build environment.
-The frameworks covered are .NET Framework 2.0 to 4.8, .NET Core, and .NET 5 and later.
+This article deals with `??=` and `init` failing to compile in projects that target .NET Framework.
+The operators and initialization syntax sugar added in C# 8.0 through 12 are compiled against `net48` and split into those that need only a higher `LangVersion` and those that need BCL types supplied by hand.
+Syntax up to C# 7.3 (`??`, `?.`, `nameof`, `is` patterns, and so on) works on .NET Framework with the default settings, so it is out of scope.
 
 ---
 
 ## Problem
 
-In C# development targeting .NET Framework, a project may be compiled with a language version earlier than C# 8.0.
-In that case, syntax such as `??=` cannot be used even if the target framework itself is otherwise capable of running the code.
+Writing `??=` (null-coalescing assignment) in a project that targets .NET Framework produces this error.
 
 ```csharp
 private List<int> _numbers;
 
 public void AddNumber(int val)
 {
-    _numbers ??= new List<int>(); // Compilation error in environments that compile below C# 8.0
+    _numbers ??= new List<int>(); // CS8370 with the net48 default (C# 7.3)
     _numbers.Add(val);
 }
 ```
 
-This becomes an issue when newer syntax is used in source code but the compiler is configured with an older `LangVersion`.
+```text
+error CS8370: Feature 'coalescing assignment' is not available in C# 7.3. Please use language version 8.0 or greater.
+```
+
+Raising `LangVersion` as the message says makes `??=` compile.
+But an `init` accessor in the same project fails with a different error, even with `LangVersion` set to `latest`.
+
+```csharp
+public class B { public string Name { get; init; } }
+```
+
+```text
+error CS0518: Predefined type 'System.Runtime.CompilerServices.IsExternalInit' is not defined or imported
+```
+
+Both are the output of building for `net48` with .NET SDK 10.0.402.
+
+The first happens because `??=` is C# 8.0 syntax while the project compiles as C# 7.3.
+The second is not about the language version at all: the compiler asks for a type that .NET Framework does not have.
+Which construct falls into which group cannot be told from how the syntax looks.
 
 ---
 
@@ -53,14 +71,6 @@ Plotted over time, they line up as follows.
 
 | Operator / Syntax | C# Version | .NET Version | .NET Framework Support |
 | --- | --- | --- | --- |
-| `??` (null-coalescing) | C# 2.0 | .NET Framework 2.0 | ✅ Supported from 2.0 onward |
-| `as` (type cast) | C# 1.0 | .NET Framework 1.0 | ✅ All versions |
-| `is` (type check) | C# 1.0 | .NET Framework 1.0 | ✅ All versions |
-| `=>` (lambda) | C# 3.0 | .NET Framework 3.5 | ✅ Language feature only (†1) |
-| `=>` (expression-bodied members) | C# 6.0 | .NET Framework 4.6 | ✅ Language feature only (†1) |
-| `?.` `?[]` (null-conditional) | C# 6.0 | .NET Framework 4.6 | ✅ Language feature only (†1) |
-| `nameof` | C# 6.0 | .NET Framework 4.6 | ✅ Language feature only (†1) |
-| `is` pattern matching | C# 7.0 | .NET Framework 4.7 | ✅ Language feature only (†1) |
 | `??=` (null-coalescing assignment) | C# 8.0 | .NET Core 3.0 / .NET 5 | ✅ Language feature only (†1) |
 | `!` (null-forgiving) | C# 8.0 | .NET Core 3.0 / .NET 5 | ✅ Language feature only (†1) |
 | `^` (index from end) | C# 8.0 | .NET Core 3.0 / .NET 5 | ⚠️ Requires BCL type (†2) |
@@ -314,322 +324,6 @@ Array slicing therefore still requires defining `RuntimeHelpers` as shown above.
 
 ---
 
-## Syntax by Version
-
-### 1. Null-safe operators
-
-#### `?.` and `?[]` (null-conditional operators) — C# 6.0 and later
-
-These operators access members or elements only when the object or collection is not `null`.
-If the target is `null`, evaluation stops and `null` is returned, which removes the need for a separate null check.
-
-```csharp
-string title = GetTitle();
-int? length = title?.Length; // length becomes null if title is null
-
-List<string> items = GetItems();
-string firstItem = items?[0]; // firstItem becomes null if items is null
-```
-
-`?.` and `?[]` can be combined in a chain.
-If any step evaluates to `null`, the entire chain returns `null`.
-
-#### `??` (null-coalescing operator) — C# 2.0 and later
-
-This operator returns the left-hand value when it is not `null`.
-If the left-hand value is `null`, the right-hand value is returned instead.
-It is used to provide a default value for nullable expressions.
-
-```csharp
-string typedName = GetName();
-string displayName = typedName ?? "Anonymous"; // "Anonymous" when typedName is null
-```
-
-`??` has been supported since .NET Framework 2.0 and can be used regardless of version within that runtime range.
-
-#### `??=` (null-coalescing assignment operator) — C# 8.0 and later
-
-This operator assigns the right-hand value only when the left-hand variable is `null`.
-It is often used for lazy initialization.
-
-```csharp
-private List<int> _numbers;
-
-public void AddNumber(int val)
-{
-    _numbers ??= new List<int>(); // Create the instance only when _numbers is null
-    _numbers.Add(val);
-}
-```
-
-When the build environment compiles below C# 8.0, this syntax cannot be used.
-An equivalent rewrite is shown below.
-
-```csharp
-_numbers = _numbers ?? new List<int>();
-```
-
-This form expresses the same intent, although `??=` is more concise in environments that support it.
-
-#### `!` (null-forgiving operator) — C# 8.0 and later
-
-This operator tells the C# static analyzer that a value is definitely not `null` at that point in the code.
-It suppresses nullable warnings at compile time only and does not change runtime behavior.
-
-```csharp
-string? rawInput = GetValidatedInput();
-// Assume validation guarantees that the value is not null here.
-string solidInput = rawInput!;
-```
-
-Using `!` removes a null check from the compiler’s analysis.
-If `null` is actually passed, a runtime exception can still occur.
-For that reason, usage should be kept to a minimum.
-
----
-
-### 2. Index and range
-
-#### `^` (index from end operator) — C# 8.0 and later
-
-This operator creates a `System.Index` value that represents a position counted from the end of a collection.
-`^1` refers to the last element (`Length - 1`), and `^0` refers to the position just past the last element (`Length`).
-
-```csharp
-int[] digits = new[] { 10, 20, 30, 40 };
-int last = digits[^1];          // 40, equivalent to digits[digits.Length - 1]
-int secondFromLast = digits[^2]; // 30
-```
-
-On .NET Framework, `System.Index` is not provided by default.
-Without an additional reference or polyfill, the `^` operator cannot be used.
-An explicit index calculation such as `array[array.Length - 1]` is the alternative.
-
-#### `..` (range operator) — C# 8.0 and later
-
-This operator creates a `System.Range` value from a start index and an end index, and it enables intuitive slicing of arrays and strings.
-The start index is included, and the end index is excluded.
-
-```csharp
-int[] dataset = new[] { 0, 1, 2, 3, 4, 5 };
-int[] sliced = dataset[1..4]; // [1, 2, 3]
-
-// Omitting start or end
-int[] continuous = dataset[2..];  // [2, 3, 4, 5]
-int[] allButLast = dataset[..^1]; // [0, 1, 2, 3, 4]
-```
-
-The `..` operator requires `System.Range`.
-On .NET Framework, it cannot be used without an additional reference or polyfill.
-A common alternative is `array.Skip(start).Take(count).ToArray()` with LINQ.
-
----
-
-### 3. Type operators
-
-#### `is` and `as` (type check and type cast operators)
-
-`is` checks whether an object is compatible with a specific type.
-From C# 7.0 onward, it can be combined with pattern matching to declare and assign a variable when the type matches.
-
-`as` attempts a type conversion and returns the cast object on success.
-If the conversion fails, it returns `null` instead of throwing an exception.
-
-```csharp
-object element = "Hello WPF";
-
-// is pattern matching (C# 7.0 and later)
-if (element is string message)
-{
-    Console.WriteLine(message.Length); // Treated as string within this block
-}
-
-// as operator
-var stream = element as System.IO.Stream; // stream becomes null because conversion fails
-```
-
-A direct cast such as `(Type)obj` throws `InvalidCastException` when the conversion fails.
-By contrast, `as` returns `null`, which makes it suitable when type compatibility is uncertain.
-
----
-
-### 4. Data manipulation and other operators
-
-#### `=>` (lambda operator / expression-bodied members) — C# 3.0 / C# 6.0 and later
-
-C# 3.0 introduced `=>` as the syntax for lambda expressions.
-C# 6.0 later extended it to expression-bodied members, which allow properties and methods to be written in a single expression.
-
-```csharp
-public class Rectangle
-{
-    private readonly double _width;
-    private readonly double _height;
-
-    public Rectangle(double width, double height)
-    {
-        _width = width;
-        _height = height;
-    }
-
-    // Expression-bodied property (C# 6.0)
-    public double Area => _width * _height;
-
-    // Expression-bodied method (C# 6.0)
-    public void PrintArea() => Console.WriteLine($"Area: {Area}");
-}
-```
-
-Expression-bodied members are effective when the logic can be expressed as a single expression.
-They reduce boilerplate and improve readability in small members.
-
-#### `nameof` — C# 6.0 and later
-
-This operator returns the identifier name of a variable, type, property, or method as a string at compile time.
-It avoids hard-coded string literals, which improves refactor safety and reduces typos.
-
-```csharp
-public void UpdateText(string? newText)
-{
-    if (newText == null)
-    {
-        throw new ArgumentNullException(nameof(newText));
-    }
-}
-```
-
-The result of `nameof` is a compile-time constant.
-For that reason, it can also be used in `case` labels and attribute arguments.
-
-#### `with` expression — C# 9.0 for a record class, C# 10.0 for structs
-
-This expression creates a copy of an existing `record` or struct, changing only selected properties.
-The original instance itself remains unchanged.
-
-What it produces, however, is a **shallow copy**: every instance field is duplicated, private ones included (a private field of a record kept its value through `with` on `net48`), and reference-type members keep pointing at the same objects.
-Mutating a nested mutable object through the copy is therefore visible from the original as well.
-
-```csharp
-public record WindowSettings(string Title, double Width, double Height);
-
-var defaultSettings = new WindowSettings("Main", 800, 600);
-var tallSettings = defaultSettings with { Height = 1000 };
-```
-
-The C# version that allows `with` depends on the shape of the target type.
-A `record` class works from C# 9.0; a `struct` and a `record struct` require C# 10.0 (writing `with` against a `struct` at `LangVersion` 9.0 fails with `CS8773`).
-`IsExternalInit` is required **only when the target type has `init` accessors**.
-A `record` class and a `readonly record struct` generate them and therefore need it.
-A mutable `struct` and a positional `record struct` do not, so raising `LangVersion` to 10.0 is enough for them on .NET Framework.
-
----
-
-### 5. Initialization syntax sugar
-
-#### Target-typed `new` — C# 9.0 and later
-
-When the instantiation type can be inferred from the target type on the left-hand side or from a method parameter, the type name after `new` can be omitted.
-
-```csharp
-public class Example
-{
-    public void Run()
-    {
-        // Traditional form
-        Dictionary<string, List<string>> map1 = new Dictionary<string, List<string>>();
-
-        // Target-typed new
-        Dictionary<string, List<string>> map2 = new();
-
-        // Applied to method arguments
-        RegisterNumbers(new() { 1, 2, 3 });
-    }
-
-    private void RegisterNumbers(List<int> numbers) { }
-}
-```
-
-The type can be omitted only when it is unambiguous from the left-hand side or from the parameter type.
-`var` cannot be combined with this syntax, because the right-hand side type would no longer be inferable.
-For that reason, `var map = new();` is a compile error.
-
-#### Collection expressions — C# 12.0 and later
-
-This syntax provides a unified `[...]` notation for initializing arrays, `List<T>`, `Span<T>`, and other custom collections.
-
-```csharp
-int[] row = [1, 2, 3];                     // Array
-List<string> tags = ["C#", "WPF", ".NET"]; // List<T>
-ReadOnlySpan<byte> data = [0x00, 0x01];    // Span<T> (on .NET Framework, needs the System.Memory package)
-```
-
-Inside a collection expression, the `..` spread operator can be used to flatten and combine another collection’s elements.
-
-```csharp
-int[] left = [1, 2];
-int[] right = [5, 6];
-
-int[] result = [.. left, 3, 4, .. right]; // Produces [1, 2, 3, 4, 5, 6]
-```
-
-Collection expressions were introduced in C# 12.0 and require a compiler and SDK that support C# 12.0 or later.
-
-#### `required` property — C# 11.0 and later
-
-A property marked with `required` must be initialized when the object is created through an object initializer.
-This prevents missed initialization without adding extra constructor parameters.
-
-```csharp
-public class AppTheme
-{
-    public required string ThemeName { get; init; } // Required at initialization time
-    public string Author { get; init; } = "Unknown"; // Optional, because a default value exists
-}
-
-// Compiles successfully
-var lightTheme = new AppTheme { ThemeName = "Light Mode" };
-
-// Compile error because ThemeName is not specified
-// var invalidTheme = new AppTheme { Author = "s-iguchi" };
-```
-
-`required` was introduced in C# 11.0. Starting with .NET 7, the attributes it needs are provided by the platform.
-
-On .NET Framework, three types are missing. Compiling the example above against `net48` reports all three at once.
-
-- `System.Runtime.CompilerServices.RequiredMemberAttribute`
-- `System.Runtime.CompilerServices.CompilerFeatureRequiredAttribute`
-- `System.Runtime.CompilerServices.IsExternalInit` (because the example uses an `init` accessor)
-
-Defining `RequiredMemberAttribute` alone does not resolve it.
-All three definitions appear under "Option 3: Supply the Missing Types Yourself".
-
-#### Primary constructor — C# 12.0 and later
-
-Starting with C# 12, `class` and `struct` types can define constructor parameters directly after the type name.
-This removes the need for a constructor body or boilerplate field assignments.
-
-```csharp
-public enum LogLevel { Debug, Info, Warning, Error }
-
-public class LogWriter(string logFilePath, LogLevel minimumLevel)
-{
-    // Parameters can be referenced directly from within the class.
-    public void WriteLog(string message, LogLevel level)
-    {
-        if (level >= minimumLevel)
-        {
-            System.IO.File.AppendAllText(logFilePath, $"[{level}] {message}\n");
-        }
-    }
-}
-```
-
-The values passed as parameters, such as `logFilePath` and `minimumLevel`, can be referenced directly from any member of the class.
-Primary constructors were introduced in C# 12.0 and require a compiler and SDK that support C# 12.0 or later.
-
----
-
 ## Build Environment, the `!` Operator, BCL Type Dependencies, and the Two Meanings of `..`
 
 - Even when targeting .NET Framework, language features such as `??=` and `!` can be used if the compiler and `LangVersion` support them.
@@ -638,6 +332,7 @@ Primary constructors were introduced in C# 12.0 and require a compiler and SDK t
 - Target-typed `new`, primary constructors, and collection expressions that create arrays or `List<T>` are pure language features and work on .NET Framework once `LangVersion` is raised (confirmed against `net48`). A collection expression for `ReadOnlySpan<T>` failed on `net48` with `CS0246`, because the type itself is missing without the `System.Memory` package.
   **`init` is not a pure language feature**, and neither is `with` when its target has `init` accessors. Both require `IsExternalInit`, so raising `LangVersion` alone does not make them compile on .NET Framework. A `with` expression on a mutable `struct` or a positional `record struct` does compile, because those generate ordinary setters rather than `init`.
   `required` additionally requires `RequiredMemberAttribute` and `CompilerFeatureRequiredAttribute`.
+- `with` produces a shallow copy: every instance field is duplicated, private ones included (a private field of a record kept its value through `with` on `net48`), and reference-type members keep pointing at the same objects.
 - The `..` spread operator in collection expressions uses the same symbol as the C# 8.0 range operator, but the purpose is different.
   In collection expressions, it expands elements within the collection literal.
 
@@ -682,7 +377,7 @@ The compiler names the missing types in `CS0518` / `CS0656`, which can then be d
 ## Environment tested
 
 - Tested on: .NET SDK 10.0.302 / .NET Framework 4.8.9337.0 / Windows 11
-- Target control / feature: null-safe operators, index and range operators, type operators, and initialization syntax sugar
+- Target control / feature: C# 8.0 to 12 operators (`??=`, `!`, `^`, `..`, `with`) and initialization syntax sugar (`init`, target-typed `new`, `required`, collection expressions, primary constructors)
 - How it was measured: the two compatibility tables were measured with the `CSharpFrameworkMatrixScene` scene in `tools/screenshot-capture`.
   The tables in this article record **what actually compiled**.
   Each construct was compiled against `net48` with `LangVersion` raised step by step from 7.3 to find the minimum the compiler accepts, and with `LangVersion=latest` to determine whether the BCL supplies the types it needs.
