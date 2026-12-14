@@ -1,6 +1,6 @@
 ---
 title: "Apps - s-iguchi"
-description: "WPF apps, libraries, and tools by s-iguchi: a standard control demo app, a MessageBox prototyping tool, an MVVM library, and a folder-aware paste tool."
+description: "WPF apps and tools by s-iguchi: a standard control demo app, a MessageBox prototyping tool, and a folder-aware paste tool."
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -19,7 +19,7 @@ description: "WPF apps, libraries, and tools by s-iguchi: a standard control dem
   <section class="hero">
     <h1>Apps</h1>
     <p>
-      Windows applications, libraries, and utilities developed by s-iguchi.
+      Windows applications and utilities developed by s-iguchi.
       Each page includes feature descriptions, development background, UI/UX considerations, and links to the GitHub repository.
     </p>
   </section>
@@ -27,9 +27,8 @@ description: "WPF apps, libraries, and tools by s-iguchi: a standard control dem
   <section class="content-section">
     <h2>What Is Here</h2>
     <p>
-      Everything on this page came out of building line-of-business WPF applications — either a problem that kept
-      recurring until it was worth solving once, or infrastructure code that had been rewritten enough times to
-      belong in a package. They fall into three groups:
+      Everything on this page came out of building line-of-business WPF applications — problems that kept
+      recurring until they were worth solving once. They fall into two groups:
     </p>
     <ul>
       <li>
@@ -37,14 +36,11 @@ description: "WPF apps, libraries, and tools by s-iguchi: a standard control dem
         than reading what it is supposed to do. Useful during design and spec review.
       </li>
       <li>
-        <strong>Libraries</strong> — reusable packages that remove boilerplate from application code.
-      </li>
-      <li>
         <strong>Utilities</strong> — desktop tools for everyday work that is not specific to development.
       </li>
     </ul>
     <p>
-      All of them are open source under the MIT license. The three that are applications rather than libraries —
+      All of them are open source under the MIT license. The three applications —
       the control demo, the MessageBox tool, and TreePaste — publish pre-built executables on GitHub Releases,
       so no build environment is required to try them.
     </p>
@@ -75,24 +71,6 @@ description: "WPF apps, libraries, and tools by s-iguchi: a standard control dem
             reviews: display the actual dialog to reviewers instead of describing it, and confirm wording, button
             order, and which button Enter activates before any code is written. A pre-built .exe is published on
             GitHub Releases.
-          </p>
-        </a>
-      </li>
-
-    </ul>
-
-    <h2>Libraries</h2>
-    <ul class="app-card-list">
-
-      <li class="app-card">
-        <a href="/apps/xaml-extension-pack.html">
-          <h3>Xaml.ExtensionPack</h3>
-          <p>
-            A lightweight XAML extension library for WPF that adds no additional third-party runtime dependencies, used as a project reference or as a package from a local or private NuGet feed.
-            Provides the MVVM foundations most applications end up writing by hand — <code>BindableBase</code>,
-            <code>RelayCommand</code>, <code>AsyncRelayCommand</code> with built-in double-execution guarding, and
-            a safe fire-and-forget helper. Multi-targets .NET 10, .NET 8, and .NET Framework 4.7.2, so the same
-            view model code survives a migration to modern .NET.
           </p>
         </a>
       </li>
