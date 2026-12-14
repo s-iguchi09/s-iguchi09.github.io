@@ -10,7 +10,7 @@ excerpt: "On .NET Framework, ??= fails with CS8370 and init with CS0518. C# 8 to
 
 This article deals with `??=` and `init` failing to compile in projects that target .NET Framework.
 The operators and initialization syntax sugar added in C# 8.0 through 12 are compiled against `net48` and split into those that need only a higher `LangVersion` and those that need BCL types supplied by hand.
-Syntax up to C# 7.3 (`??`, `?.`, `nameof`, `is` patterns, and so on) works on .NET Framework with the default settings, so it is out of scope.
+Syntax up to C# 7.3, such as `??`, `?.`, `nameof`, and `is` patterns, is within the default language version on .NET Framework (C# 7.3), so it is out of scope.
 
 ---
 
@@ -63,6 +63,7 @@ As a result, even when targeting .NET Framework, language features such as `??=`
 
 The following table summarizes the operators and syntax covered in this article and the C# version in which they were introduced.
 Plotted over time, they line up as follows.
+The figure also includes syntax up to C# 7.3 for comparison, but what this article measured starts at C# 8.0.
 
 <figure class="article-figure article-figure--wide">
   <img src="/images/articles/csharp-operators-initialization-syntax-by-version/csharp-operator-timeline.svg" alt="A timeline from C# 1.0 to 12.0 with the operators and syntax added in each version. The chips for ^, .., init, with, and required are shaded to mark that they need a BCL type or attribute." width="900" height="300" loading="lazy">
@@ -340,7 +341,8 @@ Array slicing therefore still requires defining `RuntimeHelpers` as shown above.
 
 ## Comparing the Approaches
 
-The following table compares the approaches for handling compile errors caused by new C# syntax. The three approaches above are split into five rows, one per decision point.
+The following table compares the approaches for handling compile errors caused by new C# syntax.
+The three approaches above are split into six rows, one per decision point.
 
 | Approach | Pros | Cons | Best suited for |
 | --- | --- | --- | --- |
@@ -360,7 +362,7 @@ Whether a feature can be used depends mainly on the compiler configuration (`Lan
 
 The following selection criteria are practical guidelines.
 
-- **.NET Framework without compiler updates**: `??` (C# 2.0), `?.` (C# 6.0), `nameof` (C# 6.0), and `is` pattern matching (C# 7.0) are the upper baseline.
+- **.NET Framework without compiler updates**: `??` (C# 2.0), `?.` (C# 6.0), `nameof` (C# 6.0), and `is` pattern matching (C# 7.0), that is, syntax up to C# 7.3, are the upper baseline.
 - **.NET Framework with `LangVersion` raised**: `??=`, `!`, target-typed `new`, collection expressions for arrays and `List<T>`, primary constructors, and `with` on a mutable `struct` or a positional `record struct` become available (confirmed against `net48`). `^`, `..`, `init`, `with` on a type with `init` accessors (a `record` class or a `readonly record struct`), and `required` remain unusable until the missing BCL types are defined.
 - **.NET 5 to 6 (C# 9 to 10)**: the C# 9 to 10 features covered in this article are available, including the supporting BCL types they need.
 - **.NET 7 (C# 11) and later**: `required` properties are available.
@@ -382,3 +384,4 @@ The compiler names the missing types in `CS0518` / `CS0656`, which can then be d
   The tables in this article record **what actually compiled**.
   Each construct was compiled against `net48` with `LangVersion` raised step by step from 7.3 to find the minimum the compiler accepts, and with `LangVersion=latest` to determine whether the BCL supplies the types it needs.
   For `^` and `..`, the compiled output was also executed on .NET Framework to confirm the returned values.
+  The error messages at the top were confirmed by building for `net48` with .NET SDK 10.0.402.
