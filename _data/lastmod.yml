@@ -2,7 +2,7 @@
 # 各記事の最終更新日時(git のコミット日時、RFC 3339)。feed.xml が <updated> に使う。
 articles_en:
   "csharp-natural-sort-strcmplogicalw-icomparer": "2026-12-14T04:44:49+09:00"
-  "csharp-operators-initialization-syntax-by-version": "2026-12-13T07:35:14+09:00"
+  "csharp-operators-initialization-syntax-by-version": "2026-12-15T05:31:11+09:00"
   "csharp14-extension-members-static-class-limitation": "2026-12-13T02:07:12+09:00"
   "linq-backport-netframework-to-net10": "2026-12-13T09:44:21+09:00"
   "linq-backport-netframework-to-net5": "2026-12-07T11:26:41+09:00"
@@ -63,7 +63,7 @@ articles_en:
   "wpf-window-closing-async-cancel": "2026-12-13T07:35:14+09:00"
 articles_ja:
   "csharp-natural-sort-strcmplogicalw-icomparer": "2026-12-14T04:44:49+09:00"
-  "csharp-operators-initialization-syntax-by-version": "2026-12-13T07:35:14+09:00"
+  "csharp-operators-initialization-syntax-by-version": "2026-12-15T05:31:11+09:00"
   "csharp14-extension-members-static-class-limitation": "2026-12-13T02:07:12+09:00"
   "linq-backport-netframework-to-net10": "2026-12-13T09:44:21+09:00"
   "linq-backport-netframework-to-net5": "2026-12-07T11:26:41+09:00"
