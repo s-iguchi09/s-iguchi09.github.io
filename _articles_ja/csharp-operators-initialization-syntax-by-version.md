@@ -1,33 +1,57 @@
 ---
 layout: article-ja
 title: "C# バージョン別 演算子と初期化構文シンタックスシュガー一覧"
+seo_title: "C# の ??=・init・required を .NET Framework で使う：LangVersion と不足する型"
 date: 2026-06-22
 image: /images/articles/csharp-operators-initialization-syntax-by-version/csharp-net-framework-matrix.svg
 category: C#
-excerpt: ".NET Framework 環境では ??= などの C# 新構文が使用できない場合がある。各バージョンで追加された演算子と初期化の糖衣構文を、net48 に対して実際にコンパイルした結果とともに整理する。BCL 型を要する構文と、その補い方も実測で示す。"
+excerpt: ".NET Framework では ??= が CS8370、init が CS0518 になる。C# 8〜12 の演算子と初期化構文を net48 へ実際にコンパイルし、LangVersion を上げれば使えるものと、BCL の型を自前で補うものに分け、補い方も示す。"
 ---
 
-本記事では、.NET Framework 環境で `??=`（ヌル合体割り当て演算子）が使用できないという問題を契機として、C# 各バージョンで追加された演算子および初期化の糖衣構文（シンタックスシュガー）をバージョン対応表とコード例を交えて網羅的に整理する。
-対応するバージョンを事前に把握しておくことで、環境の制約に応じた適切な実装選択が可能となる。
-対象は C# 1.0〜C# 12 と、.NET Framework 2.0〜4.8 / .NET Core / .NET 5 以降である。
+本記事では、.NET Framework をターゲットにしたプロジェクトで `??=` や `init` がコンパイルエラーになる問題を扱う。
+C# 8.0〜12 で追加された演算子と初期化の糖衣構文（シンタックスシュガー）を `net48` へ実際にコンパイルし、`LangVersion` を上げるだけで使えるものと、BCL の型を自前で補う必要があるものに分ける。
+`??`、`?.`、`nameof`、`is` パターンといった C# 7.3 までの構文は、.NET Framework の既定の言語バージョン（C# 7.3）の範囲内のため、対象から外している。
 
 ---
 
 ## 問題
 
-.NET Framework をターゲットにした C# 開発において、プロジェクトが C# 8.0 未満（例: 7.3）としてコンパイルされている場合、`??=`（ヌル合体割り当て演算子）を使用するとコンパイルエラーが発生する。
+.NET Framework をターゲットにしたプロジェクトで `??=`（ヌル合体割り当て演算子）を次のように書くと、コンパイルエラーになる。
 
 ```csharp
 private List<int> _numbers;
 
 public void AddNumber(int val)
 {
-    _numbers ??= new List<int>(); // C# 8.0 未満でコンパイルされる環境ではコンパイルエラー
+    _numbers ??= new List<int>(); // net48 の既定（C# 7.3）では CS8370
     _numbers.Add(val);
 }
 ```
 
-このエラーは、`??=` が C# 8.0 で導入された構文である一方で、プロジェクトが C# 8.0 未満としてコンパイルされている（`LangVersion` が 7.3 以前など）ために発生する。
+`net48` を対象にビルドすると、次のエラーが出る。
+
+```text
+error CS8370: 機能 '合体代入' は C# 7.3 では使用できません。8.0 以上の言語バージョンをお使いください。
+```
+
+エラーの指示どおり `LangVersion` を上げると `??=` は通る。
+ところが同じプロジェクトで `init` アクセサを書くと、`LangVersion` を `latest` にしていても別のエラーになる。
+
+```csharp
+public class B { public string Name { get; init; } }
+```
+
+このクラスをビルドすると、次のエラーが出る。
+
+```text
+error CS0518: 定義済みの型 'System.Runtime.CompilerServices.IsExternalInit' は定義、またはインポートされていません
+```
+
+どちらも .NET SDK 10.0.402 で `net48` を対象にビルドしたときの出力である。
+
+1 つ目は、`??=` が C# 8.0 の構文なのに、プロジェクトが C# 7.3 としてコンパイルされているために起きる。
+2 つ目は言語のバージョンではなく、.NET Framework に無い型をコンパイラが求めているために起きる。
+どの構文がどちらに当たるかは、構文の見た目からは分からない。
 
 ---
 
@@ -38,6 +62,7 @@ C# の言語バージョンはターゲットフレームワークとは独立�
 
 以下に、本記事で取り上げる演算子・構文と導入された C# バージョンの対応表を示す。
 導入時期を時系列で見ると次のようになる。
+図には比較のため C# 7.3 以前の構文も入れているが、本記事で実測した対象は C# 8.0 以降である。
 
 <figure class="article-figure article-figure--wide">
   <img src="/images/articles/csharp-operators-initialization-syntax-by-version/csharp-operator-timeline.svg" alt="C# 1.0 から 12.0 までの時系列に、各バージョンで追加された演算子と構文を配置した図。^ と ..、init、with、required が BCL 側の型や属性を必要とすることが色分けされている。" width="900" height="300" loading="lazy">
@@ -46,14 +71,6 @@ C# の言語バージョンはターゲットフレームワークとは独立�
 
 | 演算子 / 構文 | C# バージョン | .NET バージョン | .NET Framework 対応 |
 | --- | --- | --- | --- |
-| `??`（ヌル合体） | C# 2.0 | .NET Framework 2.0 | ✅ 2.0 以降 |
-| `as`（型キャスト） | C# 1.0 | .NET Framework 1.0 | ✅ 全バージョン |
-| `is`（型チェック） | C# 1.0 | .NET Framework 1.0 | ✅ 全バージョン |
-| `=>`（ラムダ） | C# 3.0 | .NET Framework 3.5 | ✅ 言語機能のみ（†1） |
-| `=>`（式形式のメンバー） | C# 6.0 | .NET Framework 4.6 | ✅ 言語機能のみ（†1） |
-| `?.` `?[]`（ヌル条件） | C# 6.0 | .NET Framework 4.6 | ✅ 言語機能のみ（†1） |
-| `nameof` | C# 6.0 | .NET Framework 4.6 | ✅ 言語機能のみ（†1） |
-| `is` パターンマッチング | C# 7.0 | .NET Framework 4.7 | ✅ 言語機能のみ（†1） |
 | `??=`（ヌル合体割り当て） | C# 8.0 | .NET Core 3.0 / .NET 5 | ✅ 言語機能のみ（†1） |
 | `!`（null 免除） | C# 8.0 | .NET Core 3.0 / .NET 5 | ✅ 言語機能のみ（†1） |
 | `^`（末尾インデックス） | C# 8.0 | .NET Core 3.0 / .NET 5 | ⚠️ BCL 型が必要（†2） |
@@ -290,6 +307,7 @@ namespace System.Runtime.CompilerServices
 本記事が対象とする `net48` はこの条件に当てはまるため、新規に導入するなら `Microsoft.Bcl.Memory` を選ぶ。以下は既存プロジェクトで `IndexRange` を参照している場合に備えた実測である。
 
 `IndexRange` 1.1.1 を `net48` に参照させて確かめたところ、`a[^1]` と `Index` / `Range` 型は使えるようになるが、**配列のスライス `a[1..3]` は依然としてコンパイルできない**。
+そのときのエラーは次のとおりである。
 
 ```text
 error CS0656: コンパイラが必要とするメンバー
@@ -307,326 +325,21 @@ error CS0656: コンパイラが必要とするメンバー
 
 ---
 
-## バージョン別の構文一覧
-
-### 1. Null 安全演算子
-
-#### `?.` と `?[]`（ヌル条件演算子）— C# 6.0 以降
-
-オブジェクトまたはコレクションが `null` でない場合のみメンバーや要素にアクセスする。
-対象が `null` であれば評価を行わず `null` を返すため、事前の `null` チェックを省略できる。
-
-```csharp
-string title = GetTitle();
-int? length = title?.Length; // title が null なら length も null になる
-
-List<string> items = GetItems();
-string firstItem = items?[0]; // items が null なら firstItem も null になる
-```
-
-`?.` と `?[]` はメソッドチェーン中に組み合わせて使用できる。
-いずれかの箇所で `null` が評価された時点でチェーン全体が `null` を返す。
-
-#### `??`（ヌル合体演算子）— C# 2.0 以降
-
-左辺の値が `null` でない場合はその値を、`null` である場合は右辺の値を返す。
-`null` 時のデフォルト値を指定する際に使用される。
-
-```csharp
-string typedName = GetName();
-string displayName = typedName ?? "Anonymous"; // typedName が null なら "Anonymous" になる
-```
-
-`??` は .NET Framework 2.0 以降でサポートされており、バージョンを問わず使用できる。
-
-#### `??=`（ヌル合体割り当て演算子）— C# 8.0 以降
-
-左辺の変数が `null` の場合にのみ右辺の値を代入する。
-遅延初期化（Lazy Initialization）パターンで多用される。
-
-```csharp
-private List<int> _numbers;
-
-public void AddNumber(int val)
-{
-    _numbers ??= new List<int>(); // _numbers が null の時だけインスタンスを生成
-    _numbers.Add(val);
-}
-```
-
-ビルド環境が C# 8.0 未満（例: `LangVersion` が 7.3 以前）としてコンパイルされる場合、`??=` が使用できないため、`??` を用いた以下の等価な記述で代替する。
-
-```csharp
-_numbers = _numbers ?? new List<int>();
-```
-
-この書き方は `??=` と同じく「`null` のときだけ代入する」意図を表すが、演算子が使える環境では `??=` の方が簡潔である。
-
-#### `!`（null 免除演算子）— C# 8.0 以降
-
-C# の静的コード分析に対して「この変数はこの時点で絶対に `null` ではない」と宣言するための演算子である。
-コンパイル時の Nullable 警告を抑制するためだけのものであり、実行時の挙動には一切影響を与えない。
-
-```csharp
-string? rawInput = GetValidatedInput();
-// 事前チェックにより、ここでは null にならないことが確定していると仮定
-string solidInput = rawInput!;
-```
-
-`!` はコンパイラの null 解析の警告を抑えるだけで、実行時のチェックは元から無い。実際に `null` が渡されると、`!` の時点ではなく、後でその値を参照したときに例外になり得る。
-静的分析への過信は危険であり、使用箇所を最小限に抑えることが望ましい。
-
----
-
-### 2. インデックスと範囲
-
-#### `^`（末尾からのインデックス演算子）— C# 8.0 以降
-
-コレクションの末尾からの位置を表す `System.Index` 型を生成する。
-`^1` は最後の要素（`Length - 1`）、`^0` はコレクションの要素数（`Length`）と同じ位置を指す。
-
-```csharp
-int[] digits = new[] { 10, 20, 30, 40 };
-int last = digits[^1];         // 40（digits[digits.Length - 1] と等価）
-int secondFromLast = digits[^2]; // 30
-```
-
-.NET Framework では `System.Index` 型が標準では提供されないため、追加参照／ポリフィルなしでは `^` 演算子を使用できない。
-代替として `array[array.Length - 1]` のように明示的なインデックス計算を行う。
-
-#### `..`（範囲演算子）— C# 8.0 以降
-
-開始インデックスと終了インデックスを指定して部分範囲（`System.Range`）を生成し、配列や文字列のスライスを直感的に記述できる。
-開始インデックスは含まれ、終了インデックスは含まれない（半開区間）。
-
-```csharp
-int[] dataset = new[] { 0, 1, 2, 3, 4, 5 };
-int[] sliced = dataset[1..4]; // [1, 2, 3]（インデックス 1 から 4 未満）
-
-// 先頭・末尾の省略
-int[] continuous = dataset[2..];  // インデックス 2 から末尾まで [2, 3, 4, 5]
-int[] allButLast = dataset[..^1]; // 先頭から末尾の 1 つ前まで [0, 1, 2, 3, 4]
-```
-
-`..` 演算子には `System.Range` 型が必要であり、.NET Framework では追加参照またはポリフィルなしに使用できない。
-代替として `array.Skip(start).Take(count).ToArray()` のような LINQ を使用する方法がある。
-
----
-
-### 3. 型演算子
-
-#### `is` と `as`（型チェック・型キャスト演算子）
-
-`is` はオブジェクトが特定の型と互換性があるかを判定する。
-C# 7.0 以降ではパターンマッチングと組み合わせて、型が一致した場合に変数を宣言して代入できる。
-
-`as` は型変換を試みて成功すればキャストされたオブジェクトを返し、失敗した場合は例外を発生させずに `null` を返す。
-
-```csharp
-object element = "Hello WPF";
-
-// is パターンマッチング（C# 7.0 以降）
-if (element is string message)
-{
-    Console.WriteLine(message.Length); // このブロック内では string 型として扱える
-}
-
-// as 演算子
-var stream = element as System.IO.Stream; // 変換できないため stream は null になる
-```
-
-`(型名)obj` の強制キャストは変換不可時に `InvalidCastException` を投げるのに対し、`as` は `null` を返すだけであるため、型の互換性が不確実な場合は `as` または `is` パターンマッチングを優先する。
-
----
-
-### 4. データ操作・その他の演算子
-
-#### `=>`（ラムダ演算子 / 式形式のメンバー）— C# 3.0 / C# 6.0 以降
-
-C# 3.0 でラムダ式の構文として導入され、C# 6.0 ではプロパティやメソッドの定義を 1 行で記述する「式形式のメンバー（Expression-bodied members）」としても使用できるようになった。
-
-```csharp
-public class Rectangle
-{
-    private readonly double _width;
-    private readonly double _height;
-
-    public Rectangle(double width, double height)
-    {
-        _width = width;
-        _height = height;
-    }
-
-    // 式形式のプロパティ（C# 6.0）
-    public double Area => _width * _height;
-
-    // 式形式のメソッド（C# 6.0）
-    public void PrintArea() => Console.WriteLine($"Area: {Area}");
-}
-```
-
-式形式のメンバーは、処理が単一の式で表現できる場合にブロック本体を省略でき、クラス定義の可読性が向上する。
-
-#### `nameof`（ネームオブ演算子）— C# 6.0 以降
-
-変数、型、プロパティ、メソッドなどの識別子名をコンパイル時に文字列として取得する。
-識別子名を文字列としてハードコードしないため、リファクタリング時の追随が自動化され、タイポを防止できる。
-
-```csharp
-public void UpdateText(string? newText)
-{
-    if (newText == null)
-    {
-        // 引数名が変わっても nameof が自動的に追随する
-        throw new ArgumentNullException(nameof(newText));
-    }
-}
-```
-
-`nameof` の戻り値はコンパイル時定数であるため、`switch` 文の `case` ラベルや属性の引数としても使用できる。
-
-#### `with`（with 式）— record クラスは C# 9.0、struct 系は C# 10.0 以降
-
-既存の `record` または構造体をベースに、一部のプロパティのみを変更した新しいコピーを生成する。
-元のインスタンス自体は変更されない。
-
-ただし、生成されるのは**浅いコピー**である。private も含めたすべてのインスタンスフィールドが複製され（`net48` で、record の private フィールドの値が `with` の後も保たれた）、参照型のメンバーは参照先を共有する。
-コピー側からネストした可変オブジェクトを書き換えると、元のインスタンスからもその変更が見える。
-
-```csharp
-public record WindowSettings(string Title, double Width, double Height);
-
-var defaultSettings = new WindowSettings("Main", 800, 600);
-// Title と Width はそのまま引き継ぎ、Height のみ変更した新しいインスタンスを生成
-var tallSettings = defaultSettings with { Height = 1000 };
-```
-
-`with` 式が使える C# のバージョンは、対象の型の形で異なる。
-`record` クラスは C# 9.0 から、`struct` と `record struct` は C# 10.0 からである（`LangVersion` を 9.0 に留めて `struct` へ書くと `CS8773` になる）。
-`IsExternalInit` が必要になるのは、**対象の型が `init` アクセサを持つ場合に限る**。
-`record` クラスと `readonly record struct` は `init` を生成するため必要になる。
-可変な `struct` と positional の `record struct` は `init` を生成しないため、`LangVersion` を 10.0 以上にするだけで .NET Framework でも使える。
-
----
-
-### 5. 初期化の糖衣構文
-
-#### Target-typed `new` 式（ターゲット型の new 式）— C# 9.0 以降
-
-代入先の型またはメソッドの引数の型からインスタンス化すべき型が推論できる場合、`new` の後ろの型名を省略して `new()` と記述できる。
-
-```csharp
-public class Example
-{
-    public void Run()
-    {
-        // 以前の記述
-        Dictionary<string, List<string>> map1 = new Dictionary<string, List<string>>();
-
-        // Target-typed new
-        Dictionary<string, List<string>> map2 = new();
-
-        // メソッド引数への適用（型は引数から推論される）
-        RegisterNumbers(new() { 1, 2, 3 });
-    }
-
-    private void RegisterNumbers(List<int> numbers) { }
-}
-```
-
-型が左辺または引数の型宣言から明確に推論できる場合のみ省略可能である。
-`var` と組み合わせると右辺の型が推論できなくなるため、`var map = new();` のような記述はコンパイルエラーとなる。
-
-#### コレクション式（Collection Expressions）— C# 12.0 以降
-
-配列、`List<T>`、`Span<T>`、その他カスタムコレクションなど、あらゆるコレクションの初期化を `[...]` の統一した記法で記述できる。
-
-```csharp
-int[] row = [1, 2, 3];                     // 配列
-List<string> tags = ["C#", "WPF", ".NET"]; // List<T>
-ReadOnlySpan<byte> data = [0x00, 0x01];    // Span<T>（.NET Framework では System.Memory パッケージが必要）
-```
-
-コレクション式の中では `..` スプレッド演算子を使用して、別のコレクションの要素をフラットに展開して結合できる。
-
-```csharp
-int[] left = [1, 2];
-int[] right = [5, 6];
-
-int[] result = [.. left, 3, 4, .. right]; // [1, 2, 3, 4, 5, 6] が生成される
-```
-
-コレクション式は C# 12.0 で導入された構文であり、利用には C# 12.0 に対応したコンパイラ（`LangVersion` 12.0 以上）／SDK が必要である。
-
-#### `required` プロパティ — C# 11.0 以降
-
-`required` 修飾子を付与したプロパティは、オブジェクト初期化子によるインスタンス生成時に値の設定がコンパイルレベルで強制される。
-コンストラクタの引数を追加せずに初期化漏れを防止できる。
-
-```csharp
-public class AppTheme
-{
-    public required string ThemeName { get; init; } // 初期化時の指定が必須
-    public string Author { get; init; } = "Unknown"; // 必須ではない（デフォルト値あり）
-}
-
-// コンパイル成功
-var lightTheme = new AppTheme { ThemeName = "Light Mode" };
-
-// コンパイルエラー（ThemeName が指定されていないため）
-// var invalidTheme = new AppTheme { Author = "s-iguchi" };
-```
-
-`required` は C# 11.0 で導入された構文であり、.NET 7 以降では必要な属性が標準で提供される。
-
-.NET Framework では 3 つの型が不足する。`net48` へコンパイルすると、次の 3 件がまとめて報告される。
-
-- `System.Runtime.CompilerServices.RequiredMemberAttribute`
-- `System.Runtime.CompilerServices.CompilerFeatureRequiredAttribute`
-- `System.Runtime.CompilerServices.IsExternalInit`（上の例が `init` アクセサを使うため）
-
-`RequiredMemberAttribute` だけを自前定義しても解決しない点に注意する。
-3 つすべての定義は「方法3：不足する型を自前で補う」に示した。
-
-#### プライマリコンストラクタ — C# 12.0 以降
-
-C# 12 から `class` や `struct` でもクラス名の後ろに直接コンストラクタの引数を定義できるようになった。
-コンストラクタ本体の記述や、引数をプライベートフィールドに代入するだけの定型コードが不要になる。
-
-```csharp
-public enum LogLevel { Debug, Info, Warning, Error }
-
-public class LogWriter(string logFilePath, LogLevel minimumLevel)
-{
-    // 引数はクラス内の全メンバーから直接参照できる
-    public void WriteLog(string message, LogLevel level)
-    {
-        if (level >= minimumLevel)
-        {
-            System.IO.File.AppendAllText(logFilePath, $"[{level}] {message}\n");
-        }
-    }
-}
-```
-
-引数として渡された値（`logFilePath` や `minimumLevel`）は、クラス内のどのメンバーからも直接参照でき、パラメータの状態がそのまま維持される。
-プライマリコンストラクタは C# 12.0 で導入された構文であり、利用には C# 12.0 に対応したコンパイラ（`LangVersion` 12.0 以上）／SDK が必要である。
-
----
-
 ## ビルド環境・`!` 演算子・BCL の型への依存・`..` の 2 つの意味
 
 - .NET Framework をターゲットにする場合でも、`??=` や `!` のような言語機能はビルド環境（コンパイラ／`LangVersion`）が対応していれば使用できる。一方 `^` / `..`（Index / Range）は必要な型・API（`System.Index` / `System.Range` など）の有無に依存するため、追加参照／ポリフィルが必要になるか、利用できない場合がある。
 - `!`（null 免除演算子）はコンパイル時の警告を抑制するだけであり、実行時の `null` チェックを行わない。
   使用した箇所に実際に `null` が渡されると、後でその値を参照したときに `NullReferenceException` が発生し得るため、使用箇所を最小限に抑える。
 - Target-typed `new`、プライマリコンストラクタ、配列や `List<T>` を作るコレクション式は純粋な言語機能であり、`LangVersion` を対応バージョンに設定すれば .NET Framework 上でも使用できる（`net48` で確認済み）。`ReadOnlySpan<T>` へのコレクション式は、`System.Memory` パッケージが無いと型そのものが無いため、`net48` では `CS0246` になった。一方 **`init` は純粋な言語機能ではない**。`init` を持つ型への `with` も同様である。`IsExternalInit` を必要とするため、`LangVersion` を上げただけでは .NET Framework でコンパイルできない。可変な `struct` と positional の `record struct` への `with` は、通常のセッターを生成するためそのまま通る。`required` はさらに `RequiredMemberAttribute` と `CompilerFeatureRequiredAttribute` を要する。
+- `with` が作るのは浅いコピーであり、private も含めたすべてのインスタンスフィールドが複製され（`net48` で、record の private フィールドの値が `with` の後も保たれた）、参照型のメンバーは参照先を共有する。
 - コレクション式の `..` スプレッド演算子は、C# 8.0 の範囲演算子 `..` と同じ記号を使用するが、用途が異なる（コレクション式の中での要素展開）。
 
 ---
 
 ## 対処の比較
 
-C# 新構文でコンパイルエラーが発生した場合の対処を比較する。上の 3 つの方法を、選択の分かれ目ごとに 5 行へ分けている。
+C# 新構文でコンパイルエラーが発生した場合の対処を比較する。
+上の 3 つの方法を、選択の分かれ目ごとに 6 行へ分けている。
 
 | 方法 | メリット | デメリット | 適するケース |
 | --- | --- | --- | --- |
@@ -645,7 +358,8 @@ C# の演算子と初期化構文は言語バージョンとともに段階的�
 
 環境ごとの選択基準は以下のとおりである。
 
-- **.NET Framework 環境（コンパイラを更新しない場合）**：`??`（C# 2.0）、`?.`（C# 6.0）、`nameof`（C# 6.0）、`is` パターンマッチング（C# 7.0）が上限の目安となる。`^1` は `array[array.Length - 1]` に、`..` は LINQ に置き換えて対処する。
+- **.NET Framework 環境（コンパイラを更新しない場合）**：`??`（C# 2.0）、`?.`（C# 6.0）、`nameof`（C# 6.0）、`is` パターンマッチング（C# 7.0）といった、C# 7.3 までの構文が上限の目安となる。
+  `^1` は `array[array.Length - 1]` に、`..` は LINQ に置き換えて対処する。
 - **.NET Framework 環境（LangVersion を引き上げた場合）**：`??=`、`!`、Target-typed `new`、配列や `List<T>` を作るコレクション式、プライマリコンストラクタ、可変な `struct` と位置指定の `record struct` への `with` が追加で利用可能になる（`net48` で確認済み）。一方 `^` / `..` / `init` / `init` を持つ型（`record` クラスや `readonly record struct`）への `with` / `required` は BCL 側の型が不足するため、自前定義するまで使えない。
 - **.NET 5〜6（C# 9〜10）**：本記事で扱う C# 9〜10 の機能は、必要な BCL 型も含めて使用可能になる。
 - **.NET 7（C# 11）以降**：`required` プロパティが利用可能になる。
@@ -662,11 +376,12 @@ C# の演算子と初期化構文は言語バージョンとともに段階的�
 ## 検証した環境
 
 - 検証環境: .NET SDK 10.0.302 / .NET Framework 4.8.9337.0 / Windows 11
-- 対象コントロール・機能: Null 安全演算子、インデックス・範囲演算子、型演算子、初期化の糖衣構文
+- 対象コントロール・機能: C# 8.0〜12 の演算子（`??=`・`!`・`^`・`..`・`with`）と初期化の糖衣構文（`init`・Target-typed `new`・`required`・コレクション式・プライマリコンストラクタ）
 - 計測の方法: 2 つの対応表は、`tools/screenshot-capture` の `CSharpFrameworkMatrixScene` で計測した。
   本記事の対応表は、各構文を**実際にコンパイルして確かめた結果**である。
   `net48` を対象に `LangVersion` を 7.3 から順に上げながらコンパイルして構文が受け付けられる下限を求め、`LangVersion=latest` でコンパイルして BCL 側の型が足りるかどうかを確かめている。
   `^` と `..` については、`net48` 上で実行して戻り値も確認した。
+  冒頭のエラーの文言は、.NET SDK 10.0.402 で `net48` を対象にビルドして確かめた。
 
 ---
 
