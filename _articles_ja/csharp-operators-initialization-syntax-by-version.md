@@ -16,7 +16,7 @@ C# 8.0〜12 で追加された演算子と初期化の糖衣構文（シンタ�
 
 ## 問題
 
-.NET Framework をターゲットにしたプロジェクトで `??=`（ヌル合体割り当て演算子）を書くと、次のエラーになる。
+.NET Framework をターゲットにしたプロジェクトで `??=`（ヌル合体割り当て演算子）を次のように書くと、コンパイルエラーになる。
 
 ```csharp
 private List<int> _numbers;
@@ -28,6 +28,8 @@ public void AddNumber(int val)
 }
 ```
 
+`net48` を対象にビルドすると、次のエラーが出る。
+
 ```text
 error CS8370: 機能 '合体代入' は C# 7.3 では使用できません。8.0 以上の言語バージョンをお使いください。
 ```
@@ -38,6 +40,8 @@ error CS8370: 機能 '合体代入' は C# 7.3 では使用できません。8.0
 ```csharp
 public class B { public string Name { get; init; } }
 ```
+
+このクラスをビルドすると、次のエラーが出る。
 
 ```text
 error CS0518: 定義済みの型 'System.Runtime.CompilerServices.IsExternalInit' は定義、またはインポートされていません

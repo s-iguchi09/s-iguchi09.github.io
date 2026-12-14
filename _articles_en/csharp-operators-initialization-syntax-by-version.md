@@ -16,7 +16,7 @@ Syntax up to C# 7.3, such as `??`, `?.`, `nameof`, and `is` patterns, is within 
 
 ## Problem
 
-Writing `??=` (null-coalescing assignment) in a project that targets .NET Framework produces this error.
+Writing `??=` (null-coalescing assignment) as follows in a project that targets .NET Framework causes a compile error.
 
 ```csharp
 private List<int> _numbers;
@@ -28,6 +28,8 @@ public void AddNumber(int val)
 }
 ```
 
+Building it for `net48` produces this error.
+
 ```text
 error CS8370: Feature 'coalescing assignment' is not available in C# 7.3. Please use language version 8.0 or greater.
 ```
@@ -38,6 +40,8 @@ But an `init` accessor in the same project fails with a different error, even wi
 ```csharp
 public class B { public string Name { get; init; } }
 ```
+
+Building this class produces this error.
 
 ```text
 error CS0518: Predefined type 'System.Runtime.CompilerServices.IsExternalInit' is not defined or imported
