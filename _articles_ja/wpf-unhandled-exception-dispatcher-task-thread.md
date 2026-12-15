@@ -17,6 +17,10 @@ WPF アプリケーションの未処理例外対策として、`App.xaml.cs` �
 
 ## 現象
 
+> **筆者のメモ：**
+> 自作の TreePaste と FlatFileList では、起動時に 3 つのハンドラを登録し、UI スレッドの例外では記録・利用者への通知・`e.Handled = true` を行い、`UnobservedTaskException` では記録して `e.SetObserved()` を呼び、`AppDomain.CurrentDomain.UnhandledException` は記録だけにしている。
+> 登録する前の FlatFileList には、絞り込み欄の誤った正規表現で UI スレッドに出た例外を受け止める処理が無く、アプリケーションが終了していた。
+
 本記事では、例外の経路と条件を 16 通り用意して、例外を投げたスレッドと、3 つのハンドラのどれが呼ばれ、プロセスが動き続けるかを実測した結果を示す。
 そのうえで、経路ごとに例外を確実に拾うための登録先と書き方を整理する。
 

@@ -17,6 +17,10 @@ It targets WPF on .NET 6 or later (C#, using `async` / `await`); measurements we
 
 ## Symptom
 
+> **Author's note:**
+> TreePaste and FlatFileList, the author's own apps, register all three handlers at startup: UI-thread exceptions are logged, reported to the user, and marked with `e.Handled = true`, `UnobservedTaskException` is logged and calls `e.SetObserved()`, and `AppDomain.CurrentDomain.UnhandledException` is only logged.
+> Before the handlers were added, nothing in FlatFileList caught the exception that an invalid regular expression in its filter box threw on the UI thread, and the app terminated.
+
 This article sets up 16 throwing routes and conditions, and measures the thread that throws, which of the three handlers is called, and whether the process keeps running in each case.
 It then lays out where to subscribe and how to write the code so that every route is actually caught.
 
