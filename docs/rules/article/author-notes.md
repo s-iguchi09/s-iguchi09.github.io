@@ -52,6 +52,8 @@
 | `wpf-textbox-updatesourcetrigger-binding-timing` | FlatFileList のコード |
 | `wpf-staticresource-vs-dynamicresource` | FlatFileList のコード |
 | `wpf-fluent-thememode-runtime-switch` | FlatFileList と TreePaste のコード |
+| `wpf-unhandled-exception-dispatcher-task-thread` | TreePaste と FlatFileList のコード（修正前に終了したことは FlatFileList の PR #8 で再現） |
+| `wpf-validation-error-not-displayed` | FlatFileList のコード |
 
 `wpf-tray-contextmenu-close-on-focus-loss` は、本文の「根拠: TreePaste での事象と実測」の節で TreePaste を扱っているため、メモを置いていない。
 

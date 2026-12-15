@@ -18,6 +18,10 @@ It targets WPF on .NET 6 or later, and the samples assume C# 12 or later (they u
 
 ## Problem
 
+> **Author's note:**
+> FlatFileList, the author's own app, reports an invalid regular expression in its filter boxes as an error through ReactiveProperty validation (`INotifyDataErrorInfo`).
+> Because the default `ErrorTemplate` shows only a red border, a `Style` trigger on `Validation.HasError` puts `(Validation.Errors)/ErrorContent` in the `ToolTip`.
+
 This article uses the default `ErrorTemplate` as the baseline; custom templates are covered in "Implementing All Three Stages."
 
 Three `TextBox` controls are stacked in one panel against the same state, an empty required name.

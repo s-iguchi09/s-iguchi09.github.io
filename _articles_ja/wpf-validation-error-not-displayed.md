@@ -18,6 +18,10 @@ image: /images/articles/wpf-validation-error-not-displayed/validation-error-disp
 
 ## 問題
 
+> **筆者のメモ：**
+> 自作の FlatFileList では、絞り込み欄の正規表現の誤りを ReactiveProperty の検証（`INotifyDataErrorInfo`）でエラーにしている。
+> 既定の `ErrorTemplate` は赤枠だけなので、`Validation.HasError` を条件とする `Style` のトリガーで、`(Validation.Errors)/ErrorContent` を `ToolTip` に出している。
+
 本記事は既定の `ErrorTemplate` を使う構成を基準とし、カスタムテンプレートは「3 段階を満たす実装」の節で扱う。
 
 同じ「名前が未入力」という状態に対して、バインディングの書き方と ViewModel が実装するインターフェイスだけを変えた 3 つの `TextBox` を縦に並べる。
