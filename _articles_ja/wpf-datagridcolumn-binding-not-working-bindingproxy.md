@@ -193,7 +193,7 @@ public MainWindow(ProductListViewModel viewModel)
 
 3 つとも読み込んだ直後の値は同じなので、違いは次の点に出る。
 
-- **`DataContext` を差し替えたときに追従するか**
+- **ウィンドウの `DataContext` を差し替えたときに追従するか**
   画面を開いたまま別の ViewModel に切り替える構成では、列が古い ViewModel を見続けると表示が食い違う。
 - **コードビハインドが要るか**
   MVVM でビューを XAML とバインドだけで書くなら、コードビハインドの書き方は採れない。
@@ -214,7 +214,7 @@ ViewModel のプロパティを変えたときと、`DataContext` を別の View
 
 コードビハインドの書き方だけが、差し替えた後も最初の ViewModel の `"Price (USD)"` を表示し続ける。
 `Source` に特定のインスタンスを渡したため、`DataContext` が変わってもバインドの起点は変わらない。
-`BindingProxy` と `x:Reference` は、どちらも `DataContext` を経由して ViewModel を読むので追従する。
+`BindingProxy` と `x:Reference` は、どちらもウィンドウの `DataContext` を経由して ViewModel を読むので、ウィンドウの `DataContext` の差し替えに追従する。
 
 | 書き方 | DataContext の差し替え | コードビハインド | 参照先・置き場所の条件 |
 |---|---|---|---|
@@ -236,9 +236,9 @@ x:Class を持つ UserControl をビルドし、InitializeComponent で読み込
 
 ## DependencyObject を継承しただけのプロキシは列に届かない
 
-`BindingProxy` を `DependencyObject` から派生させても、コンパイルは通り、例外も出ない。
+`BindingProxy` の基底クラスを `DependencyObject` にし、`CreateInstanceCore` の override を除いても、コンパイルは通り、例外も出ない。
 しかし最初の表のとおり、`Data` のバインドが `Error 2` になり、列には何も入らない。
-基底クラスを変えるだけで症状が戻るので、プロキシの基底クラスは `Freezable` に固定する。
+基底クラスの違いだけで症状が戻るので、プロキシの基底クラスは `Freezable` に固定する。
 
 ---
 
@@ -282,7 +282,7 @@ UI の言語を日本語にして読み込み直し、メッセージの先頭 2
 ## 列のバインドは BindingProxy を第一候補にする
 
 列の `Header`・`Visibility`・`IsReadOnly` を ViewModel に結びつけるなら、`Freezable` を継承した `BindingProxy` をウィンドウのリソースに置き、`Source={StaticResource Proxy}` で参照する。
-`DataContext` の差し替えに追従し、コードビハインドも要らず、参照する要素を名前で選ぶ必要も無い。
+ウィンドウの `DataContext` の差し替えに追従し、コードビハインドも要らず、参照する要素を名前で選ぶ必要も無い。
 型を 1 つ足したくない場合は、`DataGrid` の手前や後ろの要素を `x:Reference` で参照してもよいが、`DataGrid` 自身や親を指すと読み込みで例外になる。
 コードビハインドで `Source` に ViewModel を渡す書き方は、`DataContext` を差し替える画面では使わない。
 

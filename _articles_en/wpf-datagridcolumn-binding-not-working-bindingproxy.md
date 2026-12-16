@@ -193,7 +193,7 @@ The object passed as `Source` is the view model instance at that moment.
 
 All three give the same values right after loading, so the differences show up in the following points.
 
-- **Whether it follows a replaced `DataContext`.**
+- **Whether it follows a replaced window `DataContext`.**
   On a screen that switches to another view model while open, a column that keeps looking at the old view model shows inconsistent data.
 - **Whether code-behind is required.**
   If views are written with XAML and bindings only under MVVM, the code-behind approach is not an option.
@@ -214,7 +214,7 @@ Other conditions are the same as in the first table.
 
 Only the code-behind approach keeps showing `"Price (USD)"` from the first view model after the replacement.
 Because a specific instance was passed as `Source`, the binding's starting point does not change when the `DataContext` does.
-`BindingProxy` and `x:Reference` both read the view model through the `DataContext`, so they follow the replacement.
+`BindingProxy` and `x:Reference` both read the view model through the window's `DataContext`, so they follow a replacement of the window's `DataContext`.
 
 | Approach | DataContext replacement | Code-behind | Conditions on target or placement |
 |---|---|---|---|
@@ -236,9 +236,9 @@ The first view model is the same as in the first table, and the replacement view
 
 ## A proxy derived only from DependencyObject does not reach the column
 
-Deriving `BindingProxy` from `DependencyObject` still compiles and throws no exception.
+Deriving `BindingProxy` from `DependencyObject` and dropping the `CreateInstanceCore` override still compiles and throws no exception.
 As the first table shows, however, the `Data` binding fails with `Error 2`, and nothing reaches the column.
-Changing only the base class brings the symptom back, so the proxy's base class should stay `Freezable`.
+The base class alone brings the symptom back, so the proxy's base class should stay `Freezable`.
 
 ---
 
@@ -282,7 +282,7 @@ This form works only for `Header`, however, and cannot be used for `Visibility` 
 ## Use BindingProxy first for column bindings
 
 To tie a column's `Header`, `Visibility`, or `IsReadOnly` to the view model, place a `BindingProxy` derived from `Freezable` in the window resources and reference it with `Source={StaticResource Proxy}`.
-It follows a replaced `DataContext`, needs no code-behind, and does not require choosing an element by name.
+It follows a replaced window `DataContext`, needs no code-behind, and does not require choosing an element by name.
 If adding a type is undesirable, `x:Reference` to an element before or after the `DataGrid` also works, but pointing it at the `DataGrid` itself or a parent fails on load.
 Passing the view model as `Source` in code-behind should not be used on screens that replace the `DataContext`.
 
