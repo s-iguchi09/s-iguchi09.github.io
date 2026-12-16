@@ -52,6 +52,7 @@
 | `wpf-textbox-updatesourcetrigger-binding-timing` | FlatFileList のコード |
 | `wpf-staticresource-vs-dynamicresource` | FlatFileList のコード |
 | `wpf-fluent-thememode-runtime-switch` | FlatFileList と TreePaste のコード |
+| `wpf-datagridcolumn-binding-not-working-bindingproxy` | FlatFileList のコード |
 | `wpf-unhandled-exception-dispatcher-task-thread` | TreePaste と FlatFileList のコード（修正前に終了したことは FlatFileList の PR #8 で再現） |
 | `wpf-validation-error-not-displayed` | FlatFileList のコード |
 
@@ -67,7 +68,6 @@
 
 | 題材 | アプリと箇所 | メモに書ける事実 |
 |---|---|---|
-| `DataGrid` の列やコンテキストメニューから ViewModel へバインドする（`Freezable` の BindingProxy） | FlatFileList `BindingProxy.cs`・`MainWindow.xaml` | セルのボタンのコマンドを BindingProxy 経由でバインドしている |
 | `TextBox` のプレースホルダーを添付プロパティで出す | FlatFileList `Helpers/TextBoxHelper.Placeholder.cs` | 日時で絞り込む入力欄に、入力の形式をプレースホルダーとして出している |
 | マウスホイール 1 回で `ItemsControl` を 1 行ずつスクロールする | FlatFileList `Behaviors/LineWheelScrollBehavior.cs`・`AboutWindow.xaml` | ホイールの向きに応じて `ScrollViewer.LineUp` と `LineDown` を呼ぶ Behavior を、ライセンス一覧の `ListBox` に付けている |
 | `DataGrid` で表示中の行を求め、その行を優先して処理する | FlatFileList `Behaviors/DataGridVisibleItemsBehavior.cs`・`Datas/LastSaveTimeLoader.cs` | 表示中の行の前回保存日時を優先して読み込んでいる |

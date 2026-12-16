@@ -1,0 +1,24 @@
+<UserControl
+    x:Class="ScreenshotCapture.Scenes.DataGridColumnBinding.CompiledColumnsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:ScreenshotCapture.Scenes.DataGridColumnBinding">
+    <!--
+        記事「DataGridColumn の Header・Visibility を ViewModel にバインドしても効かない」の計測用。
+        XamlReader で読み込んだ XAML と同じ結果になるかを、ビルド時にコンパイルされる XAML（BAML）で確かめる。
+        Price 列は素の Binding、Cost 列は BindingProxy、Stock 列は x:Reference で Header をバインドする。
+    -->
+    <UserControl.Resources>
+        <local:BindingProxy x:Key="Proxy" Data="{Binding}" />
+    </UserControl.Resources>
+    <StackPanel>
+        <TextBlock x:Name="Anchor" Text="anchor" />
+        <DataGrid x:Name="Grid" AutoGenerateColumns="False" ItemsSource="{Binding Items}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Binding="{Binding Price}" Header="{Binding PriceHeader}" />
+                <DataGridTextColumn Binding="{Binding Cost}" Header="{Binding Data.PriceHeader, Source={StaticResource Proxy}}" />
+                <DataGridTextColumn Binding="{Binding Name}" Header="{Binding DataContext.PriceHeader, Source={x:Reference Anchor}}" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,11 @@
+| where the binding is written | Header after PriceHeader changes | Header after DataContext is replaced |
+|---|---|---|
+| plain &#123;Binding&#125; | null | null |
+| RelativeSource AncestorType=DataGrid | null | null |
+| ElementName=Grid | null | null |
+| BindingProxy (Freezable) | \"Price (USD)\" | \"Unit price\" |
+| proxy derived from DependencyObject | null | null |
+| x:Reference to an element before the DataGrid | \"Price (USD)\" | \"Unit price\" |
+| x:Reference to the DataGrid itself | - | - |
+| code-behind, Source = ViewModel | \"Price (USD)\" | \"Price (USD)\" |
+| TextBlock placed in Header, &#123;Binding&#125; inside | TextBlock.Text=\"\" | TextBlock.Text=\"\" |
