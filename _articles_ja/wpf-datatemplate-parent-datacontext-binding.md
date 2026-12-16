@@ -318,3 +318,4 @@ public sealed class MeasurementListViewModel
 
 <!-- 関連記事 -->
 - [TreeView（WPF 標準コントロールデモアプリ）](/ja/apps/wpf-standard-control-demo/treeview.html)：`ItemContainerStyle` に置いた `ContextMenu` が、開いている間だけノードのデータを受け取ることを実測したページ
+- [WPF の DataGridColumn で Header・Visibility のバインドが効かない原因と BindingProxy](/ja/articles/wpf-datagridcolumn-binding-not-working-bindingproxy/)：要素ツリーに無い `DataGridColumn` の `Header`・`Visibility` を、`Freezable` の BindingProxy で ViewModel へバインドする方法
