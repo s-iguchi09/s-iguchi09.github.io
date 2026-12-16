@@ -4,9 +4,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:ScreenshotCapture.Scenes.DataGridColumnBinding">
     <!--
-        記事 wpf-datagridcolumn-binding-not-working-bindingproxyの計測用。
+        記事 wpf-datagridcolumn-binding-not-working-bindingproxy の計測用。
         XamlReader で読み込んだ XAML と同じ結果になるかを、ビルド時にコンパイルされる XAML（BAML）で確かめる。
-        Price 列は素の Binding、Cost 列は BindingProxy、Stock 列は x:Reference で Header をバインドする。
+        1 列目（Price）は素の Binding、2 列目（Cost）は BindingProxy、3 列目（Name）は x:Reference で Header をバインドする。
     -->
     <UserControl.Resources>
         <local:BindingProxy x:Key="Proxy" Data="{Binding}" />

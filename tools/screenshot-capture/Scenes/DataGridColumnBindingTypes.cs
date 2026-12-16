@@ -6,7 +6,7 @@ using System.Windows;
 namespace ScreenshotCapture.Scenes.DataGridColumnBinding;
 
 /// <summary>
-/// 記事 wpf-datagridcolumn-binding-not-working-bindingproxyで使う、
+/// 記事 wpf-datagridcolumn-binding-not-working-bindingproxy で使う、
 /// Freezable を継承したプロキシ。Window.Resources・DataGrid.Resources に置くと、ウィンドウの DataContext を
 /// <see cref="Data"/> に受け取り（計測した範囲）、要素ツリーに無い DataGridColumn からも Data 経由で ViewModel に届く。
 /// 記事に載せるコードと同じ形にしている。

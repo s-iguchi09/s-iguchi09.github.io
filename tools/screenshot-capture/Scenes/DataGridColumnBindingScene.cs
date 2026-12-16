@@ -13,7 +13,7 @@ using ScreenshotCapture.Scenes.DataGridColumnBinding;
 namespace ScreenshotCapture.Scenes;
 
 /// <summary>
-/// 記事 wpf-datagridcolumn-binding-not-working-bindingproxyの図と表。
+/// 記事 wpf-datagridcolumn-binding-not-working-bindingproxy の図と表。
 ///
 /// DataGridColumn の Header・Visibility・IsReadOnly に、書き方を変えたバインドを置き、
 /// 実際に列へ入った値と System.Windows.Data のトレースを記録する。
