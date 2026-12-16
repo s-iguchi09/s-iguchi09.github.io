@@ -77,7 +77,7 @@ tools/screenshot-capture の DataGridColumnBindingScene で、XamlReader で読�
 素の `{Binding}` と `ElementName` は `Error 2`、`RelativeSource` は `Error 4` になり、どれも列は既定値のままである。
 3 つのバインド式から 1 行ずつ、合わせて 3 行が出る。
 `RelativeSource` は要素ツリーを親へたどって `DataGrid` を探すが、列はツリーの中に無いので見つからない。
-`ElementName` は、`DataGrid` 自身を指しても手前の `TextBlock` を指しても `Error 2` になる。
+`ElementName` は、`DataGrid` 自身を指しても、手前の `TextBlock`（表の「ElementName で DataGrid の外の要素を指す」の行）を指しても `Error 2` になる。
 トレースの番号ごとのメッセージは次のとおりである。
 
 {% include tables/articles/wpf-datagridcolumn-binding-not-working-bindingproxy/datagridcolumn-binding-trace.ja.md %}
@@ -163,7 +163,7 @@ public sealed class BindingProxy : Freezable
 追加の型は要らないが、参照先には列を含まない要素を選ぶ必要がある。
 `DataGrid` の手前と後ろの要素は解決され、`DataGrid` 自身と親の `StackPanel` は読み込みで例外になった（後述）。
 なお、公式ドキュメントは、WPF でコンパイルされる XAML（BAML）は XAML 2009 の機能に対応していないとし、多くの場合は `ElementName` を使うよう案内している（[x:Reference マークアップ拡張](https://learn.microsoft.com/ja-jp/dotnet/desktop/xaml-services/xreference-markup-extension)）。
-本記事の計測では、.NET 10 でコンパイルした XAML でも `x:Reference` の `Header` は解決された（後の表）。
+本記事の計測では、.NET 10 でコンパイルした XAML でも `x:Reference` の `Header` は解決された（後述の、ビルド時にコンパイルされる XAML の表）。
 
 ### コードビハインドで Source に ViewModel を渡す
 
@@ -228,7 +228,7 @@ ViewModel のプロパティを変えたときと、`DataContext` を別の View
 
 x:Class を持つ UserControl をビルドし、InitializeComponent で読み込んで Window に載せた結果。
 プロキシは UserControl.Resources に置き、DataContext は Window に設定した。
-最初の ViewModel は最初の表、差し替え後の ViewModel は前の表と同じ。
+最初の ViewModel は最初の表、差し替え後の ViewModel は DataContext の追従の表と同じ。
 .NET 10 / Windows 11。
 {: .table-caption}
 
@@ -254,7 +254,7 @@ UI の言語を日本語にして読み込み直し、メッセージの先頭 2
 .NET 10 / Windows 11。
 {: .table-caption}
 
-メッセージのとおり、`MarkupExtension`（XAML のとおり `Binding`）のプロパティ（`Source`）から、その結果を参照するオブジェクトは参照できない。
+メッセージのとおり、`MarkupExtension`（この記事の式では `Binding`）のプロパティ（`Source`）から、その結果を参照するオブジェクトは参照できない。
 `DataGrid` も親の `StackPanel` も、たどると列を含み、列の `Header` はその `Binding` の結果である。
 `ElementName` で届かなかった式を、`x:Reference` で `DataGrid` の名前を指す形に書き換えると、この例外で止まる。
 
@@ -274,7 +274,7 @@ UI の言語を日本語にして読み込み直し、メッセージの先頭 2
 
 実測では `Text` は空のままで、`TextBlock` を対象に `Error 40`（`'PriceHeader' property not found on 'object' ''TextBlock' (Name='')'`）が記録された。
 メッセージのとおり、`{Binding PriceHeader}` の起点は ViewModel ではなく `TextBlock` 自身になっている。
-同じ `TextBlock` の中で `{Binding DataContext.PriceHeader, RelativeSource={RelativeSource AncestorType=DataGrid}}` と書くと、値が入り、プロパティの変更と `DataContext` の差し替えにも追従した（最初の表と、軸ごとの結論の節の表の最後の行）。
+同じ `TextBlock` の中で `{Binding DataContext.PriceHeader, RelativeSource={RelativeSource AncestorType=DataGrid}}` と書くと、値が入り、プロパティの変更と `DataContext` の差し替えにも追従した（最初の表と、`DataContext` の追従の表の最後の行）。
 ただしこの書き方は `Header` にしか使えず、`Visibility` や `IsReadOnly` には使えない。
 
 ---

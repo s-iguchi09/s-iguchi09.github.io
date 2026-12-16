@@ -77,7 +77,7 @@ Measured by DataGridColumnBindingScene in tools/screenshot-capture, showing XAML
 A plain `{Binding}` and `ElementName` produce `Error 2`, `RelativeSource` produces `Error 4`, and in every case the column keeps its default values.
 Each of the three binding expressions writes one line, for three lines in total.
 `RelativeSource` walks up the element tree looking for a `DataGrid`, but the column is not in the tree, so nothing is found.
-`ElementName` produces `Error 2` whether it names the `DataGrid` itself or the `TextBlock` before it.
+`ElementName` produces `Error 2` whether it names the `DataGrid` itself or the `TextBlock` before it (the "ElementName to an element outside the DataGrid" row of the table).
 The message for each trace number is shown below.
 
 {% include tables/articles/wpf-datagridcolumn-binding-not-working-bindingproxy/datagridcolumn-binding-trace.en.md %}
@@ -163,7 +163,7 @@ It does not walk the element tree, so even a column can read the `DataContext` o
 No extra type is needed, but the reference target must be an element that does not contain the column.
 Elements before and after the `DataGrid` resolved, while the `DataGrid` itself and the parent `StackPanel` failed on load (see below).
 Note that the official documentation states that WPF markup-compiled XAML (BAML) does not support XAML 2009 features, and recommends `ElementName` for most scenarios ([x:Reference Markup Extension](https://learn.microsoft.com/en-us/dotnet/desktop/xaml-services/xreference-markup-extension)).
-In this article's measurement, the `Header` bound through `x:Reference` still resolved in XAML compiled on .NET 10 (see the later table).
+In this article's measurement, the `Header` bound through `x:Reference` still resolved in XAML compiled on .NET 10 (see the table for XAML compiled at build time below).
 
 ### Pass the view model as Source in code-behind
 
@@ -228,7 +228,7 @@ With XAML compiled at build time (BAML), the `Header` of the plain `Binding`, `B
 
 Results of building a UserControl with x:Class, loading it through InitializeComponent, and placing it in a Window.
 The proxy is in UserControl.Resources, and the DataContext is set on the Window.
-The first view model is the same as in the first table, and the replacement view model is the same as in the previous table.
+The first view model is the same as in the first table, and the replacement view model is the same as in the DataContext replacement table.
 .NET 10 / Windows 11.
 {: .table-caption}
 
@@ -254,7 +254,7 @@ The XAML was loaded again with the UI language set to English, and the first two
 .NET 10 / Windows 11.
 {: .table-caption}
 
-As the message says, a property of a `MarkupExtension` (`Source` of `Binding`, as the XAML shows) cannot reference an object that references the result of that extension.
+As the message says, a property of a `MarkupExtension` (here, `Source` of `Binding`) cannot reference an object that references the result of that extension.
 Both the `DataGrid` and the parent `StackPanel` contain the column, and the column's `Header` is the result of that `Binding`.
 Rewriting the failing `ElementName` expression to name the `DataGrid` with `x:Reference` instead runs into this exception.
 
@@ -274,7 +274,7 @@ For the header alone, another option is to put a `TextBlock` in `Header` and bin
 
 In the measurement, `Text` stayed empty and `Error 40` (`'PriceHeader' property not found on 'object' ''TextBlock' (Name='')'`) was recorded with the `TextBlock` as its target.
 As the message says, the starting point of `{Binding PriceHeader}` is the `TextBlock` itself, not the view model.
-Writing `{Binding DataContext.PriceHeader, RelativeSource={RelativeSource AncestorType=DataGrid}}` in the same `TextBlock` delivered the value and followed both a property change and a `DataContext` replacement (the last rows of the first table and of the table in the results-per-criterion section).
+Writing `{Binding DataContext.PriceHeader, RelativeSource={RelativeSource AncestorType=DataGrid}}` in the same `TextBlock` delivered the value and followed both a property change and a `DataContext` replacement (the last rows of the first table and of the `DataContext` replacement table).
 This form works only for `Header`, however, and cannot be used for `Visibility` or `IsReadOnly`.
 
 ---
