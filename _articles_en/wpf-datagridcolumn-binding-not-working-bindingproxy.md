@@ -208,7 +208,7 @@ The `Header` was recorded after changing a view model property and after replaci
 
 {% include tables/articles/wpf-datagridcolumn-binding-not-working-bindingproxy/datagridcolumn-binding-follow.en.md %}
 
-Header after changing PriceHeader of the first view model to "Price (USD)", and after assigning another view model with PriceHeader="Unit price" to the window's DataContext.
+Header after changing PriceHeader of the first view model (which raises INotifyPropertyChanged) to "Price (USD)", and after assigning another view model with PriceHeader="Unit price" to the window's DataContext.
 Other conditions are the same as in the first table.
 {: .table-caption}
 

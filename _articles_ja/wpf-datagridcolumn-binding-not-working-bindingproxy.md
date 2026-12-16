@@ -208,7 +208,7 @@ ViewModel のプロパティを変えたときと、`DataContext` を別の View
 
 {% include tables/articles/wpf-datagridcolumn-binding-not-working-bindingproxy/datagridcolumn-binding-follow.ja.md %}
 
-最初の ViewModel の PriceHeader を "Price (USD)" に変えた後と、PriceHeader="Unit price" の別の ViewModel をウィンドウの DataContext に代入した後の Header。
+最初の ViewModel（INotifyPropertyChanged で変更を通知する）の PriceHeader を "Price (USD)" に変えた後と、PriceHeader="Unit price" の別の ViewModel をウィンドウの DataContext に代入した後の Header。
 計測の条件は最初の表と同じ。
 {: .table-caption}
 
