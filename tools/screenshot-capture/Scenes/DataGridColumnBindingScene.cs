@@ -212,15 +212,23 @@ internal sealed class DataGridColumnBindingScene : IScene
             ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.CenterScreen,
         };
-        window.Show();
-        Settle(window);
-        DataGrid grid = view.Grid;
-        var loaded = grid.Columns.Select(column => Value(column.Header)).ToList();
-        window.DataContext = new ProductListViewModel("Unit price", isCostVisible: true, isPriceLocked: false);
-        Settle(window);
-        var replaced = grid.Columns.Select(column => Value(column.Header)).ToList();
-        window.Close();
-        Settle(window);
+        List<Loc> loaded;
+        List<Loc> replaced;
+        try
+        {
+            window.Show();
+            Settle(window);
+            DataGrid grid = view.Grid;
+            loaded = grid.Columns.Select(column => Value(column.Header)).ToList();
+            window.DataContext = new ProductListViewModel("Unit price", isCostVisible: true, isPriceLocked: false);
+            Settle(window);
+            replaced = grid.Columns.Select(column => Value(column.Header)).ToList();
+        }
+        finally
+        {
+            window.Close();
+            Settle(window);
+        }
 
         Loc[] labels =
         [
@@ -425,11 +433,13 @@ internal sealed class DataGridColumnBindingScene : IScene
             // メッセージは UI の言語で変わるため、循環参照かどうかは、例外を投げた箇所
             // （NameFixupGraph.ThrowProvideValueCycle）がスタックトレースにあるかで判定する。
             bool cycle = ex.ToString().Contains("ThrowProvideValueCycle", StringComparison.Ordinal);
+            // トレースは、メッセージを取るための読み直しより前に読む（読み直しで出た記録を混ぜないため）。
+            Loc loadTrace = Trace(listener, messages);
             exceptions.Add((item.Label, Loc.Of(LoadMessage(xaml, "en-US"), LoadMessage(xaml, "ja-JP"))));
             Loc failed = cycle
                 ? Loc.Of("XamlParseException on load (cyclical dependency in MarkupExtension.ProvideValue)", "読み込みで XamlParseException（MarkupExtension.ProvideValue の循環する依存関係）")
                 : Loc.Of($"XamlParseException on load ({Describe(ex)})", $"読み込みで XamlParseException（{Describe(ex)}）");
-            return new Outcome(failed, "-", "-", Trace(listener, messages), "-", "-");
+            return new Outcome(failed, "-", "-", loadTrace, "-", "-");
         }
 
         window.DataContext = first;
@@ -439,6 +449,20 @@ internal sealed class DataGridColumnBindingScene : IScene
         window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         window.Background = Brushes.White;
 
+        try
+        {
+            return MeasureShown(item, window, first, listener, messages);
+        }
+        finally
+        {
+            window.Close();
+            Settle(window);
+        }
+    }
+
+    /// <summary>読み込んだウィンドウを表示し、列の値とトレースを記録する。ウィンドウを閉じるのは呼び出し側。</summary>
+    private static Outcome MeasureShown(Case item, Window window, ProductListViewModel first, CollectingListener listener, List<TraceRecord> messages)
+    {
         var grid = (DataGrid)window.FindName("Grid");
         DataGridColumn price = grid.Columns[1];
         DataGridColumn cost = grid.Columns[2];
@@ -472,9 +496,6 @@ internal sealed class DataGridColumnBindingScene : IScene
         window.DataContext = new ProductListViewModel("Unit price", isCostVisible: true, isPriceLocked: false);
         Settle(window);
         Loc afterDataContext = Value(price.Header);
-
-        window.Close();
-        Settle(window);
 
         return new Outcome(header, visibility, isReadOnly, trace, afterProperty, afterDataContext);
     }
