@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1199 500" width="1199" height="500" role="img">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .head { fill: #f5f7fb; }
+      .line { stroke: #c3ccdb; stroke-width: 1; }
+      .cell { font-family: Consolas, "Courier New", monospace; font-size: 13px; fill: #1f2933; }
+      .title { font-family: Consolas, "Courier New", monospace; font-size: 11px; fill: #5b6673; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="1199" height="500" />
+  <text class="title" x="12" y="24">Does the column follow the ViewModel?</text>
+  <rect class="head" x="12" y="38" width="1175" height="30" />
+  <text class="cell" x="26" y="57.5">where the binding is written</text>
+  <text class="cell" x="863" y="57.5" text-anchor="end">Header after PriceHeader changes</text>
+  <text class="cell" x="1173" y="57.5" text-anchor="end">Header after DataContext is replaced</text>
+  <text class="cell" x="26" y="87.5">plain {Binding}</text>
+  <text class="cell" x="863" y="87.5" text-anchor="end">null</text>
+  <text class="cell" x="1173" y="87.5" text-anchor="end">null</text>
+  <text class="cell" x="26" y="117.5">RelativeSource AncestorType=DataGrid</text>
+  <text class="cell" x="863" y="117.5" text-anchor="end">null</text>
+  <text class="cell" x="1173" y="117.5" text-anchor="end">null</text>
+  <text class="cell" x="26" y="147.5">ElementName to an element outside the DataGrid</text>
+  <text class="cell" x="863" y="147.5" text-anchor="end">null</text>
+  <text class="cell" x="1173" y="147.5" text-anchor="end">null</text>
+  <text class="cell" x="26" y="177.5">ElementName=Grid</text>
+  <text class="cell" x="863" y="177.5" text-anchor="end">null</text>
+  <text class="cell" x="1173" y="177.5" text-anchor="end">null</text>
+  <text class="cell" x="26" y="207.5">BindingProxy (Freezable)</text>
+  <text class="cell" x="863" y="207.5" text-anchor="end">"Price (USD)"</text>
+  <text class="cell" x="1173" y="207.5" text-anchor="end">"Unit price"</text>
+  <text class="cell" x="26" y="237.5">BindingProxy placed in DataGrid.Resources</text>
+  <text class="cell" x="863" y="237.5" text-anchor="end">"Price (USD)"</text>
+  <text class="cell" x="1173" y="237.5" text-anchor="end">"Unit price"</text>
+  <text class="cell" x="26" y="267.5">proxy derived from DependencyObject</text>
+  <text class="cell" x="863" y="267.5" text-anchor="end">null</text>
+  <text class="cell" x="1173" y="267.5" text-anchor="end">null</text>
+  <text class="cell" x="26" y="297.5">x:Reference to an element before the DataGrid</text>
+  <text class="cell" x="863" y="297.5" text-anchor="end">"Price (USD)"</text>
+  <text class="cell" x="1173" y="297.5" text-anchor="end">"Unit price"</text>
+  <text class="cell" x="26" y="327.5">x:Reference to an element after the DataGrid</text>
+  <text class="cell" x="863" y="327.5" text-anchor="end">"Price (USD)"</text>
+  <text class="cell" x="1173" y="327.5" text-anchor="end">"Unit price"</text>
+  <text class="cell" x="26" y="357.5">x:Reference to the parent StackPanel</text>
+  <text class="cell" x="863" y="357.5" text-anchor="end">-</text>
+  <text class="cell" x="1173" y="357.5" text-anchor="end">-</text>
+  <text class="cell" x="26" y="387.5">x:Reference to the DataGrid itself</text>
+  <text class="cell" x="863" y="387.5" text-anchor="end">-</text>
+  <text class="cell" x="1173" y="387.5" text-anchor="end">-</text>
+  <text class="cell" x="26" y="417.5">code-behind, Source = ViewModel</text>
+  <text class="cell" x="863" y="417.5" text-anchor="end">"Price (USD)"</text>
+  <text class="cell" x="1173" y="417.5" text-anchor="end">"Price (USD)"</text>
+  <text class="cell" x="26" y="447.5">TextBlock placed in Header, {Binding} inside</text>
+  <text class="cell" x="863" y="447.5" text-anchor="end">TextBlock.Text=""</text>
+  <text class="cell" x="1173" y="447.5" text-anchor="end">TextBlock.Text=""</text>
+  <text class="cell" x="26" y="477.5">TextBlock placed in Header, RelativeSource AncestorType=DataGrid inside</text>
+  <text class="cell" x="863" y="477.5" text-anchor="end">TextBlock.Text="Price (USD)"</text>
+  <text class="cell" x="1173" y="477.5" text-anchor="end">TextBlock.Text="Unit price"</text>
+  <line class="line" x1="12" y1="38" x2="1187" y2="38" />
+  <line class="line" x1="12" y1="68" x2="1187" y2="68" />
+  <line class="line" x1="12" y1="98" x2="1187" y2="98" />
+  <line class="line" x1="12" y1="128" x2="1187" y2="128" />
+  <line class="line" x1="12" y1="158" x2="1187" y2="158" />
+  <line class="line" x1="12" y1="188" x2="1187" y2="188" />
+  <line class="line" x1="12" y1="218" x2="1187" y2="218" />
+  <line class="line" x1="12" y1="248" x2="1187" y2="248" />
+  <line class="line" x1="12" y1="278" x2="1187" y2="278" />
+  <line class="line" x1="12" y1="308" x2="1187" y2="308" />
+  <line class="line" x1="12" y1="338" x2="1187" y2="338" />
+  <line class="line" x1="12" y1="368" x2="1187" y2="368" />
+  <line class="line" x1="12" y1="398" x2="1187" y2="398" />
+  <line class="line" x1="12" y1="428" x2="1187" y2="428" />
+  <line class="line" x1="12" y1="458" x2="1187" y2="458" />
+  <line class="line" x1="12" y1="488" x2="1187" y2="488" />
+  <line class="line" x1="12" y1="38" x2="12" y2="488" />
+  <line class="line" x1="597" y1="38" x2="597" y2="488" />
+  <line class="line" x1="877" y1="38" x2="877" y2="488" />
+  <line class="line" x1="1187" y1="38" x2="1187" y2="488" />
+</svg>

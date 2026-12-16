@@ -44,6 +44,7 @@ internal static class Program
         new StyleTriggerLocalValueScene(),
         new TrayContextMenuScene(),
         new DataTemplateParentBindingScene(),
+        new DataGridColumnBindingScene(),
         new TreeViewSelectItemScene(),
         new ValidationErrorNotDisplayedScene(),
         new UserControlDependencyPropertyScene(),
