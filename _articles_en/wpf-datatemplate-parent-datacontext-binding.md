@@ -317,3 +317,4 @@ When the markup accumulates bindings that reach up to parent commands, the first
 
 <!-- Related articles -->
 - [TreeView (WPF Standard Control Demo App)](/apps/wpf-standard-control-demo/treeview.html): measures that a `ContextMenu` set in `ItemContainerStyle` gets the node's data only while it is open
+- [WPF DataGridColumn Header and Visibility Bindings Not Working: Cause and the BindingProxy Fix](/articles/wpf-datagridcolumn-binding-not-working-bindingproxy/): how to bind the `Header` and `Visibility` of a `DataGridColumn`, which is not in the element tree, to the view model through a `Freezable` BindingProxy
