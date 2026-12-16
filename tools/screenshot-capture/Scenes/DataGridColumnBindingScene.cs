@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows;
@@ -27,7 +28,8 @@ internal sealed class DataGridColumnBindingScene : IScene
 
     /// <summary>
     /// 計測に使うウィンドウ。{HEADER}・{VISIBILITY}・{READONLY} を書き方ごとのバインドに置き換える。
-    /// プロキシはウィンドウのリソースに置き、x:Reference の参照先として DataGrid の手前に TextBlock を置く。
+    /// プロキシは既定でウィンドウのリソースに置く（{GRIDRESOURCES} で DataGrid のリソースにも置ける）。
+    /// x:Reference の参照先として、DataGrid の手前（Anchor）と後ろ（After）に TextBlock を置き、親の StackPanel を Root と名付ける。
     /// </summary>
     private const string MeasureXaml =
         """
@@ -37,9 +39,12 @@ internal sealed class DataGridColumnBindingScene : IScene
             <local:BindingProxy x:Key="Proxy" Data="{Binding}" />
             {RESOURCES}
           </Window.Resources>
-          <StackPanel>
+          <StackPanel x:Name="Root">
             <TextBlock x:Name="Anchor" Text="anchor" />
             <DataGrid x:Name="Grid" ItemsSource="{Binding Items}" AutoGenerateColumns="False">
+              <DataGrid.Resources>
+                {GRIDRESOURCES}
+              </DataGrid.Resources>
               <DataGrid.Columns>
                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" />
                 <DataGridTextColumn Binding="{Binding Price}"
@@ -49,6 +54,7 @@ internal sealed class DataGridColumnBindingScene : IScene
                                     Visibility="{VISIBILITY}" />
               </DataGrid.Columns>
             </DataGrid>
+            <TextBlock x:Name="After" Text="after" />
           </StackPanel>
         </Window>
         """;
@@ -95,15 +101,16 @@ internal sealed class DataGridColumnBindingScene : IScene
 
     public IReadOnlyList<string> Verifies =>
     [
-        "DataGridColumn の Header・Visibility・IsReadOnly に書いた素の {Binding} は ViewModel の値にならず、DataGridTextColumn を対象に System.Windows.Data Error 2（Cannot find governing FrameworkElement or FrameworkContentElement）が記録されること",
-        "RelativeSource AncestorType=DataGrid（Error 4）と ElementName（Error 2）でも DataGridColumn からは解決されないこと",
-        "Freezable を継承した BindingProxy をウィンドウのリソースに置くと、Header・Visibility・IsReadOnly に ViewModel の値が入ること",
+        "DataGridColumn の Header・Visibility・IsReadOnly に書いた素の {Binding} は ViewModel の値にならず、DataGridTextColumn を対象に System.Windows.Data Error 2（Cannot find governing FrameworkElement or FrameworkContentElement）がバインド式ごとに 1 行（3 つで 3 行）記録されること",
+        "RelativeSource AncestorType=DataGrid（Error 4）と、ElementName（DataGrid 自身・DataGrid の外の要素のどちらも Error 2）でも DataGridColumn からは解決されないこと",
+        "Freezable を継承した BindingProxy を Window.Resources か DataGrid.Resources に置くと、Header・Visibility・IsReadOnly に ViewModel の値が入ること",
         "Freezable ではなく DependencyObject を継承しただけのプロキシでは、プロキシ自身の Data のバインドが Error 2 になり、列に値が入らないこと",
-        "x:Reference で DataGrid の手前の要素を参照すると解決され、列を含む DataGrid 自身を参照すると読み込みで XamlParseException（MarkupExtension.ProvideValue の循環する依存関係）になること",
+        "x:Reference で DataGrid の手前・後ろの要素を参照すると解決され、列を含む DataGrid 自身や親の StackPanel を参照すると読み込みで XamlParseException（MarkupExtension.ProvideValue の循環する依存関係）になること。そのときの例外のメッセージ",
         "コードビハインドで Source に ViewModel を渡したバインドは、プロパティの変更には追従するが、DataContext の差し替えには追従しないこと",
         "BindingProxy と x:Reference は、プロパティの変更と DataContext の差し替えの両方に追従すること",
         "ビルド時にコンパイルされる XAML（BAML）でも、素の Binding・BindingProxy・x:Reference（手前の要素と DataGrid 自身）の Header の結果が、XamlReader で読み込んだ場合と同じになること",
         "Header に TextBlock を置いてその中で {Binding PriceHeader} と書くと、Text は空のままで、TextBlock 自身を対象にした Error 40（PriceHeader が TextBlock に無い）が記録されること",
+        "Header に置いた TextBlock の中で RelativeSource AncestorType=DataGrid を使うと、ViewModel の値が入り、プロパティの変更と DataContext の差し替えに追従すること",
     ];
 
     public string Slug => "wpf-datagridcolumn-binding-not-working-bindingproxy";
@@ -120,11 +127,12 @@ internal sealed class DataGridColumnBindingScene : IScene
 
         var results = new List<(Loc Label, Outcome Outcome)>();
         var messages = new List<TraceRecord>();
+        var exceptions = new List<(Loc Label, Loc Message)>();
         try
         {
             foreach (Case item in Cases)
             {
-                results.Add((item.Label, Measure(item, listener, messages)));
+                results.Add((item.Label, Measure(item, listener, messages, exceptions)));
             }
         }
         finally
@@ -172,6 +180,13 @@ internal sealed class DataGridColumnBindingScene : IScene
             [T("where the binding is written", "バインドの書き方"), T("Header right after loading", "読み込んだ直後の Header"), T("Header after DataContext is replaced", "DataContext を差し替えた後の Header")],
             MeasureCompiled(),
             "datagridcolumn-binding-compiled.svg");
+
+        // 読み込みで例外になった書き方と、その例外のメッセージ（先頭 2 文）。
+        await context.SaveTableAsync(
+            "Exception message when x:Reference forms a cycle",
+            [T("where the binding is written", "バインドの書き方"), T("message of the innermost exception (first two sentences)", "いちばん内側の例外のメッセージ（先頭 2 文）")],
+            exceptions.Select(entry => (IReadOnlyList<Loc>)[entry.Label, entry.Message]),
+            "datagridcolumn-binding-exception.svg");
 
         // 表 1 のトレースの列に出た番号ごとに、出力ウィンドウに出るメッセージの先頭を並べる。
         await context.SaveTableAsync(
@@ -235,6 +250,37 @@ internal sealed class DataGridColumnBindingScene : IScene
         yield return [T("x:Reference to the DataGrid itself", "x:Reference で DataGrid 自身を参照"), selfReference, "-"];
     }
 
+    /// <summary>
+    /// 読み込みで例外になる XAML を、UI の言語を指定して読み込み直し、いちばん内側の例外のメッセージの先頭 2 文を返す。
+    /// 英語の表には英語の、日本語の表には日本語のメッセージを載せるため。
+    /// </summary>
+    private static string LoadMessage(string xaml, string culture)
+    {
+        CultureInfo previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = new CultureInfo(culture);
+        try
+        {
+            _ = SceneContext.LoadXaml<Window>(xaml, ("local", LocalNamespace));
+            return "-";
+        }
+        catch (Exception ex)
+        {
+            Exception root = ex;
+            while (root.InnerException is not null)
+            {
+                root = root.InnerException;
+            }
+
+            string message = root.Message.ReplaceLineEndings(" ");
+            string[] sentences = Regex.Split(message, @"(?<=。)|(?<=\.)\s+").Where(text => text.Length > 0).ToArray();
+            return string.Join(culture.StartsWith("ja", StringComparison.Ordinal) ? string.Empty : " ", sentences.Take(2)).Trim();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     /// <summary>トレースの 1 件。番号・失敗した要素の型・メッセージの先頭。</summary>
     private sealed record TraceRecord(string Number, string Element, string Message);
 
@@ -259,7 +305,8 @@ internal sealed class DataGridColumnBindingScene : IScene
         string ReadOnly,
         bool FromCode = false,
         string Resources = "",
-        string? HeaderElement = null);
+        string? HeaderElement = null,
+        string GridResources = "");
 
     private static readonly Case[] Cases =
     [
@@ -274,6 +321,11 @@ internal sealed class DataGridColumnBindingScene : IScene
             "{Binding DataContext.IsCostVisible, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource BoolToVisibility}}",
             "{Binding DataContext.IsPriceLocked, RelativeSource={RelativeSource AncestorType=DataGrid}}"),
         new(
+            T("ElementName to an element outside the DataGrid", "ElementName で DataGrid の外の要素を指す"),
+            "{Binding DataContext.PriceHeader, ElementName=Anchor}",
+            "{Binding DataContext.IsCostVisible, ElementName=Anchor, Converter={StaticResource BoolToVisibility}}",
+            "{Binding DataContext.IsPriceLocked, ElementName=Anchor}"),
+        new(
             "ElementName=Grid",
             "{Binding DataContext.PriceHeader, ElementName=Grid}",
             "{Binding DataContext.IsCostVisible, ElementName=Grid, Converter={StaticResource BoolToVisibility}}",
@@ -283,6 +335,12 @@ internal sealed class DataGridColumnBindingScene : IScene
             "{Binding Data.PriceHeader, Source={StaticResource Proxy}}",
             "{Binding Data.IsCostVisible, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibility}}",
             "{Binding Data.IsPriceLocked, Source={StaticResource Proxy}}"),
+        new(
+            T("BindingProxy placed in DataGrid.Resources", "BindingProxy を DataGrid.Resources に置く"),
+            "{Binding Data.PriceHeader, Source={StaticResource GridProxy}}",
+            "{Binding Data.IsCostVisible, Source={StaticResource GridProxy}, Converter={StaticResource BoolToVisibility}}",
+            "{Binding Data.IsPriceLocked, Source={StaticResource GridProxy}}",
+            GridResources: """<local:BindingProxy x:Key="GridProxy" Data="{Binding}" />"""),
         new(
             T("proxy derived from DependencyObject", "DependencyObject を継承したプロキシ"),
             "{Binding Data.PriceHeader, Source={StaticResource PlainProxy}}",
@@ -294,6 +352,16 @@ internal sealed class DataGridColumnBindingScene : IScene
             "{Binding DataContext.PriceHeader, Source={x:Reference Anchor}}",
             "{Binding DataContext.IsCostVisible, Source={x:Reference Anchor}, Converter={StaticResource BoolToVisibility}}",
             "{Binding DataContext.IsPriceLocked, Source={x:Reference Anchor}}"),
+        new(
+            T("x:Reference to an element after the DataGrid", "x:Reference で DataGrid の後ろの要素を参照"),
+            "{Binding DataContext.PriceHeader, Source={x:Reference After}}",
+            "{Binding DataContext.IsCostVisible, Source={x:Reference After}, Converter={StaticResource BoolToVisibility}}",
+            "{Binding DataContext.IsPriceLocked, Source={x:Reference After}}"),
+        new(
+            T("x:Reference to the parent StackPanel", "x:Reference で親の StackPanel を参照"),
+            "{Binding DataContext.PriceHeader, Source={x:Reference Root}}",
+            "{Binding DataContext.IsCostVisible, Source={x:Reference Root}, Converter={StaticResource BoolToVisibility}}",
+            "{Binding DataContext.IsPriceLocked, Source={x:Reference Root}}"),
         new(
             T("x:Reference to the DataGrid itself", "x:Reference で DataGrid 自身を参照"),
             "{Binding DataContext.PriceHeader, Source={x:Reference Grid}}",
@@ -312,6 +380,12 @@ internal sealed class DataGridColumnBindingScene : IScene
             "Visible",
             "False",
             HeaderElement: """<DataGridTextColumn.Header><TextBlock Text="{Binding PriceHeader}" /></DataGridTextColumn.Header>"""),
+        new(
+            T("TextBlock placed in Header, RelativeSource AncestorType=DataGrid inside", "Header に TextBlock を置き、その中で RelativeSource AncestorType=DataGrid"),
+            "",
+            "Visible",
+            "False",
+            HeaderElement: """<DataGridTextColumn.Header><TextBlock Text="{Binding DataContext.PriceHeader, RelativeSource={RelativeSource AncestorType=DataGrid}}" /></DataGridTextColumn.Header>"""),
     ];
 
     /// <summary>測った結果。表のセルの文字にしてある。</summary>
@@ -328,28 +402,30 @@ internal sealed class DataGridColumnBindingScene : IScene
     /// 最初の ViewModel は Header="Price (JPY)"・IsCostVisible=false・IsPriceLocked=true で、
     /// 既定値（Header=null・Visible・False）とは違う値にしてあるため、解決できたかが値で分かる。
     /// </summary>
-    private static Outcome Measure(Case item, CollectingListener listener, List<TraceRecord> messages)
+    private static Outcome Measure(Case item, CollectingListener listener, List<TraceRecord> messages, List<(Loc Label, Loc Message)> exceptions)
     {
         listener.Clear();
         var first = new ProductListViewModel("Price (JPY)", isCostVisible: false, isPriceLocked: true);
 
-        Window window;
-        try
-        {
-            window = SceneContext.LoadXaml<Window>(
-                MeasureXaml
+        string xaml = MeasureXaml
                     .Replace("{HEADER}", item.HeaderElement is null ? $"Header=\"{item.Header}\"" : string.Empty, StringComparison.Ordinal)
                     .Replace("{HEADERCHILD}", item.HeaderElement ?? string.Empty, StringComparison.Ordinal)
                     .Replace("{VISIBILITY}", item.Visibility, StringComparison.Ordinal)
                     .Replace("{READONLY}", item.ReadOnly, StringComparison.Ordinal)
-                    .Replace("{RESOURCES}", item.Resources, StringComparison.Ordinal),
-                ("local", LocalNamespace));
+                    .Replace("{RESOURCES}", item.Resources, StringComparison.Ordinal)
+                    .Replace("{GRIDRESOURCES}", item.GridResources, StringComparison.Ordinal);
+
+        Window window;
+        try
+        {
+            window = SceneContext.LoadXaml<Window>(xaml, ("local", LocalNamespace));
         }
         catch (XamlParseException ex)
         {
             // メッセージは UI の言語で変わるため、循環参照かどうかは、例外を投げた箇所
             // （NameFixupGraph.ThrowProvideValueCycle）がスタックトレースにあるかで判定する。
             bool cycle = ex.ToString().Contains("ThrowProvideValueCycle", StringComparison.Ordinal);
+            exceptions.Add((item.Label, Loc.Of(LoadMessage(xaml, "en-US"), LoadMessage(xaml, "ja-JP"))));
             Loc failed = cycle
                 ? Loc.Of("XamlParseException on load (cyclical dependency in MarkupExtension.ProvideValue)", "読み込みで XamlParseException（MarkupExtension.ProvideValue の循環する依存関係）")
                 : Loc.Of($"XamlParseException on load ({Describe(ex)})", $"読み込みで XamlParseException（{Describe(ex)}）");
@@ -429,9 +505,15 @@ internal sealed class DataGridColumnBindingScene : IScene
                 string number = $"{match.Groups[1].Value} {match.Groups[2].Value}";
                 string element = target.Success ? target.Groups[1].Value : "-";
                 messages.Add(new TraceRecord(number, element, head.Success ? head.Groups["head"].Value.Trim() : "-"));
-                return target.Success ? $"{number} ({element})" : number;
+                return (Number: number, Element: element);
             })
-            .Distinct()
+            // 同じ番号と要素の記録は 1 つにまとめ、何行出たかを ×N で書く（バインド式ごとに 1 行出るため）。
+            .GroupBy(record => record)
+            .Select(group =>
+            {
+                string count = group.Count() > 1 ? $" ×{group.Count()}" : string.Empty;
+                return group.Key.Element == "-" ? $"{group.Key.Number}{count}" : $"{group.Key.Number}{count} ({group.Key.Element})";
+            })
             .ToList();
         return records.Count == 0 ? "(none)" : string.Join(", ", records);
     }

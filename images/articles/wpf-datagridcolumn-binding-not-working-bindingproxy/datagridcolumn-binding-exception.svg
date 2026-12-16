@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1815 140" width="1815" height="140" role="img">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .head { fill: #f5f7fb; }
+      .line { stroke: #c3ccdb; stroke-width: 1; }
+      .cell { font-family: Consolas, "Courier New", monospace; font-size: 13px; fill: #1f2933; }
+      .title { font-family: Consolas, "Courier New", monospace; font-size: 11px; fill: #5b6673; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="1815" height="140" />
+  <text class="title" x="12" y="24">Exception message when x:Reference forms a cycle</text>
+  <rect class="head" x="12" y="38" width="1791" height="30" />
+  <text class="cell" x="26" y="57.5">where the binding is written</text>
+  <text class="cell" x="1789" y="57.5" text-anchor="end">message of the innermost exception (first two sentences)</text>
+  <text class="cell" x="26" y="87.5">x:Reference to the parent StackPanel</text>
+  <text class="cell" x="1789" y="87.5" text-anchor="end">Cannot call MarkupExtension.ProvideValue because of a cyclical dependency. Properties inside a MarkupExtension cannot reference objects that reference the result of the MarkupExtension.</text>
+  <text class="cell" x="26" y="117.5">x:Reference to the DataGrid itself</text>
+  <text class="cell" x="1789" y="117.5" text-anchor="end">Cannot call MarkupExtension.ProvideValue because of a cyclical dependency. Properties inside a MarkupExtension cannot reference objects that reference the result of the MarkupExtension.</text>
+  <line class="line" x1="12" y1="38" x2="1803" y2="38" />
+  <line class="line" x1="12" y1="68" x2="1803" y2="68" />
+  <line class="line" x1="12" y1="98" x2="1803" y2="98" />
+  <line class="line" x1="12" y1="128" x2="1803" y2="128" />
+  <line class="line" x1="12" y1="38" x2="12" y2="128" />
+  <line class="line" x1="323" y1="38" x2="323" y2="128" />
+  <line class="line" x1="1803" y1="38" x2="1803" y2="128" />
+</svg>

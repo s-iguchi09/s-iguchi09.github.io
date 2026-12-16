@@ -8,7 +8,7 @@ namespace ScreenshotCapture.Scenes.DataGridColumnBinding;
 /// <summary>
 /// 記事「DataGridColumn の Header・Visibility を ViewModel にバインドしても効かない」で使う、
 /// Freezable を継承したプロキシ。リソースに置くと、リソースを持つ要素の DataContext を
-/// 継承するため、ビジュアルツリーに無い DataGridColumn からも <see cref="Data"/> 経由で ViewModel に届く。
+/// 継承するため、要素ツリーに無い DataGridColumn からも <see cref="Data"/> 経由で ViewModel に届く。
 /// 記事に載せるコードと同じ形にしている。
 /// </summary>
 public sealed class BindingProxy : Freezable
