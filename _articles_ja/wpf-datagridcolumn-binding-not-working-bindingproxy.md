@@ -49,7 +49,7 @@ image: /images/articles/wpf-datagridcolumn-binding-not-working-bindingproxy/data
 </figure>
 
 セルの値（120 や 80）は上段でも表示されている。
-列の `Binding` プロパティに書いたバインドは列そのものではなく、生成された各セルに付けられるため、行のデータに解決される。
+列の `Binding` プロパティに書いたバインドは列そのものではなく、生成された各セルの要素（`TextBlock` など）に付けられるため、行のデータに解決される。
 届かないのは、`Header`・`Visibility`・`IsReadOnly` のように列そのものが持つプロパティへのバインドである。
 
 ---
@@ -69,7 +69,7 @@ ViewModel は PriceHeader="Price (JPY)"・IsCostVisible=false・IsPriceLocked=tr
 x:Reference の参照先は、DataGrid の手前の TextBlock・後ろの TextBlock・親の StackPanel・DataGrid 自身である。
 ElementName の参照先は、手前の TextBlock と DataGrid 自身である。
 コードビハインドのバインドは表示する前に付けた。
-×3 は同じ記録が 3 行出たことを表す。
+×3 は、番号と対象の要素が同じ記録が 3 行出たことを表す。
 tools/screenshot-capture の DataGridColumnBindingScene で、XamlReader で読み込んだ XAML を表示して計測した。
 .NET 10 / Windows 11。
 {: .table-caption}
@@ -170,7 +170,7 @@ public sealed class BindingProxy : Freezable
 コードビハインドで、列に `Source` を明示したバインドを付ける。
 `DataGrid` には `x:Name="ProductGrid"` を付けておき、2 列目（価格の列）を `Columns` から取り出す。
 ViewModel はコンストラクターで受け取る形にした（DI などで生成する）。
-MVVM ではコードビハインドに `InitializeComponent` 以外を書かないため、比較のために挙げる書き方である。
+本記事の MVVM の書き方ではコードビハインドに `InitializeComponent` 以外を書かないため、比較のために挙げる書き方である。
 
 ```csharp
 public MainWindow(ProductListViewModel viewModel)
@@ -218,9 +218,9 @@ ViewModel のプロパティを変えたときと、`DataContext` を別の View
 
 | 書き方 | DataContext の差し替え | コードビハインド | 参照先・置き場所の条件 |
 |---|---|---|---|
-| `BindingProxy` | 追従する | 不要 | リソースに置く（`Window.Resources`・`DataGrid.Resources` で確かめた） |
+| `BindingProxy` | 追従する | 不要 | リソースに置く（`Window.Resources`・`DataGrid.Resources`、コンパイルされる XAML では `UserControl.Resources` で確かめた） |
 | `x:Reference` | 追従する | 不要 | 列を含む要素（`DataGrid` 自身や親）は指せない |
-| コードビハインド | 追従しない | 要る | 無い |
+| コードビハインド | 追従しない | 要る | `DataGrid` に `x:Name` を付け、列を番号で取り出す |
 
 ビルド時にコンパイルされる XAML（BAML）でも、素の `Binding`・`BindingProxy`・`x:Reference` の `Header` は、`XamlReader` で読み込んだ場合と同じ結果だった。
 
@@ -228,13 +228,13 @@ ViewModel のプロパティを変えたときと、`DataContext` を別の View
 
 x:Class を持つ UserControl をビルドし、InitializeComponent で読み込んで Window に載せた結果。
 プロキシは UserControl.Resources に置き、DataContext は Window に設定した。
-最初の ViewModel は最初の表、差し替え後の ViewModel は DataContext の追従の表と同じ。
+最初の ViewModel は最初の表、差し替え後の ViewModel は DataContext の差し替えの表と同じ。
 .NET 10 / Windows 11。
 {: .table-caption}
 
 ---
 
-## プロキシは Freezable でなければ届かない
+## DependencyObject を継承しただけのプロキシは列に届かない
 
 `BindingProxy` を `DependencyObject` から派生させても、コンパイルは通り、例外も出ない。
 しかし最初の表のとおり、`Data` のバインドが `Error 2` になり、列には何も入らない。
@@ -274,7 +274,7 @@ UI の言語を日本語にして読み込み直し、メッセージの先頭 2
 
 実測では `Text` は空のままで、`TextBlock` を対象に `Error 40`（`'PriceHeader' property not found on 'object' ''TextBlock' (Name='')'`）が記録された。
 メッセージのとおり、`{Binding PriceHeader}` の起点は ViewModel ではなく `TextBlock` 自身になっている。
-同じ `TextBlock` の中で `{Binding DataContext.PriceHeader, RelativeSource={RelativeSource AncestorType=DataGrid}}` と書くと、値が入り、プロパティの変更と `DataContext` の差し替えにも追従した（最初の表と、`DataContext` の追従の表の最後の行）。
+同じ `TextBlock` の中で `{Binding DataContext.PriceHeader, RelativeSource={RelativeSource AncestorType=DataGrid}}` と書くと、値が入り、プロパティの変更と `DataContext` の差し替えにも追従した（最初の表と、`DataContext` の差し替えの表の最後の行）。
 ただしこの書き方は `Header` にしか使えず、`Visibility` や `IsReadOnly` には使えない。
 
 ---

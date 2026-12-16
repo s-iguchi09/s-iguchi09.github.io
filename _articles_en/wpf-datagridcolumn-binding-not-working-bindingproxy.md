@@ -49,7 +49,7 @@ The upper half of the figure below uses the `Header` and `Visibility` bindings o
 </figure>
 
 The cell values (120, 80, and so on) are shown even in the upper grid.
-A binding written on the column's `Binding` property is applied to each generated cell rather than to the column itself, so it resolves against the row data.
+A binding written on the column's `Binding` property is applied to the element generated in each cell (such as a `TextBlock`) rather than to the column itself, so it resolves against the row data.
 What fails is a binding on a property that the column itself owns, such as `Header`, `Visibility`, or `IsReadOnly`.
 
 ---
@@ -69,7 +69,7 @@ The proxy is placed in Window.Resources (except in the DataGrid.Resources row).
 The targets of x:Reference are the TextBlock before the DataGrid, the TextBlock after it, the parent StackPanel, and the DataGrid itself.
 The targets of ElementName are the TextBlock before the DataGrid and the DataGrid itself.
 The code-behind bindings are attached before the window is shown.
-×3 means the same record appeared on three lines.
+×3 means three lines with the same number and target element.
 Measured by DataGridColumnBindingScene in tools/screenshot-capture, showing XAML loaded with XamlReader.
 .NET 10 / Windows 11.
 {: .table-caption}
@@ -170,7 +170,7 @@ In this article's measurement, the `Header` bound through `x:Reference` still re
 Code-behind attaches a binding with an explicit `Source` to the column.
 The `DataGrid` is given `x:Name="ProductGrid"`, and the second column (the price column) is taken from `Columns`.
 The view model is received through the constructor (created through DI or similar).
-Under MVVM the code-behind contains nothing but `InitializeComponent`, so this approach is listed only for comparison.
+In the MVVM style used here, the code-behind contains nothing but `InitializeComponent`, so this approach is listed only for comparison.
 
 ```csharp
 public MainWindow(ProductListViewModel viewModel)
@@ -218,9 +218,9 @@ Because a specific instance was passed as `Source`, the binding's starting point
 
 | Approach | DataContext replacement | Code-behind | Conditions on target or placement |
 |---|---|---|---|
-| `BindingProxy` | Followed | Not needed | Placed in resources (confirmed with `Window.Resources` and `DataGrid.Resources`) |
+| `BindingProxy` | Followed | Not needed | Placed in resources (confirmed with `Window.Resources` and `DataGrid.Resources`, and with `UserControl.Resources` in compiled XAML) |
 | `x:Reference` | Followed | Not needed | Cannot point to an element that contains the column (the `DataGrid` itself or a parent) |
-| Code-behind | Not followed | Needed | None |
+| Code-behind | Not followed | Needed | The `DataGrid` needs an `x:Name`, and the column is taken by index |
 
 With XAML compiled at build time (BAML), the `Header` of the plain `Binding`, `BindingProxy`, and `x:Reference` gave the same results as XAML loaded with `XamlReader`.
 
@@ -234,7 +234,7 @@ The first view model is the same as in the first table, and the replacement view
 
 ---
 
-## A proxy must be a Freezable
+## A proxy derived only from DependencyObject does not reach the column
 
 Deriving `BindingProxy` from `DependencyObject` still compiles and throws no exception.
 As the first table shows, however, the `Data` binding fails with `Error 2`, and nothing reaches the column.

@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:ScreenshotCapture.Scenes.DataGridColumnBinding">
     <!--
-        記事「DataGridColumn の Header・Visibility を ViewModel にバインドしても効かない」の計測用。
+        記事 wpf-datagridcolumn-binding-not-working-bindingproxyの計測用。
         XamlReader で読み込んだ XAML と同じ結果になるかを、ビルド時にコンパイルされる XAML（BAML）で確かめる。
         Price 列は素の Binding、Cost 列は BindingProxy、Stock 列は x:Reference で Header をバインドする。
     -->
