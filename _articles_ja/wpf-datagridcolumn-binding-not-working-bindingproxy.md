@@ -66,7 +66,8 @@ image: /images/articles/wpf-datagridcolumn-binding-not-working-bindingproxy/data
 
 ViewModel は PriceHeader="Price (JPY)"・IsCostVisible=false・IsPriceLocked=true で、列の既定値（null・Visible・False）とは違う値にしてある。
 プロキシは Window.Resources に置いた（DataGrid.Resources の行を除く）。
-x:Reference と ElementName の参照先は、DataGrid と同じ StackPanel の中で手前と後ろに置いた TextBlock と、親の StackPanel である。
+x:Reference の参照先は、DataGrid の手前の TextBlock・後ろの TextBlock・親の StackPanel・DataGrid 自身である。
+ElementName の参照先は、手前の TextBlock と DataGrid 自身である。
 コードビハインドのバインドは表示する前に付けた。
 ×3 は同じ記録が 3 行出たことを表す。
 tools/screenshot-capture の DataGridColumnBindingScene で、XamlReader で読み込んだ XAML を表示して計測した。
@@ -76,7 +77,7 @@ tools/screenshot-capture の DataGridColumnBindingScene で、XamlReader で読�
 素の `{Binding}` と `ElementName` は `Error 2`、`RelativeSource` は `Error 4` になり、どれも列は既定値のままである。
 3 つのバインド式から 1 行ずつ、合わせて 3 行が出る。
 `RelativeSource` は要素ツリーを親へたどって `DataGrid` を探すが、列はツリーの中に無いので見つからない。
-`ElementName` は、`DataGrid` 自身を指しても `DataGrid` の外の要素を指しても `Error 2` になる。
+`ElementName` は、`DataGrid` 自身を指しても手前の `TextBlock` を指しても `Error 2` になる。
 トレースの番号ごとのメッセージは次のとおりである。
 
 {% include tables/articles/wpf-datagridcolumn-binding-not-working-bindingproxy/datagridcolumn-binding-trace.ja.md %}
@@ -139,8 +140,8 @@ public sealed class BindingProxy : Freezable
 
 列のバインドは `Source` を明示しているので、`DataContext` を探しに行かない。
 代わりに `BindingProxy` の `Data` が `DataContext` を受け取っている必要がある。
-公式ドキュメントにこの挙動の記載は無いが、実測では、`Freezable` のプロキシは置いたリソースの持ち主（`Window` または `DataGrid`）の `DataContext` で `Data` のバインドを解決した。
-`DependencyObject` を継承しただけのプロキシは、同じ場所に置いても `Error 2` になった。
+実測では、`Window.Resources`・`DataGrid.Resources` に置いた `Freezable` のプロキシは、ウィンドウの `DataContext`（`DataGrid` にも受け継がれている）を `Data` に受け取った。
+`DependencyObject` を継承しただけのプロキシは、`Window.Resources` に置くと `Error 2` になった。
 
 ### x:Reference で列を含まない要素を参照する
 
@@ -217,7 +218,7 @@ ViewModel のプロパティを変えたときと、`DataContext` を別の View
 
 | 書き方 | DataContext の差し替え | コードビハインド | 参照先・置き場所の条件 |
 |---|---|---|---|
-| `BindingProxy` | 追従する | 不要 | `DataContext` を持つ要素のリソースに置く（`Window.Resources`・`DataGrid.Resources` で確かめた） |
+| `BindingProxy` | 追従する | 不要 | リソースに置く（`Window.Resources`・`DataGrid.Resources` で確かめた） |
 | `x:Reference` | 追従する | 不要 | 列を含む要素（`DataGrid` 自身や親）は指せない |
 | コードビハインド | 追従しない | 要る | 無い |
 
@@ -250,9 +251,10 @@ x:Class を持つ UserControl をビルドし、InitializeComponent で読み込
 
 最初の表の 2 行を読み込んだときの例外。
 UI の言語を日本語にして読み込み直し、メッセージの先頭 2 文を記録した。
+.NET 10 / Windows 11。
 {: .table-caption}
 
-メッセージのとおり、`MarkupExtension`（ここでは `Binding`）のプロパティ（`Source`）から、その結果を参照するオブジェクトは参照できない。
+メッセージのとおり、`MarkupExtension`（XAML のとおり `Binding`）のプロパティ（`Source`）から、その結果を参照するオブジェクトは参照できない。
 `DataGrid` も親の `StackPanel` も、たどると列を含み、列の `Header` はその `Binding` の結果である。
 `ElementName` で届かなかった式を、`x:Reference` で `DataGrid` の名前を指す形に書き換えると、この例外で止まる。
 
@@ -272,7 +274,7 @@ UI の言語を日本語にして読み込み直し、メッセージの先頭 2
 
 実測では `Text` は空のままで、`TextBlock` を対象に `Error 40`（`'PriceHeader' property not found on 'object' ''TextBlock' (Name='')'`）が記録された。
 メッセージのとおり、`{Binding PriceHeader}` の起点は ViewModel ではなく `TextBlock` 自身になっている。
-同じ `TextBlock` の中で `{Binding DataContext.PriceHeader, RelativeSource={RelativeSource AncestorType=DataGrid}}` と書くと、値が入り、プロパティの変更と `DataContext` の差し替えにも追従した（最初の表と前の表の最後の行）。
+同じ `TextBlock` の中で `{Binding DataContext.PriceHeader, RelativeSource={RelativeSource AncestorType=DataGrid}}` と書くと、値が入り、プロパティの変更と `DataContext` の差し替えにも追従した（最初の表と、軸ごとの結論の節の表の最後の行）。
 ただしこの書き方は `Header` にしか使えず、`Visibility` や `IsReadOnly` には使えない。
 
 ---
@@ -297,7 +299,7 @@ UI の言語を日本語にして読み込み直し、メッセージの先頭 2
   続けて ViewModel のプロパティを変えた後と `DataContext` を差し替えた後の `Header` を記録した。
   読み込みで例外になった書き方は、UI の言語を英語と日本語にして読み込み直し、例外のメッセージを記録した。
   ビルド時にコンパイルされる XAML は、`x:Class` を持つ `UserControl` 2 つで `Header` を測った。
-  .NET Framework 4.8 では測っていない
+  .NET Framework 4.8 では測っていない。
 
 ---
 

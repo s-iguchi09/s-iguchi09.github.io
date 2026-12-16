@@ -66,7 +66,8 @@ The values that actually ended up on the column, along with the `System.Windows.
 
 The view model is PriceHeader="Price (JPY)", IsCostVisible=false, IsPriceLocked=true, all different from the column defaults (null, Visible, False).
 The proxy is placed in Window.Resources (except in the DataGrid.Resources row).
-The targets of x:Reference and ElementName are TextBlocks placed before and after the DataGrid in the same StackPanel, and that parent StackPanel.
+The targets of x:Reference are the TextBlock before the DataGrid, the TextBlock after it, the parent StackPanel, and the DataGrid itself.
+The targets of ElementName are the TextBlock before the DataGrid and the DataGrid itself.
 The code-behind bindings are attached before the window is shown.
 ×3 means the same record appeared on three lines.
 Measured by DataGridColumnBindingScene in tools/screenshot-capture, showing XAML loaded with XamlReader.
@@ -76,7 +77,7 @@ Measured by DataGridColumnBindingScene in tools/screenshot-capture, showing XAML
 A plain `{Binding}` and `ElementName` produce `Error 2`, `RelativeSource` produces `Error 4`, and in every case the column keeps its default values.
 Each of the three binding expressions writes one line, for three lines in total.
 `RelativeSource` walks up the element tree looking for a `DataGrid`, but the column is not in the tree, so nothing is found.
-`ElementName` produces `Error 2` whether it names the `DataGrid` itself or an element outside the `DataGrid`.
+`ElementName` produces `Error 2` whether it names the `DataGrid` itself or the `TextBlock` before it.
 The message for each trace number is shown below.
 
 {% include tables/articles/wpf-datagridcolumn-binding-not-working-bindingproxy/datagridcolumn-binding-trace.en.md %}
@@ -139,8 +140,8 @@ Place it in the window resources, give its `Data` a `{Binding}` (the window's `D
 
 The column bindings name their `Source` explicitly, so they do not go looking for a `DataContext`.
 Instead, the `Data` of `BindingProxy` must receive the `DataContext`.
-The official documentation does not describe this behavior, but in the measurement, the `Freezable` proxy resolved its `Data` binding with the `DataContext` of the element owning the resources it was placed in (`Window` or `DataGrid`).
-A proxy derived only from `DependencyObject` produced `Error 2` even in the same place.
+In the measurement, a `Freezable` proxy placed in `Window.Resources` or `DataGrid.Resources` received the window's `DataContext` (also inherited by the `DataGrid`) in its `Data`.
+A proxy derived only from `DependencyObject` produced `Error 2` when placed in `Window.Resources`.
 
 ### Use x:Reference to an element that does not contain the column
 
@@ -217,7 +218,7 @@ Because a specific instance was passed as `Source`, the binding's starting point
 
 | Approach | DataContext replacement | Code-behind | Conditions on target or placement |
 |---|---|---|---|
-| `BindingProxy` | Followed | Not needed | Placed in the resources of an element that has the `DataContext` (confirmed with `Window.Resources` and `DataGrid.Resources`) |
+| `BindingProxy` | Followed | Not needed | Placed in resources (confirmed with `Window.Resources` and `DataGrid.Resources`) |
 | `x:Reference` | Followed | Not needed | Cannot point to an element that contains the column (the `DataGrid` itself or a parent) |
 | Code-behind | Not followed | Needed | None |
 
@@ -250,9 +251,10 @@ The message of the innermost exception is as follows.
 
 Exceptions raised when loading those two rows of the first table.
 The XAML was loaded again with the UI language set to English, and the first two sentences of the message were recorded.
+.NET 10 / Windows 11.
 {: .table-caption}
 
-As the message says, a property of a `MarkupExtension` (here `Source` of `Binding`) cannot reference an object that references the result of that extension.
+As the message says, a property of a `MarkupExtension` (`Source` of `Binding`, as the XAML shows) cannot reference an object that references the result of that extension.
 Both the `DataGrid` and the parent `StackPanel` contain the column, and the column's `Header` is the result of that `Binding`.
 Rewriting the failing `ElementName` expression to name the `DataGrid` with `x:Reference` instead runs into this exception.
 
@@ -272,7 +274,7 @@ For the header alone, another option is to put a `TextBlock` in `Header` and bin
 
 In the measurement, `Text` stayed empty and `Error 40` (`'PriceHeader' property not found on 'object' ''TextBlock' (Name='')'`) was recorded with the `TextBlock` as its target.
 As the message says, the starting point of `{Binding PriceHeader}` is the `TextBlock` itself, not the view model.
-Writing `{Binding DataContext.PriceHeader, RelativeSource={RelativeSource AncestorType=DataGrid}}` in the same `TextBlock` delivered the value and followed both a property change and a `DataContext` replacement (the last rows of the first and previous tables).
+Writing `{Binding DataContext.PriceHeader, RelativeSource={RelativeSource AncestorType=DataGrid}}` in the same `TextBlock` delivered the value and followed both a property change and a `DataContext` replacement (the last rows of the first table and of the table in the results-per-criterion section).
 This form works only for `Header`, however, and cannot be used for `Visibility` or `IsReadOnly`.
 
 ---
@@ -293,12 +295,12 @@ Reaching the parent view model from inside a template or a `ContextMenu`, rather
 - Tested on: .NET 10 / Windows 11
 - Target control / feature: `DataGridTextColumn` of `DataGrid` (`Header`, `Visibility`, `IsReadOnly`)
 - Architecture: MVVM, where the view model owns the column header, visibility, and read-only state.
-  The code-behind approach was measured only for comparison
+  The code-behind approach was measured only for comparison.
 - How it was measured: the `DataGridColumnBindingScene` scene in `tools/screenshot-capture` loaded the XAML for each approach with `XamlReader`, showed it in a window, and recorded the column property values and the `System.Windows.Data` trace.
   It then recorded the `Header` after changing a view model property and after replacing the `DataContext`.
   For approaches that failed on load, the XAML was loaded again with the UI language set to English and to Japanese, and the exception messages were recorded.
   For XAML compiled at build time, the `Header` was measured with two `UserControl` classes that have `x:Class`.
-  Not measured on .NET Framework 4.8
+  Not measured on .NET Framework 4.8.
 
 ---
 
