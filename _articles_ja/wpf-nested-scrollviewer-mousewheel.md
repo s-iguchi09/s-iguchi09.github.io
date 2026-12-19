@@ -224,7 +224,7 @@ public static class NestedWheel
 ドロップダウンを下端まで動かした後も、外側は動かない。
 
 ただし、項目の中に置いた `RichTextBox` は、表のとおり、スクロールできる位置にいても動かず、外側が動く。
-イベントの発生元が `Run` などの文字の要素になり、論理ツリーで親をたどると、テンプレートの中の `ScrollViewer` を通らないためである。
+イベントの発生元が `Run` や `FlowDocument` になり、論理ツリーで親をたどると、テンプレートの中の `ScrollViewer` を通らないためである。
 項目の中に `RichTextBox` を置く一覧には、この添付プロパティを付けない。
 
 ---
@@ -241,7 +241,7 @@ public static class NestedWheel
 しかし最初の表のとおり、この `ListBox` の上でも `Handled` は `True` になり、外側は動かない。
 `Disabled` にしても、テンプレートの中の `ScrollViewer` は残るためである。
 さらに、`Height=90` と組み合わせると、スクロールバーが出ないままホイールで内側が動いた（比較の表の `VerticalScrollBarVisibility=Disabled` の行）。
-`Border` を入れただけの `ScrollViewer` では、`Disabled` にするとホイールで動かなくなるが、`Handled` は `True` のままで、外側は動かない（最初の表）。
+`Border` を入れただけの `ScrollViewer` は、`Disabled` ではホイールで動かないが、`Handled` は `True` で、外側も動かない（最初の表）。
 
 ---
 

@@ -7,7 +7,7 @@ using ScreenshotCapture.Scenes.NestedScrollViewerWheel;
 namespace ScreenshotCapture.Scenes;
 
 /// <summary>
-/// 記事「外側の ScrollViewer がマウスホイールでスクロールしない原因」の計測。
+/// 記事 wpf-nested-scrollviewer-mousewheel の計測。
 ///
 /// 高さを固定した外側の ScrollViewer の中に内側のコントロールを置き、その上で実際のマウスホイール（<see cref="RealMouse"/>）を
 /// 1 目盛り回して、外側と内側の VerticalOffset の変化と、内側を抜けた MouseWheel の Handled を記録する。

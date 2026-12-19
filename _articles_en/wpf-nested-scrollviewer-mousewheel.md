@@ -224,7 +224,7 @@ With `ForwardAtEdge`, these move on the inside just as they do without forwardin
 The outer one stays still even after the drop-down has reached its bottom.
 
 However, as the table shows, a `RichTextBox` inside an item does not move even where it could scroll, and the outer one moves instead.
-The event originates from a text element such as `Run`, and following its parents in the logical tree does not pass through the `ScrollViewer` in the template.
+The event originates from a `Run` or the `FlowDocument`, and following its parents in the logical tree does not pass through the `ScrollViewer` in the template.
 This attached property should not be set on a list whose items contain a `RichTextBox`.
 
 ---
@@ -241,7 +241,7 @@ Disabling scrolling on the list might be expected to let the outer one move.
 As the first table shows, however, `Handled` is still `True` over this `ListBox`, and the outer one does not move.
 The `ScrollViewer` in the template remains even with `Disabled`.
 Combined with `Height=90`, the inner one moved with the wheel while showing no scroll bar (the `VerticalScrollBarVisibility=Disabled` row of the comparison table).
-A `ScrollViewer` that contains only a `Border` stops moving with the wheel when set to `Disabled`, but `Handled` is still `True` and the outer one does not move (the first table).
+A `ScrollViewer` that contains only a `Border` does not move with the wheel when set to `Disabled`, but `Handled` is `True` and the outer one does not move either (the first table).
 
 ---
 

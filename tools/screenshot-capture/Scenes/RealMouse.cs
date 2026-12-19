@@ -5,7 +5,7 @@ using System.Windows.Interop;
 namespace ScreenshotCapture.Scenes;
 
 /// <summary>
-/// 実際のマウスを動かし、ボタンを押す・離す。
+/// 実際のマウスを動かし、ボタンを押す・離す、ホイールを回す。
 ///
 /// ClickMode の Release と Hover は、マウスのキャプチャと実際のボタンの状態・カーソル位置を読むため、
 /// ルーティングイベントを発生させるだけでは再現できない。そのため OS のマウス入力を使う。
