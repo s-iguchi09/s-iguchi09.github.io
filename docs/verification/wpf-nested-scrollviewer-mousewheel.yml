@@ -1,0 +1,22 @@
+# tools/screenshot-capture が実行時に自動生成する。手で編集しない。
+# 再生成: dotnet run --project tools/screenshot-capture -c Release -- wpf-nested-scrollviewer-mousewheel
+slug: "wpf-nested-scrollviewer-mousewheel"
+scene: "NestedScrollViewerWheelScene"
+environment:
+  runtime: ".NET 10.0.13"
+  os: "Microsoft Windows 10.0.26300"
+verifies:
+  - "外側の ScrollViewer（Height=180）の中に高さを指定しない ListBox・ListView・DataGrid・TreeView（3 項目、内側の ScrollableHeight は 0）を置き、その上で実際のマウスホイールを下へ 1 目盛り回すと、コントロールを抜けた MouseWheel の Handled が True で、外側の VerticalOffset が変わらないこと。ItemsControl（ScrollViewer を持たない）では Handled が False で、外側が動くこと"
+  - "ListBox に ScrollViewer.VerticalScrollBarVisibility=Disabled を付けても、高さを指定しなければ外側が動かず、Height=90 で項目が収まらなければホイールで内側が動くこと"
+  - "Height=90 の ListBox（20 項目）を下端までスクロールしてから下へ回しても、Handled が True で外側が動かないこと。複数行の TextBox は、全体が収まっているときと下端にいるときに Handled が False で外側が動き、上端では内側が動くこと"
+  - "常に転送する添付プロパティでは、Height=90 の ListBox・DataGrid、項目の中のスクロールできる TextBox、項目の中の ComboBox の開いたドロップダウンが、ホイールでスクロールせず外側が動くこと"
+  - "NestedWheel.ForwardAtEdge では、内側がその向きに動けるあいだは内側だけが、動けないときは外側だけが動くこと（ListBox の上下の向き、DataGrid、CanContentScroll=False で Height=90.3 の ListBox、項目の中のスクロールできる TextBox）。項目の中の ComboBox の開いたドロップダウンでは、下端でも外側が動かないこと"
+images:
+  - "images/articles/wpf-nested-scrollviewer-mousewheel/wheel-without-forwarding.svg"
+  - "images/articles/wpf-nested-scrollviewer-mousewheel/wheel-forwarding-comparison.svg"
+  - "images/articles/wpf-nested-scrollviewer-mousewheel/nested-wheel.png"
+tables:
+  - "_includes/tables/articles/wpf-nested-scrollviewer-mousewheel/wheel-without-forwarding.en.md"
+  - "_includes/tables/articles/wpf-nested-scrollviewer-mousewheel/wheel-without-forwarding.ja.md"
+  - "_includes/tables/articles/wpf-nested-scrollviewer-mousewheel/wheel-forwarding-comparison.en.md"
+  - "_includes/tables/articles/wpf-nested-scrollviewer-mousewheel/wheel-forwarding-comparison.ja.md"

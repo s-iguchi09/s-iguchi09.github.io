@@ -55,6 +55,7 @@
 | `wpf-datagridcolumn-binding-not-working-bindingproxy` | FlatFileList のコード |
 | `wpf-unhandled-exception-dispatcher-task-thread` | TreePaste と FlatFileList のコード（修正前に終了したことは FlatFileList の PR #8 で再現） |
 | `wpf-validation-error-not-displayed` | FlatFileList のコード |
+| `wpf-nested-scrollviewer-mousewheel` | TreePaste のコード |
 
 `wpf-tray-contextmenu-close-on-focus-loss` は、本文の「根拠: TreePaste での事象と実測」の節で TreePaste を扱っているため、メモを置いていない。
 
@@ -79,7 +80,6 @@
 | グローバルホットキーを `RegisterHotKey` で登録する | TreePaste `Infrastructure/Win32Api.cs`・`Views/MainWindow.xaml.cs` | ホットキーを登録し、ウィンドウメッセージのフックで `WM_HOTKEY` を受けている |
 | `Mutex` で多重起動を防ぐ | TreePaste `App.xaml.cs` | 名前付きの `Mutex` で 2 つ目の起動を止めている |
 | `TreeView` のチェックボックスを親子で連動させる | TreePaste `Models/FileTreeItem.cs` | 子へ同じ値を伝え、親の値を子から決め直している（`bool?`） |
-| 外側の `ScrollViewer` へマウスホイールを転送する | TreePaste `Views/MainWindow.xaml`・`Views/MainWindow.xaml.cs` | `TreeView` の `PreviewMouseWheel` を受けて、外側の `ScrollViewer` へ `MouseWheel` を送り直している |
 | アクティブなエクスプローラーのフォルダーのパスを取得する（COM） | TreePaste `Services/ExplorerHelper.cs` | アクティブなエクスプローラーのフォルダーのパスを取得している。起動時に COM のウォームアップも行っている |
 | `MessageBox.Show` のボタン・アイコン・オプションの組み合わせと戻り値 | WPFMessageBoxSampleCreator `Features/MessageBoxSampleCreator/` | 組み合わせを画面で選び、`MessageBox.Show` で表示を確かめるアプリを作っている |
 | 選択した項目まで `ScrollIntoView` でスクロールする（`Dispatcher` の `Background` 優先度で遅らせる） | WPFStandardControlDemoApp `Common/Behaviors/ScrollIntoViewBehavior.cs` | `ListBox` と `DataGrid` の選択項目を表示範囲へスクロールしている |

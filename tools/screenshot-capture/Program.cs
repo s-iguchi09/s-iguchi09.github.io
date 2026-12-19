@@ -81,6 +81,7 @@ internal static class Program
         new LoginStartupExitScene(),
         new UnsavedChangesScene(),
         new PanelLayoutSizeScene(),
+        new NestedScrollViewerWheelScene(),
 
         // コントロール別デモページ（apps/wpf-standard-control-demo/）の記述の検証。
         new GridDemoScene(),

@@ -22,6 +22,7 @@ internal static class RealMouse
     private const uint MouseEventLeftUp = 0x0004;
     private const uint MouseEventRightDown = 0x0008;
     private const uint MouseEventRightUp = 0x0010;
+    private const uint MouseEventWheel = 0x0800;
     private const uint AncestorRoot = 2;
 
     /// <summary>押したまま例外で抜けたときに、<see cref="Preserve"/> の破棄で離すための状態。</summary>
@@ -205,6 +206,18 @@ internal static class RealMouse
         await Capture.SettleAsync(window, 100);
     }
 
+    /// <summary>
+    /// カーソルを動かさずに、ホイールを <paramref name="delta"/> だけ 1 回回す（下向きの 1 目盛りは -120）。
+    /// 回す直前に、カーソルの下が <paramref name="target"/> を表示している HWND であることを確かめる。
+    /// </summary>
+    public static async Task WheelAsync(Window window, FrameworkElement target, int delta)
+    {
+        GetCursorPos(out NativePoint point);
+        EnsureOver(HandleOf(target), point);
+        Send(MouseEventWheel, unchecked((uint)delta));
+        await Capture.SettleAsync(window, 100);
+    }
+
     [DllImport("user32.dll")]
     private static extern uint GetDoubleClickTime();
 
@@ -282,9 +295,9 @@ internal static class RealMouse
         return $"クラス {name}、プロセス {process}";
     }
 
-    private static void Send(uint flags)
+    private static void Send(uint flags, uint mouseData = 0)
     {
-        var inputs = new[] { new Input { Type = InputMouse, Mouse = new MouseInput { Flags = flags } } };
+        var inputs = new[] { new Input { Type = InputMouse, Mouse = new MouseInput { Flags = flags, MouseData = mouseData } } };
         if (SendInput(1, inputs, Marshal.SizeOf<Input>()) != 1)
         {
             throw new InvalidOperationException(
