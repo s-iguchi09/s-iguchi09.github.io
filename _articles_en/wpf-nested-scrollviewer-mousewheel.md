@@ -223,8 +223,7 @@ The drop-down is shown in a separate window, but its `PreviewMouseWheel` also re
 With `ForwardAtEdge`, these move on the inside just as they do without forwarding.
 The outer one stays still even after the drop-down has reached its bottom.
 
-The exception is a `RichTextBox` inside an item.
-As the table shows, the inner one does not move even where it could scroll, and the outer one moves instead.
+However, as the table shows, a `RichTextBox` inside an item does not move even where it could scroll, and the outer one moves instead.
 The event originates from a text element such as `Run`, and following its parents in the logical tree does not pass through the `ScrollViewer` in the template.
 This attached property should not be set on a list whose items contain a `RichTextBox`.
 
@@ -262,7 +261,7 @@ Both points are covered in [Why a WPF ScrollViewer Does Not Scroll and How to Fi
 
 ## ForwardAtEdge is the first choice for nested scrolling
 
-A `ListBox` that only displays items and needs no selection is switched to `ItemsControl`, and any other list gets `NestedWheel.ForwardAtEdge`.
+A `ListBox` that only displays items and needs no selection is switched to `ItemsControl`, and any other list gets `NestedWheel.ForwardAtEdge`, unless its items contain a `RichTextBox`.
 With the always-forward approach, adding a height limit to the list or a `ComboBox` to its items later stops that part from scrolling with the wheel.
 `ForwardAtEdge` is written the same way whether or not the list has a height limit.
 
@@ -274,7 +273,7 @@ Horizontal scrolling, touchpad input, and touch input were not measured.
 ## Environment tested
 
 - Tested on: .NET 10 / Windows 11
-- Target control / feature: `ItemsControl`, `ListBox`, `ListView`, `DataGrid`, `TreeView`, and multi-line `TextBox` placed inside a `ScrollViewer`
+- Target control / feature: `ItemsControl`, `ListBox`, `ListView`, `DataGrid`, `TreeView`, multi-line `TextBox`, and `ScrollViewer` placed inside a `ScrollViewer`, plus `TextBox`, `RichTextBox`, and `ComboBox` inside `ListBox` items
 - Architecture: MVVM, with the wheel forwarding in an attached property and a view model that only supplies the items
 - How it was measured: the `NestedScrollViewerWheelScene` scene in `tools/screenshot-capture` showed a window for each condition, moved the cursor, and turned the wheel by one notch with `SendInput`.
   It recorded the inner and outer `VerticalOffset` before and after, and the `Handled` of the `MouseWheel` that reached the `StackPanel` directly inside the outer `ScrollViewer`.

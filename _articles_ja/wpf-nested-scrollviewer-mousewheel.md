@@ -223,8 +223,7 @@ public static class NestedWheel
 `ForwardAtEdge` では、これらは転送なしのときと同じく内側が動く。
 ドロップダウンを下端まで動かした後も、外側は動かない。
 
-例外は、項目の中に置いた `RichTextBox` である。
-表のとおり、スクロールできる位置にいても内側が動かず、外側が動く。
+ただし、項目の中に置いた `RichTextBox` は、表のとおり、スクロールできる位置にいても動かず、外側が動く。
 イベントの発生元が `Run` などの文字の要素になり、論理ツリーで親をたどると、テンプレートの中の `ScrollViewer` を通らないためである。
 項目の中に `RichTextBox` を置く一覧には、この添付プロパティを付けない。
 
@@ -262,7 +261,7 @@ public static class NestedWheel
 
 ## 入れ子のスクロールには ForwardAtEdge を第一候補にする
 
-`ListBox` に並べているだけで選択が要らない一覧なら `ItemsControl` に替え、それ以外の一覧には `NestedWheel.ForwardAtEdge` を付ける。
+`ListBox` に並べているだけで選択が要らない一覧なら `ItemsControl` に替え、それ以外の一覧には、項目の中に `RichTextBox` が無ければ `NestedWheel.ForwardAtEdge` を付ける。
 常に転送する書き方は、後から一覧に高さの上限を付けたり、項目に `ComboBox` を足したりした時点で、その中がホイールで動かなくなる。
 `ForwardAtEdge` は一覧に高さの上限があってもなくても同じ書き方で済む。
 
@@ -274,7 +273,7 @@ public static class NestedWheel
 ## 検証した環境
 
 - 検証環境: .NET 10 / Windows 11
-- 対象コントロール・機能: `ScrollViewer` の中に置いた `ItemsControl`・`ListBox`・`ListView`・`DataGrid`・`TreeView`・複数行の `TextBox`
+- 対象コントロール・機能: `ScrollViewer` の中に置いた `ItemsControl`・`ListBox`・`ListView`・`DataGrid`・`TreeView`・複数行の `TextBox`・`ScrollViewer` と、`ListBox` の項目の中に置いた `TextBox`・`RichTextBox`・`ComboBox`
 - アーキテクチャ: MVVM。ホイールの転送は添付プロパティに置き、ビューモデルは項目を渡すだけにした
 - 計測の方法: `tools/screenshot-capture` の `NestedScrollViewerWheelScene` で、条件ごとにウィンドウを表示し、カーソルを動かして `SendInput` でホイールを 1 目盛り回した。
   その前後の内側と外側の `VerticalOffset` と、外側の `ScrollViewer` の直下の `StackPanel` に届いた `MouseWheel` の `Handled` を記録した。
