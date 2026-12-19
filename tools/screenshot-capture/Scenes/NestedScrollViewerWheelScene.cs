@@ -24,10 +24,10 @@ internal sealed class NestedScrollViewerWheelScene : IScene
     public IReadOnlyList<string> Verifies =>
     [
         "外側の ScrollViewer（Height=180）の中に高さを指定しない ListBox・ListView・DataGrid・TreeView（3 項目、内側の ScrollableHeight は 0）を置き、その上で実際のマウスホイールを下へ 1 目盛り回すと、コントロールを抜けた MouseWheel の Handled が True で、外側の VerticalOffset が変わらないこと。ItemsControl（ScrollViewer を持たない）では Handled が False で、外側が動くこと",
-        "ListBox に ScrollViewer.VerticalScrollBarVisibility=Disabled を付けても、高さを指定しなければ外側が動かず、Height=90 で項目が収まらなければホイールで内側が動くこと",
+        "ListBox に ScrollViewer.VerticalScrollBarVisibility=Disabled を付けても、高さを指定しなければ外側が動かず、Height=90 で項目が収まらなければホイールで内側が動くこと。高さ 300 の Border を入れた素の ScrollViewer（Height=90、Disabled）では、内側も外側も動かず Handled が True であること",
         "Height=90 の ListBox（20 項目）を下端までスクロールしてから下へ回しても、Handled が True で外側が動かないこと。複数行の TextBox は、全体が収まっているときと下端にいるときに Handled が False で外側が動き、上端では内側が動くこと",
-        "常に転送する添付プロパティでは、Height=90 の ListBox・DataGrid、項目の中のスクロールできる TextBox、項目の中の ComboBox の開いたドロップダウンが、ホイールでスクロールせず外側が動くこと",
-        "NestedWheel.ForwardAtEdge では、内側がその向きに動けるあいだは内側だけが、動けないときは外側だけが動くこと（ListBox の上下の向き、DataGrid、CanContentScroll=False で Height=90.3 の ListBox、項目の中のスクロールできる TextBox）。項目の中の ComboBox の開いたドロップダウンでは、下端でも外側が動かないこと",
+        "常に転送する添付プロパティでは、Height=90 の ListBox・DataGrid、項目の中のスクロールできる TextBox・RichTextBox、項目の中の ComboBox の開いたドロップダウンが、ホイールでスクロールせず外側が動くこと",
+        "NestedWheel.ForwardAtEdge では、内側がその向きに動けるあいだは内側だけが、動けないときは外側だけが動くこと（ListBox の上下の向き、DataGrid、項目の中のスクロールできる TextBox。3 項目の ListBox・ListView・DataGrid・TreeView では外側が動く）。項目の中のスクロールできる RichTextBox では、上端でも内側が動かず外側が動くこと。項目の中の ComboBox の開いたドロップダウンでは、下端でも外側が動かないこと",
     ];
 
     public async Task CaptureAsync(SceneContext context)
@@ -113,7 +113,7 @@ internal sealed class NestedScrollViewerWheelScene : IScene
         /// <summary>内側のコントロールの ScrollViewer。</summary>
         Inner,
 
-        /// <summary>項目のテンプレートに置いた TextBox の ScrollViewer。</summary>
+        /// <summary>項目のテンプレートに置いた TextBox・RichTextBox の ScrollViewer。</summary>
         NestedTextBox,
 
         /// <summary>項目のテンプレートに置いた ComboBox のドロップダウンの ScrollViewer。</summary>
@@ -126,7 +126,7 @@ internal sealed class NestedScrollViewerWheelScene : IScene
     private const string FixedListBoxXaml = """<ListBox Height="90" ItemsSource="{Binding Entries}" DisplayMemberPath="Name" {Forward} />""";
     private const string DisabledListBoxXaml = """<ListBox ItemsSource="{Binding Entries}" DisplayMemberPath="Name" ScrollViewer.VerticalScrollBarVisibility="Disabled" {Forward} />""";
     private const string FixedDisabledListBoxXaml = """<ListBox Height="90" ItemsSource="{Binding Entries}" DisplayMemberPath="Name" ScrollViewer.VerticalScrollBarVisibility="Disabled" {Forward} />""";
-    private const string PixelListBoxXaml = """<ListBox Height="90.3" ItemsSource="{Binding Entries}" DisplayMemberPath="Name" ScrollViewer.CanContentScroll="False" {Forward} />""";
+    private const string DisabledScrollViewerXaml = """<ScrollViewer Height="90" VerticalScrollBarVisibility="Disabled" {Forward}><Border Height="300" Background="White" /></ScrollViewer>""";
     private const string ListViewXaml = """
         <ListView ItemsSource="{Binding Entries}" {Forward}>
           <ListView.View>
@@ -163,6 +163,19 @@ internal sealed class NestedScrollViewerWheelScene : IScene
           </ListBox.ItemTemplate>
         </ListBox>
         """;
+    private const string NestedRichTextBoxXaml = """
+        <ListBox ItemsSource="{Binding Entries}" {Forward}>
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <RichTextBox Width="120" Height="50" VerticalScrollBarVisibility="Auto">
+                <FlowDocument>
+                  <Paragraph>Line 1<LineBreak />Line 2<LineBreak />Line 3<LineBreak />Line 4<LineBreak />Line 5<LineBreak />Line 6<LineBreak />Line 7<LineBreak />Line 8<LineBreak />Line 9<LineBreak />Line 10</Paragraph>
+                </FlowDocument>
+              </RichTextBox>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        """;
     private const string DropDownXaml = """
         <ListBox ItemsSource="{Binding Entries}" {Forward}>
           <ListBox.ItemTemplate>
@@ -181,6 +194,7 @@ internal sealed class NestedScrollViewerWheelScene : IScene
         new(T("DataGrid, 3 rows", "DataGrid（3 行）"), DataGridXaml, 3, Over: typeof(DataGridCell)),
         new(T("TreeView, 3 nodes", "TreeView（3 ノード）"), TreeViewXaml, 3, Over: typeof(TreeViewItem)),
         new(T("ListBox, 3 items, VerticalScrollBarVisibility=Disabled", "ListBox（3 項目、VerticalScrollBarVisibility=Disabled）"), DisabledListBoxXaml, 3),
+        new(T("ScrollViewer Height=90 around a tall Border, VerticalScrollBarVisibility=Disabled", "高さ 300 の Border を入れた ScrollViewer（Height=90、VerticalScrollBarVisibility=Disabled）"), DisabledScrollViewerXaml, 1, Over: typeof(ScrollViewer)),
         new(T("ListBox Height=90, 20 items, at the top", "ListBox（Height=90、20 項目、上端）"), FixedListBoxXaml, 20),
         new(T("ListBox Height=90, 20 items, at the bottom", "ListBox（Height=90、20 項目、下端）"), FixedListBoxXaml, 20, Start: Start.Bottom),
         new(T("multi-line TextBox, 2 lines", "複数行の TextBox（2 行）"), ShortTextBoxXaml, 1, Over: typeof(TextBox)),
@@ -191,18 +205,19 @@ internal sealed class NestedScrollViewerWheelScene : IScene
     private static readonly Case[] ForwardCases =
     [
         new(T("ListBox, 3 items", "ListBox（3 項目）"), ListBoxXaml, 3),
+        new(T("ListView, 3 items", "ListView（3 項目）"), ListViewXaml, 3),
         new(T("DataGrid, 3 rows", "DataGrid（3 行）"), DataGridXaml, 3, Over: typeof(DataGridCell)),
         new(T("TreeView, 3 nodes", "TreeView（3 ノード）"), TreeViewXaml, 3, Over: typeof(TreeViewItem)),
         new(T("ListBox Height=90, at the top", "ListBox（Height=90、上端）"), FixedListBoxXaml, 20),
         new(T("ListBox Height=90, at the bottom", "ListBox（Height=90、下端）"), FixedListBoxXaml, 20, Start: Start.Bottom),
         new(T("ListBox Height=90, at the bottom", "ListBox（Height=90、下端）"), FixedListBoxXaml, 20, Up, Start.Bottom),
         new(T("ListBox Height=90, at the top", "ListBox（Height=90、上端）"), FixedListBoxXaml, 20, Up),
-        new(T("ListBox Height=90.3, CanContentScroll=False, at the bottom", "ListBox（Height=90.3、CanContentScroll=False、下端）"), PixelListBoxXaml, 20, Start: Start.Bottom),
         new(T("DataGrid Height=90, at the top", "DataGrid（Height=90、上端）"), FixedDataGridXaml, 20, Over: typeof(DataGridCell)),
         new(T("DataGrid Height=90, at the bottom", "DataGrid（Height=90、下端）"), FixedDataGridXaml, 20, Start: Start.Bottom, Over: typeof(DataGridCell)),
         new(T("ListBox Height=90, VerticalScrollBarVisibility=Disabled", "ListBox（Height=90、VerticalScrollBarVisibility=Disabled）"), FixedDisabledListBoxXaml, 20),
         new(T("scrollable TextBox in a ListBox item, at the top", "ListBox の項目の中のスクロールできる TextBox（上端）"), NestedTextBoxXaml, 2, Over: typeof(TextBox), Position: Position.NestedTextBox),
         new(T("scrollable TextBox in a ListBox item, at the bottom", "ListBox の項目の中のスクロールできる TextBox（下端）"), NestedTextBoxXaml, 2, Start: Start.Bottom, Over: typeof(TextBox), Position: Position.NestedTextBox),
+        new(T("scrollable RichTextBox in a ListBox item, at the top", "ListBox の項目の中のスクロールできる RichTextBox（上端）"), NestedRichTextBoxXaml, 2, Over: typeof(RichTextBox), Position: Position.NestedTextBox),
         new(T("open ComboBox drop-down in a ListBox item, at the top", "ListBox の項目の中の ComboBox の開いたドロップダウン（上端）"), DropDownXaml, 2, Position: Position.DropDown),
         new(T("open ComboBox drop-down in a ListBox item, at the bottom", "ListBox の項目の中の ComboBox の開いたドロップダウン（下端）"), DropDownXaml, 2, Start: Start.Bottom, Position: Position.DropDown),
     ];
@@ -263,8 +278,8 @@ internal sealed class NestedScrollViewerWheelScene : IScene
             else
             {
                 viewer = item.Position == Position.NestedTextBox
-                    ? DemoProbe.Descendants(DemoProbe.Descendants(inner).OfType<TextBox>().First()).OfType<ScrollViewer>().First()
-                    : DemoProbe.Descendants(inner).OfType<ScrollViewer>().FirstOrDefault();
+                    ? DemoProbe.Descendants(DemoProbe.Descendants(inner).OfType<TextBoxBase>().First()).OfType<ScrollViewer>().First()
+                    : inner as ScrollViewer ?? DemoProbe.Descendants(inner).OfType<ScrollViewer>().FirstOrDefault();
                 Type type = item.Over ?? typeof(ListBoxItem);
                 over = inner.GetType() == type ? inner : (FrameworkElement)DemoProbe.Descendants(inner).First(d => d.GetType() == type || (type == typeof(ListBoxItem) && d is ListBoxItem));
             }

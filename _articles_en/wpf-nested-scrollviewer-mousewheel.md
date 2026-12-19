@@ -18,7 +18,7 @@ The target is WPF on .NET, measured on .NET 10 (not measured on .NET Framework 4
 ## Problem: the page does not scroll while the cursor is over the list
 
 > **Author's note:**
-> TreePaste, the author's own app, handles `PreviewMouseWheel` on a `TreeView` and raises `MouseWheel` again on the outer `ScrollViewer`.
+> TreePaste, the author's own app, handles `PreviewMouseWheel` on a `TreeView` and raises `MouseWheel` again on the outer `ScrollViewer` (the "always forward" form described later).
 
 The example is a tall settings page with options below a list of folders.
 
@@ -56,7 +56,7 @@ In the WPF source, `ScrollViewer.OnMouseWheel` works in the following order (the
 protected override void OnMouseWheel(MouseWheelEventArgs e)
 {
     if (e.Handled) { return; }
-    // (omitted)
+    // (omitted: the ScrollViewer inside a TextBox returns here without processing the wheel)
     if (ScrollInfo != null)
     {
         if (e.Delta < 0) { ScrollInfo.MouseWheelDown(); }
@@ -68,7 +68,7 @@ protected override void OnMouseWheel(MouseWheelEventArgs e)
 ```
 
 Nothing before `e.Handled = true` checks whether the scroll actually happened.
-The outer `ScrollViewer` sees `e.Handled` at the top of the same `OnMouseWheel` and returns without doing anything.
+For an event that is already handled, `OnMouseWheel` of the outer `ScrollViewer` is not called, so the outer one does not move.
 
 The table records the result of turning the wheel down by one notch over different controls.
 
@@ -76,7 +76,7 @@ The table records the result of turning the wheel down by one notch over differe
 
 Result of placing the cursor over each control inside an outer ScrollViewer with Height=180 and turning a real mouse wheel by one notch.
 The outer change is in pixels.
-The inner change and ScrollableHeight are in items for the ListBox and in pixels for the TextBox.
+The inner change and ScrollableHeight are in items for ListBox, ListView, and DataGrid, and in pixels for TreeView, TextBox, and ScrollViewer.
 Controls without Height in their label were given no height.
 The templates are the defaults, and the Windows setting for lines per notch is 3.
 .NET 10 / Windows 11.
@@ -98,6 +98,7 @@ The inner `ScrollViewer` processes `MouseWheel` first, so the list control handl
 If any `ScrollViewer` between the element under the cursor and the list control can still move in that direction, nothing is done.
 Otherwise `PreviewMouseWheel` is marked as handled, and a `MouseWheel` with the same `Delta` is raised from the parent of the list control.
 An event raised from the parent reaches the outer `ScrollViewer` without passing through the inner one.
+When the wheel is forwarded, the elements inside the list items do not receive `MouseWheel`.
 
 ---
 
@@ -188,13 +189,14 @@ public static class NestedWheel
 `CanScroll` checks that the bottom has not been reached for the downward direction, and that the top has not been reached for the upward direction.
 
 On the using side, the property is set on the list control placed inside the `ScrollViewer`.
+`local` is the `xmlns:local` prefix for the namespace that contains `NestedWheel`.
 
 ```xml
 <ListBox ItemsSource="{Binding Entries}" DisplayMemberPath="Name"
          local:NestedWheel.ForwardAtEdge="True" />
 ```
 
-With a list that has no height, the outer one always moves; with a list that has a height, the inner one moves first, and the outer one moves from the next notch after the edge is reached.
+With a list whose items are all visible, the outer one moves; with a list whose items do not fit, the inner one moves first, and the outer one moves from the next notch after the edge is reached.
 The property goes on the list control, not on the outer `ScrollViewer`.
 
 ---
@@ -208,8 +210,8 @@ The table compares no forwarding, always forwarding, and forwarding only at the 
 {% include tables/articles/wpf-nested-scrollviewer-mousewheel/wheel-forwarding-comparison.en.md %}
 
 Change in VerticalOffset of the inner and outer ScrollViewer for one wheel notch.
-The inner value was read from the TextBox itself in the TextBox rows, and from the ScrollViewer of the drop-down in the ComboBox rows.
-The inner change is in pixels in the TextBox rows and in items in the other rows.
+The inner value was read from the control itself in the TextBox and RichTextBox rows, and from the ScrollViewer of the drop-down in the ComboBox rows.
+The inner change is in pixels in the TreeView, TextBox, and RichTextBox rows and in items in the other rows.
 For the upward rows, the outer one was first scrolled down by 20 pixels, so it moves only the 20 pixels back to the top.
 The method and environment are the same as for the previous table.
 {: .table-caption}
@@ -220,6 +222,11 @@ The drop-down is shown in a separate window, but its `PreviewMouseWheel` also re
 
 With `ForwardAtEdge`, these move on the inside just as they do without forwarding.
 The outer one stays still even after the drop-down has reached its bottom.
+
+The exception is a `RichTextBox` inside an item.
+As the table shows, the inner one does not move even where it could scroll, and the outer one moves instead.
+The event originates from a text element such as `Run`, and following its parents in the logical tree does not pass through the `ScrollViewer` in the template.
+This attached property should not be set on a list whose items contain a `RichTextBox`.
 
 ---
 
@@ -235,6 +242,7 @@ Disabling scrolling on the list might be expected to let the outer one move.
 As the first table shows, however, `Handled` is still `True` over this `ListBox`, and the outer one does not move.
 The `ScrollViewer` in the template remains even with `Disabled`.
 Combined with `Height=90`, the inner one moved with the wheel while showing no scroll bar (the `VerticalScrollBarVisibility=Disabled` row of the comparison table).
+A `ScrollViewer` that contains only a `Border` stops moving with the wheel when set to `Disabled`, but `Handled` is still `True` and the outer one does not move (the first table).
 
 ---
 
@@ -242,9 +250,9 @@ Combined with `Height=90`, the inner one moved with the wheel while showing no s
 
 | Approach | Wheel inside the list | Extra code | Suitable when |
 |---|---|---|---|
-| `NestedWheel.ForwardAtEdge` | Scrolls; the outer one moves at the edge | Attached property | The list has a height limit, or its items contain a part that scrolls |
+| `NestedWheel.ForwardAtEdge` | Scrolls; the outer one moves at the edge | Attached property | The list has a height limit, or its items contain a `TextBox` or a `ComboBox` (but not a `RichTextBox`) |
 | Always forward | Does not scroll | `PreviewMouseWheel` handler | The list shows all of its items, and no item contains a part that scrolls |
-| Switch to `ItemsControl` | Not applicable (no `ScrollViewer`) | None | Items do not need to be selected |
+| Switch to `ItemsControl` | Not applicable (no `ScrollViewer`) | None | A `ListBox` only displays items, and they do not need to be selected |
 
 If the whole page does not need to be wrapped in a `ScrollViewer`, placing the list in a `*` row of a `Grid` and scrolling only the list is the better layout.
 Putting a `ListBox` without a height inside an outer `ScrollViewer` also turns off item virtualization.
@@ -254,7 +262,7 @@ Both points are covered in [Why a WPF ScrollViewer Does Not Scroll and How to Fi
 
 ## ForwardAtEdge is the first choice for nested scrolling
 
-A list that needs no selection is switched to `ItemsControl`, and a list that needs selection gets `NestedWheel.ForwardAtEdge`.
+A `ListBox` that only displays items and needs no selection is switched to `ItemsControl`, and any other list gets `NestedWheel.ForwardAtEdge`.
 With the always-forward approach, adding a height limit to the list or a `ComboBox` to its items later stops that part from scrolling with the wheel.
 `ForwardAtEdge` is written the same way whether or not the list has a height limit.
 

@@ -18,7 +18,7 @@ image: /images/articles/wpf-nested-scrollviewer-mousewheel/nested-wheel.png
 ## 問題: 一覧の上にカーソルがあると画面全体がスクロールしない
 
 > **筆者のメモ：**
-> 自作の TreePaste では、`TreeView` の `PreviewMouseWheel` を受けて、外側の `ScrollViewer` へ `MouseWheel` を送り直している。
+> 自作の TreePaste では、`TreeView` の `PreviewMouseWheel` を受けて、外側の `ScrollViewer` へ `MouseWheel` を送り直している（後述の「常に転送」の形）。
 
 フォルダーの一覧の下にオプションを並べた、縦に長い設定画面を例にする。
 
@@ -56,7 +56,7 @@ WPF のソースでは、`ScrollViewer.OnMouseWheel` は次の順に処理して
 protected override void OnMouseWheel(MouseWheelEventArgs e)
 {
     if (e.Handled) { return; }
-    // （中略）
+    // （中略。TextBox の中の ScrollViewer は、ここで処理せずに戻る）
     if (ScrollInfo != null)
     {
         if (e.Delta < 0) { ScrollInfo.MouseWheelDown(); }
@@ -68,7 +68,7 @@ protected override void OnMouseWheel(MouseWheelEventArgs e)
 ```
 
 `e.Handled = true` の前に、スクロールできたかどうかの判定は無い。
-外側の `ScrollViewer` は同じ `OnMouseWheel` の先頭で `e.Handled` を見て戻るため、何もしない。
+処理済みのイベントでは、外側の `ScrollViewer` の `OnMouseWheel` は呼ばれないため、外側は動かない。
 
 コントロールを替えて、ホイールを下へ 1 目盛り回した結果を記録した。
 
@@ -76,7 +76,7 @@ protected override void OnMouseWheel(MouseWheelEventArgs e)
 
 Height=180 の外側の ScrollViewer の中で、各コントロールの上にカーソルを置き、実際のマウスホイールを 1 目盛り回した結果。
 外側の変化の単位はピクセルである。
-内側の変化と ScrollableHeight の単位は、ListBox では項目、TextBox ではピクセルである。
+内側の変化と ScrollableHeight の単位は、ListBox・ListView・DataGrid では項目、TreeView・TextBox・ScrollViewer ではピクセルである。
 括弧に Height が無いコントロールには高さを指定していない。
 テンプレートは既定のもので、Windows の「一度にスクロールする行数」は 3 行。
 .NET 10 / Windows 11。
@@ -98,6 +98,7 @@ Height=180 の外側の ScrollViewer の中で、各コントロールの上に�
 カーソルの下の要素から一覧コントロールまでの間に、その向きへまだ動ける `ScrollViewer` があれば何もしない。
 無ければ `PreviewMouseWheel` を処理済みにし、同じ `Delta` の `MouseWheel` を一覧コントロールの親から発生させる。
 親から発生させたイベントは内側を通らずに、外側の `ScrollViewer` へ届く。
+転送したときは、一覧の項目の中の要素に `MouseWheel` は届かない。
 
 ---
 
@@ -188,13 +189,14 @@ public static class NestedWheel
 `CanScroll` は、下向きなら下端に達していないか、上向きなら上端に達していないかを見ている。
 
 使う側は、`ScrollViewer` の中に置いた一覧コントロールに付けるだけでよい。
+`local` は、`NestedWheel` を置いた名前空間を指す `xmlns:local` の接頭辞である。
 
 ```xml
 <ListBox ItemsSource="{Binding Entries}" DisplayMemberPath="Name"
          local:NestedWheel.ForwardAtEdge="True" />
 ```
 
-高さを指定していない一覧では常に外側が動き、高さを指定した一覧では内側が先に動いて、端に来た次の目盛りから外側が動く。
+すべての項目が見えている一覧では外側が動き、項目が収まらない一覧では内側が先に動いて、端に来た次の目盛りから外側が動く。
 付ける相手は一覧コントロールであり、外側の `ScrollViewer` ではない。
 
 ---
@@ -208,8 +210,8 @@ public static class NestedWheel
 {% include tables/articles/wpf-nested-scrollviewer-mousewheel/wheel-forwarding-comparison.ja.md %}
 
 ホイールを 1 目盛り回したときの、内側と外側の VerticalOffset の変化。
-内側は、TextBox の行ではその TextBox、ComboBox の行ではドロップダウンの ScrollViewer を読んだ。
-内側の変化の単位は、TextBox の行ではピクセル、ほかの行では項目である。
+内側は、TextBox と RichTextBox の行ではそのコントロール、ComboBox の行ではドロップダウンの ScrollViewer を読んだ。
+内側の変化の単位は、TreeView・TextBox・RichTextBox の行ではピクセル、ほかの行では項目である。
 上向きの行は、外側を先に 20 ピクセル下げてから回したため、外側は上端までの 20 だけ動いている。
 計測の方法と環境は前の表と同じ。
 {: .table-caption}
@@ -220,6 +222,11 @@ public static class NestedWheel
 
 `ForwardAtEdge` では、これらは転送なしのときと同じく内側が動く。
 ドロップダウンを下端まで動かした後も、外側は動かない。
+
+例外は、項目の中に置いた `RichTextBox` である。
+表のとおり、スクロールできる位置にいても内側が動かず、外側が動く。
+イベントの発生元が `Run` などの文字の要素になり、論理ツリーで親をたどると、テンプレートの中の `ScrollViewer` を通らないためである。
+項目の中に `RichTextBox` を置く一覧には、この添付プロパティを付けない。
 
 ---
 
@@ -235,6 +242,7 @@ public static class NestedWheel
 しかし最初の表のとおり、この `ListBox` の上でも `Handled` は `True` になり、外側は動かない。
 `Disabled` にしても、テンプレートの中の `ScrollViewer` は残るためである。
 さらに、`Height=90` と組み合わせると、スクロールバーが出ないままホイールで内側が動いた（比較の表の `VerticalScrollBarVisibility=Disabled` の行）。
+`Border` を入れただけの `ScrollViewer` では、`Disabled` にするとホイールで動かなくなるが、`Handled` は `True` のままで、外側は動かない（最初の表）。
 
 ---
 
@@ -242,9 +250,9 @@ public static class NestedWheel
 
 | 方法 | 一覧の中のホイール | 追加のコード | 適するケース |
 |---|---|---|---|
-| `NestedWheel.ForwardAtEdge` | 動く。端に来ると外側が動く | 添付プロパティ | 一覧に高さの上限がある、または項目の中にスクロールする部品がある |
+| `NestedWheel.ForwardAtEdge` | 動く。端に来ると外側が動く | 添付プロパティ | 一覧に高さの上限がある、または項目の中に `TextBox` や `ComboBox` がある（`RichTextBox` は除く） |
 | 常に転送 | 動かない | `PreviewMouseWheel` のハンドラー | 一覧がすべての項目を表示していて、項目の中にもスクロールする部品が無い |
-| `ItemsControl` に替える | 対象外（`ScrollViewer` を持たない） | 不要 | 項目を選択する必要が無い |
+| `ItemsControl` に替える | 対象外（`ScrollViewer` を持たない） | 不要 | `ListBox` に並べているだけで、項目を選択する必要が無い |
 
 画面全体を `ScrollViewer` で囲む必要が無ければ、一覧を `Grid` の `*` 行に置いて一覧だけをスクロールさせるほうがよい。
 高さを指定しない `ListBox` を外側の `ScrollViewer` に入れると、項目の仮想化も働かなくなる。
@@ -254,7 +262,7 @@ public static class NestedWheel
 
 ## 入れ子のスクロールには ForwardAtEdge を第一候補にする
 
-選択の要らない一覧なら `ItemsControl` に替え、選択が要る一覧には `NestedWheel.ForwardAtEdge` を付ける。
+`ListBox` に並べているだけで選択が要らない一覧なら `ItemsControl` に替え、それ以外の一覧には `NestedWheel.ForwardAtEdge` を付ける。
 常に転送する書き方は、後から一覧に高さの上限を付けたり、項目に `ComboBox` を足したりした時点で、その中がホイールで動かなくなる。
 `ForwardAtEdge` は一覧に高さの上限があってもなくても同じ書き方で済む。
 

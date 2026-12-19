@@ -413,6 +413,7 @@ For a list whose items can grow, counting its containers once when its placement
 ## Related Articles
 
 - [Why a WPF ScrollViewer Does Not Scroll and How to Fix It](/articles/wpf-scrollviewer-not-scrolling/)
+- [WPF ScrollViewer: Mouse Wheel Not Working over a ListBox](/articles/wpf-nested-scrollviewer-mousewheel/)
 - [How to Prevent SelectedItems from Appearing Lost in a Virtualized WPF ListBox](/articles/wpf-listbox-virtualization-selecteditems/)
 - [Selecting and Expanding a WPF TreeView Node from Code, and Why SelectedItem Is Read-Only](/articles/wpf-treeview-select-item-programmatically/)
 - [Why WPF Slows Down with Many Labels and When to Switch to TextBlock](/articles/wpf-label-vs-textblock-performance/)

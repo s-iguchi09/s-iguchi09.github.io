@@ -6,6 +6,7 @@
 | DataGrid, 3 rows | 0 | down | True | 0 | 0 |
 | TreeView, 3 nodes | 0 | down | True | 0 | 0 |
 | ListBox, 3 items, VerticalScrollBarVisibility=Disabled | 0 | down | True | 0 | 0 |
+| ScrollViewer Height=90 around a tall Border, VerticalScrollBarVisibility=Disabled | 0 | down | True | 0 | 0 |
 | ListBox Height=90, 20 items, at the top | 16 | down | True | 3 | 0 |
 | ListBox Height=90, 20 items, at the bottom | 16 | down | True | 0 | 0 |
 | multi-line TextBox, 2 lines | 0 | down | False | 0 | 48 |

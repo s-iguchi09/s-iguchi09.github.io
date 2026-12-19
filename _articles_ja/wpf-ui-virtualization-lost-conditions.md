@@ -413,6 +413,7 @@ VirtualizationReport.Write(OrdersList);
 ## 関連記事
 
 - [WPF で ScrollViewer がスクロールしない原因と解決方法](/ja/articles/wpf-scrollviewer-not-scrolling/)
+- [WPF の ScrollViewer が ListBox・DataGrid の上でマウスホイールに反応しない原因と転送の実装](/ja/articles/wpf-nested-scrollviewer-mousewheel/)
 - [WPF ListBox 仮想化環境での SelectedItems が消えたように見える問題とその解決法](/ja/articles/wpf-listbox-virtualization-selecteditems/)
 - [WPF TreeView で任意のノードをコードから選択・展開する方法と SelectedItem が読み取り専用である理由](/ja/articles/wpf-treeview-select-item-programmatically/)
 - [WPF で Label を大量配置すると遅い原因と TextBlock への置き換え指針](/ja/articles/wpf-label-vs-textblock-performance/)
