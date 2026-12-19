@@ -68,7 +68,7 @@ protected override void OnMouseWheel(MouseWheelEventArgs e)
 ```
 
 Nothing before `e.Handled = true` checks whether the scroll actually happened.
-For an event that is already handled, `OnMouseWheel` of the outer `ScrollViewer` is not called, so the outer one does not move.
+For an event that is already handled, `OnMouseWheel` of the outer `ScrollViewer` is not called, so the outer one does not move ([UIElement.cs](https://github.com/dotnet/wpf/blob/release/10.0/src/Microsoft.DotNet.Wpf/src/PresentationCore/System/Windows/Generated/UIElement.cs) registers the handler so that it does not receive handled events).
 
 The table records the result of turning the wheel down by one notch over different controls.
 

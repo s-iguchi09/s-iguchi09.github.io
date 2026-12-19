@@ -68,7 +68,7 @@ protected override void OnMouseWheel(MouseWheelEventArgs e)
 ```
 
 `e.Handled = true` の前に、スクロールできたかどうかの判定は無い。
-処理済みのイベントでは、外側の `ScrollViewer` の `OnMouseWheel` は呼ばれないため、外側は動かない。
+処理済みのイベントでは、外側の `ScrollViewer` の `OnMouseWheel` は呼ばれないため、外側は動かない（[UIElement.cs](https://github.com/dotnet/wpf/blob/release/10.0/src/Microsoft.DotNet.Wpf/src/PresentationCore/System/Windows/Generated/UIElement.cs) が、処理済みのイベントを受け取らない形でハンドラーを登録している）。
 
 コントロールを替えて、ホイールを下へ 1 目盛り回した結果を記録した。
 
