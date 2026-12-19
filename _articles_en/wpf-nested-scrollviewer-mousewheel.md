@@ -266,6 +266,7 @@ With the always-forward approach, adding a height limit to the list or a `ComboB
 `ForwardAtEdge` is written the same way whether or not the list has a height limit.
 
 This article covers vertical wheel input over standard controls with their default templates.
+It does not cover another list or `ScrollViewer` placed inside an item, or changing the selection of a closed `ComboBox` with the wheel.
 Horizontal scrolling, touchpad input, and touch input were not measured.
 
 ---
