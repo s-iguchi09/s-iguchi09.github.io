@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1130 560" width="1130" height="560" role="img">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .head { fill: #f5f7fb; }
+      .line { stroke: #c3ccdb; stroke-width: 1; }
+      .cell { font-family: Consolas, "Courier New", monospace; font-size: 13px; fill: #1f2933; }
+      .title { font-family: Consolas, "Courier New", monospace; font-size: 11px; fill: #5b6673; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="1130" height="560" />
+  <text class="title" x="12" y="24">What one wheel notch scrolls, by forwarding method</text>
+  <rect class="head" x="12" y="38" width="1106" height="30" />
+  <text class="cell" x="26" y="57.5">control under the cursor</text>
+  <text class="cell" x="533" y="57.5" text-anchor="end">wheel</text>
+  <text class="cell" x="702" y="57.5" text-anchor="end">no forwarding</text>
+  <text class="cell" x="879" y="57.5" text-anchor="end">always forward</text>
+  <text class="cell" x="1104" y="57.5" text-anchor="end">NestedWheel.ForwardAtEdge</text>
+  <text class="cell" x="26" y="87.5">ListBox, 3 items</text>
+  <text class="cell" x="533" y="87.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="87.5" text-anchor="end">inner 0 / outer 0</text>
+  <text class="cell" x="879" y="87.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="87.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="26" y="117.5">ListView, 3 items</text>
+  <text class="cell" x="533" y="117.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="117.5" text-anchor="end">inner 0 / outer 0</text>
+  <text class="cell" x="879" y="117.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="117.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="26" y="147.5">DataGrid, 3 rows</text>
+  <text class="cell" x="533" y="147.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="147.5" text-anchor="end">inner 0 / outer 0</text>
+  <text class="cell" x="879" y="147.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="147.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="26" y="177.5">TreeView, 3 nodes</text>
+  <text class="cell" x="533" y="177.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="177.5" text-anchor="end">inner 0 / outer 0</text>
+  <text class="cell" x="879" y="177.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="177.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="26" y="207.5">ListBox Height=90, at the top</text>
+  <text class="cell" x="533" y="207.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="207.5" text-anchor="end">inner 3 / outer 0</text>
+  <text class="cell" x="879" y="207.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="207.5" text-anchor="end">inner 3 / outer 0</text>
+  <text class="cell" x="26" y="237.5">ListBox Height=90, at the bottom</text>
+  <text class="cell" x="533" y="237.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="237.5" text-anchor="end">inner 0 / outer 0</text>
+  <text class="cell" x="879" y="237.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="237.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="26" y="267.5">ListBox Height=90, at the bottom</text>
+  <text class="cell" x="533" y="267.5" text-anchor="end">up</text>
+  <text class="cell" x="702" y="267.5" text-anchor="end">inner -3 / outer 0</text>
+  <text class="cell" x="879" y="267.5" text-anchor="end">inner 0 / outer -20</text>
+  <text class="cell" x="1104" y="267.5" text-anchor="end">inner -3 / outer 0</text>
+  <text class="cell" x="26" y="297.5">ListBox Height=90, at the top</text>
+  <text class="cell" x="533" y="297.5" text-anchor="end">up</text>
+  <text class="cell" x="702" y="297.5" text-anchor="end">inner 0 / outer 0</text>
+  <text class="cell" x="879" y="297.5" text-anchor="end">inner 0 / outer -20</text>
+  <text class="cell" x="1104" y="297.5" text-anchor="end">inner 0 / outer -20</text>
+  <text class="cell" x="26" y="327.5">DataGrid Height=90, at the top</text>
+  <text class="cell" x="533" y="327.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="327.5" text-anchor="end">inner 3 / outer 0</text>
+  <text class="cell" x="879" y="327.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="327.5" text-anchor="end">inner 3 / outer 0</text>
+  <text class="cell" x="26" y="357.5">DataGrid Height=90, at the bottom</text>
+  <text class="cell" x="533" y="357.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="357.5" text-anchor="end">inner 0 / outer 0</text>
+  <text class="cell" x="879" y="357.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="357.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="26" y="387.5">ListBox Height=90, VerticalScrollBarVisibility=Disabled</text>
+  <text class="cell" x="533" y="387.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="387.5" text-anchor="end">inner 3 / outer 0</text>
+  <text class="cell" x="879" y="387.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="387.5" text-anchor="end">inner 3 / outer 0</text>
+  <text class="cell" x="26" y="417.5">scrollable TextBox in a ListBox item, at the top</text>
+  <text class="cell" x="533" y="417.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="417.5" text-anchor="end">inner 48 / outer 0</text>
+  <text class="cell" x="879" y="417.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="417.5" text-anchor="end">inner 48 / outer 0</text>
+  <text class="cell" x="26" y="447.5">scrollable TextBox in a ListBox item, at the bottom</text>
+  <text class="cell" x="533" y="447.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="447.5" text-anchor="end">inner 0 / outer 0</text>
+  <text class="cell" x="879" y="447.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="447.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="26" y="477.5">scrollable RichTextBox in a ListBox item, at the top</text>
+  <text class="cell" x="533" y="477.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="477.5" text-anchor="end">inner 48 / outer 0</text>
+  <text class="cell" x="879" y="477.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="477.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="26" y="507.5">open ComboBox drop-down in a ListBox item, at the top</text>
+  <text class="cell" x="533" y="507.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="507.5" text-anchor="end">inner 3 / outer 0</text>
+  <text class="cell" x="879" y="507.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="507.5" text-anchor="end">inner 3 / outer 0</text>
+  <text class="cell" x="26" y="537.5">open ComboBox drop-down in a ListBox item, at the bottom</text>
+  <text class="cell" x="533" y="537.5" text-anchor="end">down</text>
+  <text class="cell" x="702" y="537.5" text-anchor="end">inner 0 / outer 0</text>
+  <text class="cell" x="879" y="537.5" text-anchor="end">inner 0 / outer 48</text>
+  <text class="cell" x="1104" y="537.5" text-anchor="end">inner 0 / outer 0</text>
+  <line class="line" x1="12" y1="38" x2="1118" y2="38" />
+  <line class="line" x1="12" y1="68" x2="1118" y2="68" />
+  <line class="line" x1="12" y1="98" x2="1118" y2="98" />
+  <line class="line" x1="12" y1="128" x2="1118" y2="128" />
+  <line class="line" x1="12" y1="158" x2="1118" y2="158" />
+  <line class="line" x1="12" y1="188" x2="1118" y2="188" />
+  <line class="line" x1="12" y1="218" x2="1118" y2="218" />
+  <line class="line" x1="12" y1="248" x2="1118" y2="248" />
+  <line class="line" x1="12" y1="278" x2="1118" y2="278" />
+  <line class="line" x1="12" y1="308" x2="1118" y2="308" />
+  <line class="line" x1="12" y1="338" x2="1118" y2="338" />
+  <line class="line" x1="12" y1="368" x2="1118" y2="368" />
+  <line class="line" x1="12" y1="398" x2="1118" y2="398" />
+  <line class="line" x1="12" y1="428" x2="1118" y2="428" />
+  <line class="line" x1="12" y1="458" x2="1118" y2="458" />
+  <line class="line" x1="12" y1="488" x2="1118" y2="488" />
+  <line class="line" x1="12" y1="518" x2="1118" y2="518" />
+  <line class="line" x1="12" y1="548" x2="1118" y2="548" />
+  <line class="line" x1="12" y1="38" x2="12" y2="548" />
+  <line class="line" x1="480" y1="38" x2="480" y2="548" />
+  <line class="line" x1="547" y1="38" x2="547" y2="548" />
+  <line class="line" x1="716" y1="38" x2="716" y2="548" />
+  <line class="line" x1="893" y1="38" x2="893" y2="548" />
+  <line class="line" x1="1118" y1="38" x2="1118" y2="548" />
+</svg>

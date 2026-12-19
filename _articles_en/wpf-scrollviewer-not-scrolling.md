@@ -125,6 +125,7 @@ The last child without a `DockPanel.Dock` value fills the remaining area, so the
 ## Disabled scrolling, nested scrolling, and virtualization
 
 - **`VerticalScrollBarVisibility="Disabled"` turns scrolling off:** setting `Disabled` prevents scrolling in that direction through user interaction.
+  However, a `ListBox` with a height that does not fit its items still moves with the mouse wheel ([measured here](/articles/wpf-nested-scrollviewer-mousewheel/)).
   To hide the scrollbar while keeping scrolling, use `Hidden` instead.
 - **Avoid nesting scrollable controls directly:** placing a control with its own scrolling, such as a `ListBox`, directly inside a `ScrollViewer` can make the mouse wheel act on the wrong element.
   A `ListBox` already scrolls internally, so it is better given a height-constrained layout, such as a `*` row of a `Grid`, than wrapped in an outer `ScrollViewer`.
@@ -182,4 +183,5 @@ In every case, the key is a layout that passes a finite height to the `ScrollVie
 <!-- Related articles -->
 - [How to Prevent SelectedItems from Appearing Lost in a Virtualized WPF ListBox](/articles/wpf-listbox-virtualization-selecteditems/)
 - [WPF Grid, StackPanel, and DockPanel: Finding Why an Element Does Not Stretch with LayoutSlot](/articles/wpf-panel-layout-size-not-stretching/)
+- [WPF ScrollViewer: Mouse Wheel Not Working over a ListBox](/articles/wpf-nested-scrollviewer-mousewheel/)
 - [ScrollViewer (WPF Standard Control Demo App)](/apps/wpf-standard-control-demo/scrollviewer.html): measures the four scroll bar settings, `CanContentScroll`, and when the sizes are known
