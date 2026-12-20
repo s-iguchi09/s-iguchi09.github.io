@@ -96,7 +96,11 @@
 | 窓のフックで `WM_CLOSE` を握りつぶすと、`Application.Shutdown` で終了できない | StashLaunch `Shell/LauncherWindowService.cs`・§5.13 | `Alt + F4` で隠す処理を `Closing` イベントで行い、終了時は WPF に閉じさせている |
 | 2 つ目の起動で、1 つ目のウィンドウを前面に出す（`AllowSetForegroundWindow`） | StashLaunch `Shell/SingleInstanceGuard.cs`・§5.6 | 名前付きの `Mutex` で判定し、2 つ目が 1 つ目に前面に出る権利を譲ってからメッセージを送っている |
 | `RegisterHotKey` の失敗を知らせ、設定ファイルでキーを変えられるようにする | StashLaunch `Shell/ShellController.cs`・`Shell/HotkeyGesture.cs`・§5.7 | 登録できないときはトレイのお知らせで知らせ、`settings.json` のキーを読み直す |
-| `Enum.TryParse` が数字の文字列や未定義の値でも成功する | StashLaunch `Shell/HotkeyGesture.cs` | 「Alt+5」の「5」を `Key.D5` へ直し、数字だけの名前と未定義の値を断っている |
+| `Enum.TryParse` が数字の文字列や未定義の値、カンマ区切りの名前でも成功する | StashLaunch `Shell/HotkeyGesture.cs`・§5.14 | 「Alt+5」の「5」を `Key.D5` へ直し、数字だけの名前、未定義の値、カンマを含む名前を断っている |
+| 日付を書式に埋め込むと、利用者の暦でファイル名が変わる（`InvariantCulture`） | StashLaunch `Shared/Logging/FileLoggerProvider.cs`・§5.14 | ログのファイル名の日付を `CultureInfo.InvariantCulture` で作り、古いログを消す側の解析と揃えている |
+| `StreamWriter.Dispose` が書き出しの失敗で例外を投げる | StashLaunch `Shared/Logging/FileLoggerProvider.cs`・§5.14 | 閉じる前に参照を手放し、終了時の `IOException` を握りつぶしている |
+| 窓のタイトルで探した相手に `AllowSetForegroundWindow` を渡す危うさ | StashLaunch `Shell/SingleInstanceGuard.cs`・§5.14 | 同じ実行ファイルのプロセスの窓かを確かめてから、前面に出る権利を渡している |
+| `SendInput` の `INPUT` 構造体を 32 ビットと 64 ビットで正しく宣言する | StashLaunch `tests/StashLaunch.ShellVerifier/Native.cs`・§5.14 | 共用体だけを `LayoutKind.Explicit` にし、大きさと並びを実行環境に任せている |
 | JSON の `null` がプロパティの既定値を上書きする（`System.Text.Json`） | StashLaunch `Features/Settings/SettingsStore.cs` | `null` と書かれた項目と、中身が `null` だけのファイルを既定値に戻している。壊れたファイルは消さずに残す |
 | Windows Forms を使わずに `Shell_NotifyIcon` でトレイアイコンとお知らせを出す | StashLaunch `Shell/TrayIconService.cs`・§5.8 | `NOTIFYICON_VERSION_4` で選択と右クリックを受け、`TaskbarCreated` でアイコンを置き直している |
 | WPF アプリで `Host.CreateEmptyApplicationBuilder` を使い、自作のファイルロガーをつなぐ | StashLaunch `App.xaml.cs`・`Shared/Logging/FileLoggerProvider.cs` | ホスト既定の構成とコンソールのログを使わず、1 日 1 ファイルのログを 14 日分残している |
@@ -203,3 +207,16 @@ StashLaunch の開発で、実際に確かめた事象である（2026-12-20〜2
 - 原因: `Application.Shutdown` は開いている窓を閉じるときに `WM_CLOSE` を送る。フックが握りつぶすため窓が閉じず、`WM_CLOSE` が 1ms ほどの間に何度も届き続けた（ログで確認）。
 - 対策: フックをやめ、`Window.Closing` で `e.Cancel = true` にして隠す。`Application.Shutdown` で閉じるときは WPF が取り消しを無視するため、終了は妨げない（ログオフでの終了は未確認）。
 - 実測: `Alt + F4` で隠れるだけでアプリは残り、もう一度呼び出せた。トレイの「終了」では終了コード 0 で終わった。
+
+### 5.14 コードレビューで見つかった落とし穴（実測は未確認）
+
+CodeRabbit のレビュー（CLI と PR、2026-12-21）で指摘され、コードで対処したもの。どれも実際に起きたのは確かめておらず、記事にするときは再現を確かめる。
+
+- **`Enum.TryParse` とカンマ:** `Enum.TryParse<Key>("A,B")` は名前を OR で結合して成功する。`Key.A`（44）と `Key.B`（45）を OR した 45 は定義済みの `Key.B` なので、`Enum.IsDefined` の確認も通る。設定の「Ctrl+A,B」が「Ctrl+B」と読まれる。カンマを含む名前を先に断った（単体テストを追加）。
+- **暦とファイル名:** `$"{date:yyyyMMdd}"` は現在のカルチャの暦を使う。タイ仏暦なら 2026 年が 2569 年になる。消す側が `InvariantCulture` で解析していると、そのログを未来の日付と見て消さない。作る側も `InvariantCulture` にした。
+- **`StreamWriter.Dispose` の例外:** 書き出しに失敗した状態（ディスクが一杯など）では、`Dispose` の中の書き出しでも例外が出る。先に `_writer` を null にしてから閉じないと、閉じたはずのものを使い続ける。終了処理では `IOException` と `UnauthorizedAccessException` を握りつぶした。
+- **`AllowSetForegroundWindow` を渡す相手:** 2 つ目の起動が `FindWindow` でタイトルから 1 つ目の窓を探すと、同じタイトルの別のアプリの窓に、前面に出る権利を渡しうる。窓のプロセスの実行ファイルのパスが自分と同じかを確かめるようにした。1 つ目に頼めなかったとき（1 つ目が終わりかけていた）は、もう一度だけ自分が 1 つ目になれるかを試す（終了後の起動で常駐することは確認した）。
+- **`TrackPopupMenu` の後の `WM_NULL`:** トレイのメニューを出す前に `SetForegroundWindow` を呼んだときは、メニューが閉じた後に自分の窓へ `WM_NULL` を投稿する（Microsoft の文書の手順）。しないと、次に出したメニューがすぐ閉じることがある（StashLaunch では未確認）。
+- **`INPUT` 構造体:** `[StructLayout(LayoutKind.Explicit, Size = 40)]` と `FieldOffset(8)` の宣言は 64 ビットでしか合わない。32 ビットでは大きさ 28、共用体は 4 バイト目からで、`SendInput` が 0 を返す。外側を `Sequential`、共用体だけを `Explicit` にすると両方で合う。
+- **`IExplorerCommand.Invoke` での同期の送信:** `Invoke` はエクスプローラーの UI スレッドで呼ばれる。名前付きパイプへの同期の `Write` は、相手が読まないとパイプの容量を超えたところで止まり、`Connect` の期限も効かない。パスへの変換だけを呼び出し元のスレッドで行い、接続と送信は期限付きで別のスレッドへ移した。
+- **トレイのお知らせの取りこぼし:** タスクバーの用意ができる前に `NIM_ADD` が失敗すると、その後の `NIM_MODIFY` のお知らせも失敗し、ログにしか残らない。出せなかったお知らせを保持し、`TaskbarCreated` でアイコンを置けたときに出し直すようにした。
