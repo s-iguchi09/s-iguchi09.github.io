@@ -9,11 +9,12 @@
 
 筆者のメモに書いてよいのは、次のどちらかで確かめた事実だけである。
 
-- **自作のアプリケーションのコード:** 次の 4 つのリポジトリ（いずれも `s-iguchi09` の GitHub で公開）。
+- **自作のアプリケーションのコード:** 次の 5 つのリポジトリ（StashLaunch 以外は `s-iguchi09` の GitHub で公開）。
   - FlatFileList（ファイル一覧の DataGrid のアプリケーション）
   - TreePaste（タスクトレイに常駐するアプリケーション）
   - WPFMessageBoxSampleCreator（`MessageBox` の表示を試すアプリケーション）
   - WPFStandardControlDemoApp（本サイトの WPF 標準コントロールデモアプリ）
+  - StashLaunch（タスクトレイに常駐し、ホットキーで呼び出すランチャー）。**まだ公開していない。** 公開されるまでは、§5 の事象を根拠にするとき筆者に確かめる
 - **筆者の答え:** 筆者に聞いて得た、開発で出会った場面。
 
 コードを根拠にするときは、書く時点のコードを読み、記事が扱う方法と同じであることを確かめる。
@@ -87,4 +88,105 @@
 | 数値だけを受け付ける `TextBox` を型付きのプロパティと同期する | WPFStandardControlDemoApp `Common/Behaviors/Bases/TextBoxNumberInputBehaviorBase.cs` と派生 | `int`・`long`・`float`・`double`・`decimal` ごとの Behavior を用意している |
 | `DataGrid` の行をドラッグで移動する | WPFStandardControlDemoApp `Common/Behaviors/DataGridRowMoveBehavior.cs` | ドラッグの開始を `SystemParameters.MinimumHorizontalDragDistance` などで判定している |
 | ViewModel からの通知でウィンドウを閉じる | WPFStandardControlDemoApp `Common/Behaviors/WindowCloseBehavior.cs` | 通知を受けて `Window` を閉じる Behavior を使っている |
+| `Alt` を含むホットキーで呼び出した直後の 1 文字目が消える（`SC_KEYMENU`） | StashLaunch `Shell/LauncherWindowService.cs`・§5.1 | `WM_SYSCOMMAND` の `SC_KEYMENU` を握りつぶし、呼び出し直後の英字と日本語 IME の 1 文字目が消えないようにしている |
+| WPF のウィンドウに Acrylic を付ける（`DWMWA_SYSTEMBACKDROP_TYPE`）と、単色になる条件 | StashLaunch `Shell/MainWindow.xaml`・`Shared/Interop/Dwmapi.cs`・§5.2 | 枠なしのウィンドウに Acrylic と角丸を付けている。`ResizeMode` は `CanResize` のまま枠の幅を 0 にしている |
+| 隠したウィンドウを DWM の cloak で見えなくしたまま表示しておき、呼び出しを速くする | StashLaunch `Shell/LauncherWindowService.cs`・§5.3 | 起動時に見えない状態で一度表示し、呼び出しでは cloak を外して前面に出すだけにしている |
+| ホットキーからウィンドウが画面に出るまでを、外から実際の入力で測る | StashLaunch `tests/StashLaunch.ShellVerifier`・§5.4 | `SendInput` でホットキーを押し、前面の窓と画面の色の変化を見て時間を測っている |
+| `ShowInTaskbar="False"` のウィンドウが仮想デスクトップ間で移らない | StashLaunch `Shell/LauncherWindowService.cs`・§5.5 | 親を持たない窓に `WS_EX_TOOLWINDOW` を付け、`IVirtualDesktopManager` で移している（**解決は未確認**） |
+| 2 つ目の起動で、1 つ目のウィンドウを前面に出す（`AllowSetForegroundWindow`） | StashLaunch `Shell/SingleInstanceGuard.cs`・§5.6 | 名前付きの `Mutex` で判定し、2 つ目が 1 つ目に前面に出る権利を譲ってからメッセージを送っている |
+| `RegisterHotKey` の失敗を知らせ、設定ファイルでキーを変えられるようにする | StashLaunch `Shell/ShellController.cs`・`Shell/HotkeyGesture.cs`・§5.7 | 登録できないときはトレイのお知らせで知らせ、`settings.json` のキーを読み直す |
+| `Enum.TryParse` が数字の文字列や未定義の値でも成功する | StashLaunch `Shell/HotkeyGesture.cs` | 「Alt+5」の「5」を `Key.D5` へ直し、数字だけの名前と未定義の値を断っている |
+| JSON の `null` がプロパティの既定値を上書きする（`System.Text.Json`） | StashLaunch `Features/Settings/SettingsStore.cs` | `null` と書かれた項目と、中身が `null` だけのファイルを既定値に戻している。壊れたファイルは消さずに残す |
+| Windows Forms を使わずに `Shell_NotifyIcon` でトレイアイコンとお知らせを出す | StashLaunch `Shell/TrayIconService.cs`・§5.8 | `NOTIFYICON_VERSION_4` で選択と右クリックを受け、`TaskbarCreated` でアイコンを置き直している |
+| WPF アプリで `Host.CreateEmptyApplicationBuilder` を使い、自作のファイルロガーをつなぐ | StashLaunch `App.xaml.cs`・`Shared/Logging/FileLoggerProvider.cs` | ホスト既定の構成とコンソールのログを使わず、1 日 1 ファイルのログを 14 日分残している |
+| Native AOT のコンパイラーの版を上げる（NU1903） | StashLaunch `StashLaunch.ShellExtension.csproj`・§5.9 | `RuntimeFrameworkVersion` で 10.0.16 にし、脆弱性の警告を消している |
+| C# だけでエクスプローラーの右クリックメニュー（`IExplorerCommand`）を作る | StashLaunch `StashLaunch.ShellExtension/`・§5.10 | `GeneratedComInterface` で書いた DLL を Native AOT で出力している |
+| ウィンドウの外へのドラッグを、受け側にデータを渡さずに検出する | StashLaunch の試作・§5.11 | アプリ専用のデータ形式でドラッグし、離した位置で外かどうかを判定している |
+| 別のプロセスのウィンドウの IME を切り替える（`WM_IME_CONTROL`） | StashLaunch `tests/StashLaunch.ShellVerifier`・§5.12 | 検証で、ランチャーと検証窓の IME をひらがな入力に切り替えている |
 | コンバーターをマークアップ拡張として書き、連結する | WPFStandardControlDemoApp `Common/MarkupConverterBase.cs`・`Common/Converters/ValueConverterGroup.cs` | `MarkupExtension` と `IValueConverter` を兼ねる基底クラスと、コンバーターを順に適用するクラスを作っている |
+
+---
+
+## 5. StashLaunch で確かめた事象
+
+StashLaunch の開発で、実際に確かめた事象である（2026-12-20〜2026-12-21）。
+数字はこの PC で測ったもので、記事に使うときは同じ条件を書き添える。
+
+- **環境:** Windows 11 Pro 10.0.26300、.NET SDK 10.0.402（ランタイム 10.0.13）、Intel UHD Graphics 620（60Hz）、画面 2 枚（2560×1440 と 1920×1080、どちらも拡大率 100%）。
+- **未確認の点**は、そのまま「未確認」と書く。記事にする前に確かめ直す。
+
+### 5.1 `Alt` を含むホットキーの直後に 1 文字目が消える
+
+- `RegisterHotKey` で `Alt + Space` を登録し、押した直後に英字や日本語を打つと 1 文字目が消えた。キーを離すときに `Alt` 単独の操作とみなされ、システムメニューを開く `WM_SYSCOMMAND`（`SC_KEYMENU`）が届くため。
+- 試作での実測: 対策前は英字「abc」を打って「bc」になり、成功 2/10。日本語 IME で「か」を打つと「あ」になり、0/10（打つまでの待ち 0ms・50ms・150ms のどれでも 0/10）。
+- 対策: 窓のフックで `WM_SYSCOMMAND` のうち `(wParam & 0xFFF0) == 0xF100` を処理済みにする。対策後は英字 10/10、日本語 IME 10/10（待ち 0ms と 150ms）。
+- StashLaunch（`Alt + Shift + Space`）での実測: 英字 10/10、日本語 IME 20/20。1 回目の計測では英字が 9/10 で、失敗の 1 回は「ab」が元の窓に入った。ホットキーと文字を 1 回の `SendInput` でまとめて送ったため、ランチャーが前面になる前に届いたもので、`SC_KEYMENU` とは別の原因である。
+
+### 5.2 Acrylic が単色になる条件
+
+- `DwmSetWindowAttribute` で `DWMWA_SYSTEMBACKDROP_TYPE`（38）を 3（Acrylic）にしても、`ResizeMode="NoResize"` だと単色になった（試作で確認）。
+- 効いた組み合わせ: `WindowStyle="None"`、`ResizeMode="CanResize"`、`WindowChrome`（`GlassFrameThickness="-1"`、`ResizeBorderThickness="0"`、`CaptionHeight="0"`）、`Background="Transparent"`、`HwndSource.CompositionTarget.BackgroundColor` を透明。角丸は `DWMWA_WINDOW_CORNER_PREFERENCE`（33）を 2。
+- ウィンドウが非アクティブの間は単色になる。Windows の仕様である。
+- `WS_EX_TOOLWINDOW` を付けても Acrylic と角丸は効いた（スクリーンショットで確認）。
+
+### 5.3 cloak で見えなくしたまま表示しておく
+
+- 試作: 起動時に `DWMWA_CLOAK`（13）で見えない状態のまま一度表示しておくと、初回の表示が 449ms から 193ms に縮んだ。
+- StashLaunch: 隠すときは cloak を掛けてからいったん `Hide` し（フォーカスが元の窓へ戻る）、すぐ見えないまま `Show` し直す。呼び出しは cloak を外して前面に出すだけにした。初回の表示は 98〜116ms。
+- 起動から窓の用意ができるまで 1.3〜1.4 秒（Release ビルド）。
+
+### 5.4 ホットキーから画面に出るまでの時間と、その測り方
+
+- 測り方: 検証窓を縞模様にして背後に置き、`SendInput` でホットキーを押してから、①前面の窓がランチャーになるまで、②検証窓の中央の色が変わるまで（`GetPixel`）を測った。50 回連続で、隠し方はホットキー・`Esc`・ほかの窓のクリックを順に使った。
+- 結果（2 回測った）: 前面になるまで中央値 41〜47ms、95% 値 52〜67ms。画面に出るまで中央値 79〜95ms、95% 値 100〜113ms。検索欄のフォーカス失敗は 2 回とも 0/50、隠したあと元の窓へ戻らなかったのも 0/50。
+- 本体のログで見た内訳（2 回目）: 押してから `WM_HOTKEY` を受けるまで中央値 9.4ms、表示の処理 22.7ms、処理の終わりから画面の色が変わるまで約 60ms。
+- 落とし穴: 画面の 1 点を `GetPixel` で読むと 1 回ごとに 1 フレーム近く待たされ、16ms 程度の誤差が出る。ランチャーが自分で「表示した」と報告する測り方より、数字が大きく出る。
+- 落とし穴: ホットキーと文字を 1 回の `SendInput` で送ると、前面が切り替わる前に文字が元の窓へ届くことがある（§5.1）。
+
+### 5.5 仮想デスクトップで呼び出すと、元のデスクトップへ切り替わる（未解決）
+
+- 事象: 隠している間も表示したままの窓を、新しく作った仮想デスクトップで呼び出すと、窓のある元のデスクトップへ切り替わった。
+- 1 回目: `ShowInTaskbar="False"` の窓（WPF が隠れた親の窓を付ける）で、`Hide` と `Show` をし直しても移らなかった。
+- 2 回目: 親を持たない窓に `WS_EX_TOOLWINDOW` を付け、`IVirtualDesktopManager.MoveWindowToDesktop` で前面の窓と同じデスクトップへ移そうとしたが失敗した。作ったばかりの空のデスクトップでは、前面の窓がどのデスクトップにも属さないため、移す先の ID を得られなかったと見ている。
+- その後、移せないときは表示し直す処理を足したが、**まだ確かめていない。**
+- `IsWindowOnCurrentVirtualDesktop` は初回 21.9ms、2 回目から平均 0.125ms だった。
+
+### 5.6 2 つ目の起動で 1 つ目のウィンドウを前面に出す
+
+- 名前付きの `Mutex`（`Local\` 付き）で判定し、2 つ目は 1 つ目の受信用の窓をタイトルで探して、`AllowSetForegroundWindow` で前面に出る権利を譲ってから、`RegisterWindowMessage` のメッセージを送る。
+- 実測: 1 つ目の窓が前面に出て検索欄にフォーカスが入り、2 つ目は終了した。
+- 受信用の窓は `HwndSource` で作った見えない窓。`TaskbarCreated` のようなブロードキャストを受けるため、メッセージ専用（`HWND_MESSAGE`）にはしていない（`TaskbarCreated` の受信は未確認）。
+
+### 5.7 ホットキーの競合
+
+- `RegisterHotKey` に窓を渡さず（0）登録を試すと、そのキーが空いているかを確かめられる。この PC では `Ctrl + Alt + Space` と `Win + Alt + Space` が使用中、`Alt + Space` と `Alt + Shift + Space` は空きだった。
+- PowerToys の既定キー（設定ファイルで確認）: PowerToys Run が `Alt + Space`、コマンドパレットが `Win + Alt + Space`。PowerToys Run を有効にしていると `Alt + Space` が競合する。
+- 使用中のキーを設定したときは、`RegisterHotKey` が `false` を返し、ログとトレイのお知らせで知らせることを確かめた。
+
+### 5.8 `Shell_NotifyIcon` で作るトレイアイコン
+
+- `NOTIFYICON_VERSION_4` にすると、左クリックが `NIN_SELECT`、右クリックが `WM_CONTEXTMENU`（`wParam` にカーソルの座標）で届く。
+- メニューは `TrackPopupMenuEx` の `TPM_RETURNCMD` で出す。出す前に `SetForegroundWindow` を呼ばないと、メニューの外をクリックしても閉じない（既存記事 `wpf-tray-contextmenu-close-on-focus-loss` と同じ理屈）。
+- 実測: 選択の通知を送ると窓が出た。「終了」のクリックは、検証の道具が見えないメニュー窓（`#32768` は常に 1 つ隠れて存在する）を拾っていたため、**まだ確かめていない。**
+
+### 5.9 Native AOT のコンパイラーの版を上げる
+
+- .NET SDK 10.0.402 は Native AOT のコンパイラーに 10.0.13 を選び、既知の脆弱性の警告（NU1903）が出る。
+- `<PackageReference Include="Microsoft.DotNet.ILCompiler" Version="10.0.16" />` を足すと、publish が「The PrivateSdkAssemblies ItemGroup is required for _ComputeAssembliesToCompileToNative」で失敗し、明示の参照を消すよう警告も出た。
+- `<RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion>` にすると、コンパイラーとランタイムのパックが 10.0.16 になり、警告なしで DLL の出力まで成功した。publish には Visual Studio の C++ ビルドツールが要り、`vswhere.exe` のあるフォルダーを PATH に足して成功した。
+
+### 5.10 C# だけで作るエクスプローラーの右クリックメニュー
+
+- `IExplorerCommand` と `IClassFactory` を `GeneratedComInterface` / `GeneratedComClass` で書き、`DllGetClassObject` と `DllCanUnloadNow` を `UnmanagedCallersOnly` で公開した DLL を Native AOT で出力する。C++ のコードは要らなかった。
+- 試作: パッケージ（`windows.fileExplorerContextMenus` と `windows.comServer`）を開発者モードで署名なしで登録し、Windows 11 の最初のメニューに項目が出た。ファイル、フォルダー、複数選択のパスが名前付きパイプで届いた。
+- Native AOT の DLL は途中で外せないため、`DllCanUnloadNow` は常に `S_FALSE` を返す。
+
+### 5.11 ウィンドウの外へのドラッグを検出する
+
+- 試作: アプリ専用のデータ形式（`new DataObject("StashLaunch.Item", ...)`）で `DoDragDrop` すると、外で離しても受け側にはファイルも文字列も渡らなかった（受け側の `DragEnter` では `FileDrop` も `UnicodeText` も `False`）。
+- `DoDragDrop` が返ったあとにカーソルの位置と窓の範囲を比べ、外で離したか、窓の中で離したかを区別できた。`QueryContinueDrag` の `EscapePressed` で、`Esc` での取り消しも区別できた。3 つとも戻り値の効果は `None`。
+
+### 5.12 別のプロセスのウィンドウの IME を切り替える
+
+- `ImmGetDefaultIMEWnd` で得た IME の窓へ `WM_IME_CONTROL`（`0x0283`）を送る。`IMC_SETOPENSTATUS`（6）でオンとオフ、`IMC_SETCONVERSIONMODE`（2）に `0x19` でローマ字入力のひらがな、`IMC_GETOPENSTATUS`（5）で状態を読む。
+- 実測: 検証の 30 回で、ランチャー側の IME の状態が狙いと食い違ったのは 0 回。
