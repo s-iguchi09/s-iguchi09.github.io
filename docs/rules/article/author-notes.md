@@ -92,7 +92,8 @@
 | WPF のウィンドウに Acrylic を付ける（`DWMWA_SYSTEMBACKDROP_TYPE`）と、単色になる条件 | StashLaunch `Shell/MainWindow.xaml`・`Shared/Interop/Dwmapi.cs`・§5.2 | 枠なしのウィンドウに Acrylic と角丸を付けている。`ResizeMode` は `CanResize` のまま枠の幅を 0 にしている |
 | 隠したウィンドウを DWM の cloak で見えなくしたまま表示しておき、呼び出しを速くする | StashLaunch `Shell/LauncherWindowService.cs`・§5.3 | 起動時に見えない状態で一度表示し、呼び出しでは cloak を外して前面に出すだけにしている |
 | ホットキーからウィンドウが画面に出るまでを、外から実際の入力で測る | StashLaunch `tests/StashLaunch.ShellVerifier`・§5.4 | `SendInput` でホットキーを押し、前面の窓と画面の色の変化を見て時間を測っている |
-| `ShowInTaskbar="False"` のウィンドウが仮想デスクトップ間で移らない | StashLaunch `Shell/LauncherWindowService.cs`・§5.5 | 親を持たない窓に `WS_EX_TOOLWINDOW` を付け、`IVirtualDesktopManager` で移している（**解決は未確認**） |
+| 別の仮想デスクトップで呼び出すと、ウィンドウのあるデスクトップへ切り替わる（`WS_EX_APPWINDOW`） | StashLaunch `Shell/LauncherWindowService.cs`・§5.5 | `ShowInTaskbar` を使わず、`WS_EX_TOOLWINDOW` を付けて `WS_EX_APPWINDOW` を外している |
+| 窓のフックで `WM_CLOSE` を握りつぶすと、`Application.Shutdown` で終了できない | StashLaunch `Shell/LauncherWindowService.cs`・§5.13 | `Alt + F4` で隠す処理を `Closing` イベントで行い、終了時は WPF に閉じさせている |
 | 2 つ目の起動で、1 つ目のウィンドウを前面に出す（`AllowSetForegroundWindow`） | StashLaunch `Shell/SingleInstanceGuard.cs`・§5.6 | 名前付きの `Mutex` で判定し、2 つ目が 1 つ目に前面に出る権利を譲ってからメッセージを送っている |
 | `RegisterHotKey` の失敗を知らせ、設定ファイルでキーを変えられるようにする | StashLaunch `Shell/ShellController.cs`・`Shell/HotkeyGesture.cs`・§5.7 | 登録できないときはトレイのお知らせで知らせ、`settings.json` のキーを読み直す |
 | `Enum.TryParse` が数字の文字列や未定義の値でも成功する | StashLaunch `Shell/HotkeyGesture.cs` | 「Alt+5」の「5」を `Key.D5` へ直し、数字だけの名前と未定義の値を断っている |
@@ -120,7 +121,7 @@ StashLaunch の開発で、実際に確かめた事象である（2026-12-20〜2
 - `RegisterHotKey` で `Alt + Space` を登録し、押した直後に英字や日本語を打つと 1 文字目が消えた。キーを離すときに `Alt` 単独の操作とみなされ、システムメニューを開く `WM_SYSCOMMAND`（`SC_KEYMENU`）が届くため。
 - 試作での実測: 対策前は英字「abc」を打って「bc」になり、成功 2/10。日本語 IME で「か」を打つと「あ」になり、0/10（打つまでの待ち 0ms・50ms・150ms のどれでも 0/10）。
 - 対策: 窓のフックで `WM_SYSCOMMAND` のうち `(wParam & 0xFFF0) == 0xF100` を処理済みにする。対策後は英字 10/10、日本語 IME 10/10（待ち 0ms と 150ms）。
-- StashLaunch（`Alt + Shift + Space`）での実測: 英字 10/10、日本語 IME 20/20。1 回目の計測では英字が 9/10 で、失敗の 1 回は「ab」が元の窓に入った。ホットキーと文字を 1 回の `SendInput` でまとめて送ったため、ランチャーが前面になる前に届いたもので、`SC_KEYMENU` とは別の原因である。
+- StashLaunch（`Alt + Shift + Space`）での実測: 英字 10/10、日本語 IME 20/20。ときどき 1 回だけ失敗し、文字が元の窓に入っていた。ホットキーと文字を 1 回の `SendInput` でまとめて送ったため、ランチャーが前面になる前に届いたもので、`SC_KEYMENU` とは別の原因である。前面が切り替わってから打つよう道具を直した後は、2 回とも英字 10/10、日本語 IME 20/20。
 
 ### 5.2 Acrylic が単色になる条件
 
@@ -138,17 +139,21 @@ StashLaunch の開発で、実際に確かめた事象である（2026-12-20〜2
 ### 5.4 ホットキーから画面に出るまでの時間と、その測り方
 
 - 測り方: 検証窓を縞模様にして背後に置き、`SendInput` でホットキーを押してから、①前面の窓がランチャーになるまで、②検証窓の中央の色が変わるまで（`GetPixel`）を測った。50 回連続で、隠し方はホットキー・`Esc`・ほかの窓のクリックを順に使った。
-- 結果（2 回測った）: 前面になるまで中央値 41〜47ms、95% 値 52〜67ms。画面に出るまで中央値 79〜95ms、95% 値 100〜113ms。検索欄のフォーカス失敗は 2 回とも 0/50、隠したあと元の窓へ戻らなかったのも 0/50。
-- 本体のログで見た内訳（2 回目）: 押してから `WM_HOTKEY` を受けるまで中央値 9.4ms、表示の処理 22.7ms、処理の終わりから画面の色が変わるまで約 60ms。
-- 落とし穴: 画面の 1 点を `GetPixel` で読むと 1 回ごとに 1 フレーム近く待たされ、16ms 程度の誤差が出る。ランチャーが自分で「表示した」と報告する測り方より、数字が大きく出る。
+- 結果（最後の修正の後に 3 回）: 前面になるまで中央値 39〜40ms、95% 値 52〜67ms。画面に出るまで中央値 81〜85ms、95% 値 93〜101ms。100ms 以内は 50/50、47/50、49/50。フォーカス失敗と、隠したあと元の窓へ戻らなかったのは 3 回とも 0/50。
+- 本体のログで見た内訳: 押してから `WM_HOTKEY` を受けるまで中央値 7ms、表示の処理 20ms（うち `Activate` が 17ms）、処理を終えるまで 28ms 前後。
+- 較正: 検証窓が自分の四角の色を変えてから `GetPixel` で読み取れるまで、中央値 41ms、95% 値 53〜63ms。画面に出るまでの数字のうち、この程度は WPF の描画・DWM の合成・読み取りの遅れである。
+- 落とし穴: 画面の 1 点を `GetPixel` で読むと 1 回ごとに 1 フレーム近く待たされる。ランチャーが自分で「表示した」と報告する測り方より、数字が大きく出る。
 - 落とし穴: ホットキーと文字を 1 回の `SendInput` で送ると、前面が切り替わる前に文字が元の窓へ届くことがある（§5.1）。
+- 試して戻したこと: cloak を外すのを `Activate` より先にしても、画面に出るまでの時間は変わらず（中央値 76ms、95% 値 119ms）、1 文字目の取りこぼしと、元の窓へ戻らない 1 回が出た。
+- 修正前（`WS_EX_APPWINDOW` が残り、呼び出しのたびに Acrylic を設定し直していた頃）の 2 回は、画面に出るまで中央値 79〜95ms、95% 値 100〜113ms だった。
 
-### 5.5 仮想デスクトップで呼び出すと、元のデスクトップへ切り替わる（未解決）
+### 5.5 別の仮想デスクトップで呼び出すと、ウィンドウのあるデスクトップへ切り替わる
 
 - 事象: 隠している間も表示したままの窓を、新しく作った仮想デスクトップで呼び出すと、窓のある元のデスクトップへ切り替わった。
 - 1 回目: `ShowInTaskbar="False"` の窓（WPF が隠れた親の窓を付ける）で、`Hide` と `Show` をし直しても移らなかった。
-- 2 回目: 親を持たない窓に `WS_EX_TOOLWINDOW` を付け、`IVirtualDesktopManager.MoveWindowToDesktop` で前面の窓と同じデスクトップへ移そうとしたが失敗した。作ったばかりの空のデスクトップでは、前面の窓がどのデスクトップにも属さないため、移す先の ID を得られなかったと見ている。
-- その後、移せないときは表示し直す処理を足したが、**まだ確かめていない。**
+- 2 回目: `ShowInTaskbar` を使わず、`WS_EX_TOOLWINDOW` を足して `IVirtualDesktopManager.MoveWindowToDesktop` で移そうとしたが、移せず切り替わった。作ったばかりの空のデスクトップでは、前面の窓がどのデスクトップにも属さず、移す先の ID を得られなかった。
+- 原因: 拡張スタイルに WPF が付ける `WS_EX_APPWINDOW`（`0x40000`）が残っていた（実際の値は `0x40188`）。`WS_EX_TOOLWINDOW` を足しても、`WS_EX_APPWINDOW` があると窓はデスクトップに属する。
+- 対策: `WS_EX_APPWINDOW` を外した（`0x188`）。新しいデスクトップで呼び出しても切り替わらずに出て、フォーカスが入った（3 回とも）。
 - `IsWindowOnCurrentVirtualDesktop` は初回 21.9ms、2 回目から平均 0.125ms だった。
 
 ### 5.6 2 つ目の起動で 1 つ目のウィンドウを前面に出す
@@ -167,7 +172,8 @@ StashLaunch の開発で、実際に確かめた事象である（2026-12-20〜2
 
 - `NOTIFYICON_VERSION_4` にすると、左クリックが `NIN_SELECT`、右クリックが `WM_CONTEXTMENU`（`wParam` にカーソルの座標）で届く。
 - メニューは `TrackPopupMenuEx` の `TPM_RETURNCMD` で出す。出す前に `SetForegroundWindow` を呼ばないと、メニューの外をクリックしても閉じない（既存記事 `wpf-tray-contextmenu-close-on-focus-loss` と同じ理屈）。
-- 実測: 選択の通知を送ると窓が出た。「終了」のクリックは、検証の道具が見えないメニュー窓（`#32768` は常に 1 つ隠れて存在する）を拾っていたため、**まだ確かめていない。**
+- 実測: 選択の通知を送ると窓が出た。メニューの「終了」で、終了コード 0 で終わった（§5.13 の修正の後）。
+- 落とし穴: 検証でメニューの窓を `#32768` で探すと、見えないメニュー窓を拾う。このクラスの窓は常に 1 つ隠れて存在するため、`IsWindowVisible` で絞る。
 
 ### 5.9 Native AOT のコンパイラーの版を上げる
 
@@ -190,3 +196,10 @@ StashLaunch の開発で、実際に確かめた事象である（2026-12-20〜2
 
 - `ImmGetDefaultIMEWnd` で得た IME の窓へ `WM_IME_CONTROL`（`0x0283`）を送る。`IMC_SETOPENSTATUS`（6）でオンとオフ、`IMC_SETCONVERSIONMODE`（2）に `0x19` でローマ字入力のひらがな、`IMC_GETOPENSTATUS`（5）で状態を読む。
 - 実測: 検証の 30 回で、ランチャー側の IME の状態が狙いと食い違ったのは 0 回。
+
+### 5.13 窓のフックで `WM_CLOSE` を握りつぶすと、`Application.Shutdown` で終了できない
+
+- 事象: `Alt + F4` で窓を閉じずに隠すため、`HwndSource` のフックで `WM_CLOSE` を処理済みにしていた。トレイのメニューで「終了」を選び `Application.Shutdown` を呼ぶと、アプリが終わらなかった。
+- 原因: `Application.Shutdown` は開いている窓を閉じるときに `WM_CLOSE` を送る。フックが握りつぶすため窓が閉じず、`WM_CLOSE` が 1ms ほどの間に何度も届き続けた（ログで確認）。
+- 対策: フックをやめ、`Window.Closing` で `e.Cancel = true` にして隠す。`Application.Shutdown` で閉じるときは WPF が取り消しを無視するため、終了は妨げない（ログオフでの終了は未確認）。
+- 実測: `Alt + F4` で隠れるだけでアプリは残り、もう一度呼び出せた。トレイの「終了」では終了コード 0 で終わった。
