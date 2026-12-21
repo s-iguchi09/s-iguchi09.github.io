@@ -9,12 +9,12 @@
 
 筆者のメモに書いてよいのは、次のどちらかで確かめた事実だけである。
 
-- **自作のアプリケーションのコード:** 次の 5 つのリポジトリ（StashLaunch 以外は `s-iguchi09` の GitHub で公開）。
+- **自作のアプリケーションのコード:** 次の 5 つのリポジトリ（どれも `s-iguchi09` の GitHub で公開）。
   - FlatFileList（ファイル一覧の DataGrid のアプリケーション）
   - TreePaste（タスクトレイに常駐するアプリケーション）
   - WPFMessageBoxSampleCreator（`MessageBox` の表示を試すアプリケーション）
   - WPFStandardControlDemoApp（本サイトの WPF 標準コントロールデモアプリ）
-  - StashLaunch（タスクトレイに常駐し、ホットキーで呼び出すランチャー）。**まだ公開していない。** 公開されるまでは、§5 の事象を根拠にするとき筆者に確かめる
+  - StashLaunch（タスクトレイに常駐し、ホットキーで呼び出すランチャー）。2026-12-21 に公開し、常駐の部分を `main` に入れた（§5.10 と §5.11 の試作は入っていない）。まだ開発の途中で、ランチャーとしての機能はこれから作る
 - **筆者の答え:** 筆者に聞いて得た、開発で出会った場面。
 
 コードを根拠にするときは、書く時点のコードを読み、記事が扱う方法と同じであることを確かめる。
@@ -99,12 +99,14 @@
 | `Enum.TryParse` が数字の文字列や未定義の値、カンマ区切りの名前でも成功する | StashLaunch `Shell/HotkeyGesture.cs`・§5.14 | 「Alt+5」の「5」を `Key.D5` へ直し、数字だけの名前、未定義の値、カンマを含む名前を断っている |
 | 日付を書式に埋め込むと、利用者の暦でファイル名が変わる（`InvariantCulture`） | StashLaunch `Shared/Logging/FileLoggerProvider.cs`・§5.14 | ログのファイル名の日付を `CultureInfo.InvariantCulture` で作り、古いログを消す側の解析と揃えている |
 | `StreamWriter.Dispose` が書き出しの失敗で例外を投げる | StashLaunch `Shared/Logging/FileLoggerProvider.cs`・§5.14 | 閉じる前に参照を手放し、終了時の `IOException` を握りつぶしている |
-| 窓のタイトルで探した相手に `AllowSetForegroundWindow` を渡す危うさ | StashLaunch `Shell/SingleInstanceGuard.cs`・§5.14 | 同じ実行ファイルのプロセスの窓かを確かめてから、前面に出る権利を渡している |
+| 窓のタイトルで探した相手に `AllowSetForegroundWindow` を渡す危うさ | StashLaunch `Shell/SingleInstanceGuard.cs`・§5.14 | 同じタイトルの窓を `FindWindowExW` で順に調べ、実行ファイルの名前が自分と同じプロセスの窓にだけ、前面に出る権利を渡している |
 | `Win + Ctrl + F4` で仮想デスクトップを閉じると左隣へ移り、元のデスクトップへ戻れない | StashLaunch `tests/StashLaunch.ShellVerifier/VerifierWindow.cs`・§5.15 | 閉じた後に戻れていなければ、検証窓を前面に出して元のデスクトップへ切り替えている |
+| エクスプローラーの UI スレッドで名前付きパイプへ同期で書くと止まる（`IExplorerCommand.Invoke`） | StashLaunch `StashLaunch.ShellExtension/StashCommand.cs`・§5.14 | パスへの変換だけを呼び出し元で行い、接続と送信は `Task.Run` で別のスレッドへ移して 3 秒の期限を付けている |
+| トレイのアイコンを置けていないときのお知らせを取りこぼさない（`Shell_NotifyIcon` の `NIM_MODIFY`） | StashLaunch `Shell/TrayIconService.cs`・§5.14 | 出せなかったお知らせを保持し、`TaskbarCreated` でアイコンを置けたときに出し直している |
 | `SendInput` の `INPUT` 構造体を 32 ビットと 64 ビットで正しく宣言する | StashLaunch `tests/StashLaunch.ShellVerifier/Native.cs`・§5.14 | 共用体だけを `LayoutKind.Explicit` にし、大きさと並びを実行環境に任せている |
 | JSON の `null` がプロパティの既定値を上書きする（`System.Text.Json`） | StashLaunch `Features/Settings/SettingsStore.cs` | `null` と書かれた項目と、中身が `null` だけのファイルを既定値に戻している。壊れたファイルは消さずに残す |
 | Windows Forms を使わずに `Shell_NotifyIcon` でトレイアイコンとお知らせを出す | StashLaunch `Shell/TrayIconService.cs`・§5.8 | `NOTIFYICON_VERSION_4` で選択と右クリックを受け、`TaskbarCreated` でアイコンを置き直している |
-| WPF アプリで `Host.CreateEmptyApplicationBuilder` を使い、自作のファイルロガーをつなぐ | StashLaunch `App.xaml.cs`・`Shared/Logging/FileLoggerProvider.cs` | ホスト既定の構成とコンソールのログを使わず、1 日 1 ファイルのログを 14 日分残している |
+| WPF アプリで `Host.CreateEmptyApplicationBuilder` を使い、自作のファイルロガーをつなぐ | StashLaunch `Shell/ShellHost.cs`・`Shared/Logging/FileLoggerProvider.cs` | ホスト既定の構成とコンソールのログを使わず、1 日 1 ファイルのログを 14 日分残している |
 | Native AOT のコンパイラーの版を上げる（NU1903） | StashLaunch `StashLaunch.ShellExtension.csproj`・§5.9 | `RuntimeFrameworkVersion` で 10.0.16 にし、脆弱性の警告を消している |
 | C# だけでエクスプローラーの右クリックメニュー（`IExplorerCommand`）を作る | StashLaunch `StashLaunch.ShellExtension/`・§5.10 | `GeneratedComInterface` で書いた DLL を Native AOT で出力している |
 | ウィンドウの外へのドラッグを、受け側にデータを渡さずに検出する | StashLaunch の試作・§5.11 | アプリ専用のデータ形式でドラッグし、離した位置で外かどうかを判定している |
@@ -139,12 +141,13 @@ StashLaunch の開発で、実際に確かめた事象である（2026-12-20〜2
 
 - 試作: 起動時に `DWMWA_CLOAK`（13）で見えない状態のまま一度表示しておくと、初回の表示が 449ms から 193ms に縮んだ。
 - StashLaunch: 隠すときは cloak を掛けてからいったん `Hide` し（フォーカスが元の窓へ戻る）、すぐ見えないまま `Show` し直す。呼び出しは cloak を外して前面に出すだけにした。初回の表示は 98〜116ms。
-- 起動から窓の用意ができるまで 1.3〜1.4 秒（Release ビルド）。
+- 起動から窓の用意ができるまで 1.2〜1.4 秒（Release ビルド）。
 
 ### 5.4 ホットキーから画面に出るまでの時間と、その測り方
 
 - 測り方: 検証窓を縞模様にして背後に置き、`SendInput` でホットキーを押してから、①前面の窓がランチャーになるまで、②検証窓の中央の色が変わるまで（`GetPixel`）を測った。50 回連続で、隠し方はホットキー・`Esc`・ほかの窓のクリックを順に使った。
 - 結果（最後の修正の後に 3 回）: 前面になるまで中央値 39〜40ms、95% 値 52〜67ms。画面に出るまで中央値 81〜85ms、95% 値 93〜101ms。100ms 以内は 50/50、47/50、49/50。フォーカス失敗と、隠したあと元の窓へ戻らなかったのは 3 回とも 0/50。
+- PR のレビューへの対応の後（2026-12-21、2 回）: 前面になるまで中央値 41〜42ms、95% 値 54〜97ms。画面に出るまで中央値 87〜92ms、95% 値 100〜107ms。100ms 以内は 47/50 と 43/50。フォーカス失敗と元の窓へ戻らなかったのは 2 回とも 0/50。較正の中央値は 2 回とも 41ms。
 - 本体のログで見た内訳: 押してから `WM_HOTKEY` を受けるまで中央値 7ms、表示の処理 20ms（うち `Activate` が 17ms）、処理を終えるまで 28ms 前後。
 - 較正: 検証窓が自分の四角の色を変えてから `GetPixel` で読み取れるまで、中央値 41ms、95% 値 53〜63ms。画面に出るまでの数字のうち、この程度は WPF の描画・DWM の合成・読み取りの遅れである。
 - 落とし穴: 画面の 1 点を `GetPixel` で読むと 1 回ごとに 1 フレーム近く待たされる。ランチャーが自分で「表示した」と報告する測り方より、数字が大きく出る。
@@ -164,6 +167,8 @@ StashLaunch の開発で、実際に確かめた事象である（2026-12-20〜2
 ### 5.6 2 つ目の起動で 1 つ目のウィンドウを前面に出す
 
 - 名前付きの `Mutex`（`Local\` 付き）で判定し、2 つ目は 1 つ目の受信用の窓をタイトルで探して、`AllowSetForegroundWindow` で前面に出る権利を譲ってから、`RegisterWindowMessage` のメッセージを送る。
+- 窓はタイトルだけでなく、窓のプロセスの実行ファイルの名前が自分と同じかでも確かめる（§5.14）。フォルダーまで比べると、置き場所の違う StashLaunch.exe（更新の前後など）どうしで頼めなくなるため、名前だけにした。同じ名前の偽物は見分けられない。
+- 1 つ目に頼めなかったとき（1 つ目が終わる途中など）は、もう一度だけ自分が 1 つ目になれるかを試す。
 - 実測: 1 つ目の窓が前面に出て検索欄にフォーカスが入り、2 つ目は終了した。
 - 受信用の窓は `HwndSource` で作った見えない窓。`TaskbarCreated` のようなブロードキャストを受けるため、メッセージ専用（`HWND_MESSAGE`）にはしていない（`TaskbarCreated` の受信は未確認）。
 
@@ -216,7 +221,7 @@ CodeRabbit のレビュー（CLI と PR、2026-12-21）で指摘され、コー�
 - **`Enum.TryParse` とカンマ（再現した）:** `Enum.TryParse<Key>("A,B", true, out var key)` は成功し、`key` は `Key.B`（45）になった。`Key.A` は 44、`Key.B` は 45 で、OR した 45 が定義済みのため `Enum.IsDefined` も `true`。設定の「Ctrl+A,B」が「Ctrl+B」と読まれる。カンマを含む名前を先に断った（単体テストを追加）。
 - **暦とファイル名（再現した）:** `$"stashlaunch-{date:yyyyMMdd}.log"` は、`th-TH` で `stashlaunch-25691221.log`（仏暦 2569 年）になった。`ja-JP` に `JapaneseCalendar` を設定すると `stashlaunch-081221.log`（令和 8 年）になり、`InvariantCulture` の `yyyyMMdd` では読み直せなかった。`ja-JP` の既定（西暦）では `20261221`。作る側も `InvariantCulture` にした。
 - **`StreamWriter.Dispose` の例外（模擬で再現した）:** 書き込みはためて、書き出しで `IOException` を投げるストリーム（ディスクが一杯の `FileStream` の模擬）で、`StreamWriter.Dispose` も `IOException` を投げた。そのあと同じ `StreamWriter` に書くと `ObjectDisposedException` になった。`_writer = null` を `Dispose` の後に書いていると、閉じたものが残る。実際のディスクが一杯の状態では未確認。
-- **`FindWindow` と `AllowSetForegroundWindow`（再現した）:** 同じタイトルの窓が 2 つあるとき、`FindWindow` は後から作った方を返した。本物の窓の後に別のプロセスが同じタイトルの窓を作ると、その別のプロセスの窓が返り、前面に出る権利をそちらへ渡すことになる。窓のプロセスの実行ファイルのパスが自分と同じかを確かめるようにした。1 つ目に頼めなかったときに、もう一度だけ自分が 1 つ目になれるかを試すことも足した（1 つ目の終了後の起動で常駐することは確認した）。
+- **`FindWindow` と `AllowSetForegroundWindow`（再現した）:** 同じタイトルの窓が 2 つあるとき、`FindWindow` は後から作った方を返した。本物の窓の後に別のプロセスが同じタイトルの窓を作ると、その別のプロセスの窓が返り、前面に出る権利をそちらへ渡すことになる。窓を `FindWindowExW` で順に調べ、プロセスの実行ファイルが自分と同じかを確かめるようにした（初めはパス全体で比べたが、PR のレビューで置き場所の違う StashLaunch.exe どうしで頼めなくなると指摘され、名前だけで比べるようにした）。1 つ目に頼めなかったときに、もう一度だけ自分が 1 つ目になれるかを試すことも足した（1 つ目の終了後の起動で常駐することは確認した）。
 - **`TrackPopupMenu` の後の `WM_NULL`（再現しなかった）:** `SetForegroundWindow` の後にメニューを出し、1 回目を閉じて 2 回目を出した。閉じ方は `WM_CANCELMODE`（各 1 回）とメニューの外の実際のクリック（各 2 回）。`WM_NULL` の有無にかかわらず、2 回目のメニューはすぐには閉じなかった。Microsoft の文書の手順に従って `WM_NULL` は送っている。
 - **`INPUT` 構造体（再現した）:** `[StructLayout(LayoutKind.Explicit, Size = 40)]` と `FieldOffset(8)` の宣言は、64 ビットでは大きさ 40 で `SendInput` が成功した。32 ビットでは大きさ 40 のまま `SendInput` が 0 を返し、エラーは 87（`ERROR_INVALID_PARAMETER`）。外側を `Sequential`、共用体だけを `Explicit` にすると、32 ビットで大きさ 28 になり成功した（0 ピクセルのマウス移動で確認）。
 - **名前付きパイプの同期の書き込み（再現した）:** 相手（バッファー 4096 バイト）が読まないパイプへ 1MB を同期の `Write` で送ると、3 秒たっても戻らなかった。`Connect` の期限（1 秒）は効かない。相手が読み始めると戻った。`IExplorerCommand.Invoke` はエクスプローラーの UI スレッドで呼ばれるので、そこで書くとエクスプローラーが止まる。パスへの変換だけを呼び出し元のスレッドで行い、接続と送信は期限付きで別のスレッドへ移した。
@@ -236,8 +241,9 @@ CodeRabbit のレビュー（CLI と PR、2026-12-21）で指摘され、コー�
 - 回数の上限: 1 回レビューを終えると、次の依頼には「Review limit reached」と「Next included review available in N minutes」が返った。N は 36〜53 分。レビュー本文には「Your plan provides up to 1 included review per hour」とあった。上限は同じリポジトリの PR どうしで共通だった（別の PR に依頼しても上限のお知らせが返った）。
 - 上限のお知らせは、PR に 1 つあるコメントを書き換えて出る（新しいコメントは増えない）。待つ処理では、作成時刻ではなく更新時刻（`updated_at`）で探す必要がある。
 - `auto_incremental_review: false` のリポジトリで push すると、「Review skipped」「Auto incremental reviews are disabled」というコメントが付く。依頼への返事と取り違えないように除く必要がある。
+- 上限のときに、「Your included review limit is currently reached under our Fair Usage Limits Policy. This review may still proceed …」という別のお知らせが出たこともあった（このときは続けて「Review limit reached」も出て、レビューはされなかった）。
 - 待ち時間が過ぎた直後の依頼に、反応が無いことが 1 回あった（約 25 分たってもレビューも上限のお知らせも出なかった）。同じ依頼をもう一度書くと、すぐにレビューが始まった。原因は未確認。
 - ローカルの CLI（`coderabbit review --agent`）は、PR の上限とは別に動いた（PR が上限のときにも実行できた）。CLI の上限は未確認。
-- 手順書（エージェント向けの Markdown）をレビューさせると、直した箇所のさらに細かい場合分けを指摘される流れが続いた（同じファイルで 7 回、毎回 2〜4 件）。どこで止めるかは人が決める必要がある。
+- 手順書（エージェント向けの Markdown）をレビューさせると、直した箇所のさらに細かい場合分けを指摘される流れが続いた（2 つの PR で 7 回のレビューに、毎回 1〜4 件。ローカルの CLI でも毎回 1〜2 件）。どこで止めるかは人が決める必要がある。
 - 宛先が `main` 以外の PR（積み重ねた PR）は、`base_branches` に `main` だけを書いた設定では自動ではレビューされなかったが、明示の依頼ではレビューされた。下の PR をマージした後に、宛先を `main` に変えると、差分は上の PR の分だけになった（下の PR をマージコミットでマージした場合）。
 
