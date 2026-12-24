@@ -186,7 +186,7 @@ public static class Placeholder
             foreach (DependencyProperty property in new[]
             {
                 TextBlock.ForegroundProperty, TextBlock.FontFamilyProperty, TextBlock.FontSizeProperty,
-                TextBlock.FontStyleProperty, TextBlock.FontWeightProperty,
+                TextBlock.FontStyleProperty, TextBlock.FontWeightProperty, TextBlock.FontStretchProperty,
             })
             {
                 _label.SetBinding(property, new Binding(property.Name) { Source = box });

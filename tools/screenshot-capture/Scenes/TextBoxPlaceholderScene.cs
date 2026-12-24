@@ -32,7 +32,7 @@ internal sealed class TextBoxPlaceholderScene : IScene
         "既定のテーマでフォーカスしたときに枠の色が変わるかと、Fluent テーマのテンプレートにクリアボタン（DeleteButton）があるか。記事の ControlTemplate ではどちらも失われること",
         "プレースホルダーの文字の上を実際のマウスでクリックしたときに TextBox にフォーカスが入るか。IsHitTestVisible=False の無い TextBlock と Microsoft Learn のサンプルでは入らないこと",
         "TextBox を Collapsed にしたとき・不透明なパネルを重ねたとき・Popup の中・タブを切り替えて戻ったとき・DataContext を XAML で設定し Keyword に文字が入った状態で開いたときに、各方法のプレースホルダーが出るか。最後の条件では Microsoft Learn のサンプルだけが文字に重なること。不透明なパネルの下では、AdornerDecorator で囲んだ場合も測る",
-        "記事の添付プロパティは、文字を入れて消した後（既定のテーマと Fluent テーマ）・IME の変換を Esc で取り消した後・Keyword を null にした後・タブを切り替えて戻った後も、文字の位置に揃うこと。表示中に TextBox の大きさを変えずに Padding・FontWeight・FontSize・VerticalContentAlignment を変えても、文字の位置に追従すること。TextAlignment=Center では、プレースホルダーが TextBox の中央から始まること。入力欄より長いプレースホルダーは、省略記号を付けて入力欄の幅に収まり、右端で切り取られないこと",
+        "記事の添付プロパティは、文字を入れて消した後（既定のテーマと Fluent テーマ）・IME の変換を Esc で取り消した後・Keyword を null にした後・タブを切り替えて戻った後も、文字の位置に揃うこと。表示中に TextBox の大きさを変えずに Padding・FontWeight・FontStretch・FontSize・VerticalContentAlignment を変えても、文字の位置に追従し、FontStretch が案内文にも反映されること。TextAlignment=Center では、プレースホルダーが TextBox の中央から始まること。入力欄より長いプレースホルダーは、省略記号を付けて入力欄の幅に収まり、右端で切り取られないこと",
     ];
 
     public string Slug => "wpf-textbox-placeholder-attached-property";
@@ -176,6 +176,7 @@ internal sealed class TextBoxPlaceholderScene : IScene
             {
                 () => box.Padding = new Thickness(20, 4, 0, 0),
                 () => box.FontWeight = FontWeights.Bold,
+                () => box.FontStretch = FontStretches.Condensed,
                 () => box.FontSize = 20,
                 () => box.VerticalContentAlignment = VerticalAlignment.Center,
             })
@@ -183,6 +184,7 @@ internal sealed class TextBoxPlaceholderScene : IScene
                 change();
                 await Capture.SettleAsync(window);
                 RequireAtCaret(Attached, window, box);
+                Require(((TextBlock)Label(window)!).FontStretch == box.FontStretch, "FontStretch が案内文に反映されていない");
                 Require(box.ActualHeight == 60, $"TextBox の大きさが変わった（{box.ActualHeight}）");
             }
         });

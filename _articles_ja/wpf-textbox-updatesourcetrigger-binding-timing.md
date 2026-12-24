@@ -140,7 +140,7 @@ be.UpdateSource();
 
 - **IME 変換中の文字列**: 日本語入力の変換中（未確定）の文字列は、`PropertyChanged` でもソースへ届かず、`Delay` を付けていなければ変換を確定したときに届く（.NET 10 での実測は [TextBox のプレースホルダーの記事](/ja/articles/wpf-textbox-placeholder-attached-property/) を参照）。
 - **検証(Validation)のタイミング**: `ValidationRules` は `Binding` に付き、`ValidationStep`(既定 `RawProposedValue`)に応じてソース更新の前後で走るため、`UpdateSourceTrigger` の契機に連動する。
-  一方 `INotifyDataErrorInfo` は ViewModel 側でソース更新後に検証し、結果は `ErrorsChanged` の通知で反映されるため、非同期検証では更新契機と表示タイミングが一致しないことがある。
+  一方 `INotifyDataErrorInfo` は ViewModel 側で検証し、結果は `ErrorsChanged` の通知で反映されるため、非同期検証では更新契機と表示タイミングが一致しないことがある。
   `LostFocus` では入力欄を離れるまで、`PropertyChanged` では 1 文字ごと（日本語 IME では確定するたび）にソース更新(と `ValidationRules`)が走る。
   ただし `ValidatesOnTargetUpdated="True"` を指定したルールはターゲット更新時にも走るため、`UpdateSourceTrigger` の契機だけには連動しない。
   `INotifyDataErrorInfo` の反映契機も `ErrorsChanged` の発生時点であり、ソース更新とは独立に通知する実装ではこの契機に縛られない。

@@ -141,7 +141,7 @@ Because a missed call means the value is never reflected, call it reliably at th
 
 - **Text under IME composition**: text being composed with a Japanese IME does not reach the source even with `PropertyChanged`; without `Delay`, it arrives when the composition is committed (measured on .NET 10 in [the article on TextBox placeholders](/articles/wpf-textbox-placeholder-attached-property/)).
 - **Validation timing**: `ValidationRules` are attached to the `Binding` and run around the source update according to their `ValidationStep` (default `RawProposedValue`), so they track the `UpdateSourceTrigger`.
-  In contrast, `INotifyDataErrorInfo` validates on the ViewModel after the source is updated and reflects results through the `ErrorsChanged` notification, so with asynchronous validation the display timing may not coincide with the update trigger.
+  In contrast, `INotifyDataErrorInfo` validates on the ViewModel and reflects results through the `ErrorsChanged` notification, so with asynchronous validation the display timing may not coincide with the update trigger.
   With `LostFocus`, the source update (and `ValidationRules`) runs after leaving the field; with `PropertyChanged`, it runs per keystroke (per commit with a Japanese IME).
   A rule with `ValidatesOnTargetUpdated="True"` also runs on target updates, however, so it does not track the `UpdateSourceTrigger` alone.
   `INotifyDataErrorInfo` results likewise surface when `ErrorsChanged` is raised, which an implementation may do independently of the source update.
