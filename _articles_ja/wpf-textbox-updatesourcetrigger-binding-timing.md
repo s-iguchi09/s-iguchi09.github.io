@@ -138,7 +138,7 @@ be.UpdateSource();
 
 ## IME・検証・Delay・フォーカスを移さない確定の扱い
 
-- **IME 変換中の文字列**: 日本語入力の変換中（未確定）の文字列が `PropertyChanged` でソースへ届くかどうかは、本記事では測っていない。確定した値だけを扱いたい場合は、`LostFocus` か `Explicit` にして、確定の契機を自分で決める。
+- **IME 変換中の文字列**: 日本語入力の変換中（未確定）の文字列は、`PropertyChanged` でもソースへ届かず、変換を確定したときに届く（.NET 10 での実測は [TextBox のプレースホルダーの記事](/ja/articles/wpf-textbox-placeholder-attached-property/) を参照）。
 - **検証(Validation)のタイミング**: `ValidationRules` は `Binding` に付き、`ValidationStep`(既定 `RawProposedValue`)に応じてソース更新の前後で走るため、`UpdateSourceTrigger` の契機に連動する。一方 `INotifyDataErrorInfo` は ViewModel 側でソース更新後に検証し、結果は `ErrorsChanged` の通知で反映されるため、非同期検証では更新契機と表示タイミングが一致しないことがある。`LostFocus` では入力欄を離れるまで、`PropertyChanged` では 1 文字ごとにソース更新(と `ValidationRules`)が走る。ただし `ValidatesOnTargetUpdated="True"` を指定したルールはターゲット更新時にも走るため、`UpdateSourceTrigger` の契機だけには連動しない。`INotifyDataErrorInfo` の反映契機も `ErrorsChanged` の発生時点であり、ソース更新とは独立に通知する実装ではこの契機に縛られない。`ErrorsChanged` をバックグラウンドのスレッドから発生させても、エラーは画面に反映された（下の表）。検証結果が画面に出ない場合の切り分けは [WPF で入力検証のエラーが表示されない原因と IDataErrorInfo / INotifyDataErrorInfo の使い分け](/ja/articles/wpf-validation-error-not-displayed/) で扱っている。
 - **`Delay` による抑制**: `PropertyChanged` の過剰な更新は、`Binding.Delay`(.NET Framework 4.5 以降)で最後の入力から指定ミリ秒後に 1 回だけ更新するよう抑制できる。例: `{Binding UserName, UpdateSourceTrigger=PropertyChanged, Delay=500}`。
 - **フォーカスを移動させない確定操作**: `TextBox` がフォーカスを失わず、かつ `UpdateSource()` も呼ばれない経路では、既定の `LostFocus` でソース更新が起きない。クリックで起動する `Focusable="False"` のボタン、Enter で起動する既定ボタン(`IsDefault="True"`)、アクセスキーがこれに該当する。既定ボタンで測ると、`Click` の時点で `UserName` は更新前の値のままで、`TextBox` にフォーカスが残っていた（下の表）。`Focusable="False"` はボタンへのフォーカス移動を防ぐだけで、`IsDefault` やアクセスキーによる起動自体は妨げない点にも注意する。この経路で確定する UI では `PropertyChanged` か `Explicit` を使う。
@@ -158,7 +158,7 @@ be.UpdateSource();
 | 値 | 更新の契機 | メリット | デメリット | 適するケース |
 |---|---|---|---|---|
 | `LostFocus`(既定) | フォーカスを失った時 | 入力確定後にまとめて更新・検証できる | フォーカスが移らないと反映されない | 通常の入力フォーム、フォーカス移動で確定する UI |
-| `PropertyChanged` | 1 文字入力ごと | 入力が即座に反映される | 更新頻度が高く IME 中間文字列も流入 | 検索ボックス、リアルタイムプレビュー、チャット入力 |
+| `PropertyChanged` | 1 文字入力ごと | 入力が即座に反映される | 更新頻度が高い | 検索ボックス、リアルタイムプレビュー、チャット入力 |
 | `Explicit` | `UpdateSource()` 呼び出し時 | 確定タイミングを完全に制御できる | 呼び忘れると反映されない | 送信ボタンで一括確定する編集フォーム |
 
 `PropertyChanged` の即時性を保ちつつ更新頻度を抑えたい場合は、`Delay` を併用して最後の入力から一定時間後に 1 回だけ更新する構成が有効である。
@@ -170,7 +170,7 @@ be.UpdateSource();
 `TextBox` の入力が ViewModel へ届かない問題の大半は、`TextBox.Text` の既定 `UpdateSourceTrigger` が `LostFocus` であることに起因する。
 フォーカスが移動せず `UpdateSource()` も呼ばれなければソースは更新されないため、`Focusable="False"` のボタン・`IsDefault="True"` の既定ボタン・アクセスキーで確定する UI では値が古いまま処理が走る。
 入力を即座に反映したい検索・プレビュー系では `PropertyChanged`、送信ボタンで一括確定する編集フォームでは `Explicit`、フォーカス移動で自然に確定する通常フォームでは既定の `LostFocus` を選ぶ。
-`PropertyChanged` の更新頻度が問題になる場合は `Delay` で抑制するが、`Delay` は IME 未確定文字列の流入を防ぐものではなく、変換確定後にだけ処理したい場合は `LostFocus` を選ぶ。
+`PropertyChanged` の更新頻度が問題になる場合は `Delay` で抑制する。
 更新タイミングは `ValidationRules` の実行時点を左右する(`INotifyDataErrorInfo` の結果は `ErrorsChanged` で別途反映される)ため、`UpdateSourceTrigger` は入力体験と検証設計の両面から選択する。
 
 なお、`Explicit` にしたバインディングを View から書き戻す `UpdateSource()` の呼び出し自体の落とし穴(`GetBindingExpression` が `null` を返す条件・複数バインディングの一括更新・`UpdateTarget()` との違い)は、[WPF で TextBox の UpdateSource を View から呼び出すときの落とし穴と実装](/ja/articles/wpf-textbox-updatesource-from-view-pitfalls/)で扱う。
@@ -191,4 +191,5 @@ be.UpdateSource();
 <!-- 関連記事 -->
 - [WPF で RadioButton を enum にバインドすると初期選択が表示されない問題と GroupName の役割](/ja/articles/wpf-radiobutton-enum-binding/)
 - [TextBox（WPF 標準コントロールデモアプリ）](/ja/apps/wpf-standard-control-demo/textbox.html)：3 つの `UpdateSourceTrigger` を並べて比べ、入力にだけ働くものを実測したページ
+- [WPF TextBox にプレースホルダーを出す 3 つの方法と、IME の変換中に文字が重なる原因](/ja/articles/wpf-textbox-placeholder-attached-property/)：`PropertyChanged` でも、IME の変換中の文字がソースへ届かないことの実測
 <!-- - [WPF で TextBox の UpdateSource を View から呼び出すときの落とし穴と実装](/ja/articles/wpf-textbox-updatesource-from-view-pitfalls/) -->

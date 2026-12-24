@@ -3,15 +3,15 @@ layout: article-en
 title: "WPF TextBox Placeholder: Three Ways and Their Pitfalls"
 date: 2026-12-24
 category: WPF
-excerpt: "Three ways to show a placeholder in an empty WPF TextBox, compared by measurement: text overlap during IME input, Fluent theme alignment, popups, and tabs."
+excerpt: "Three ways to show a placeholder in an empty WPF TextBox, measured: text overlap during IME input, Fluent theme alignment, overlaid panels, and tabs."
 image: /images/articles/wpf-textbox-placeholder-attached-property/placeholder-ime-overlap.png
 ---
 
 The WPF `TextBox` has no property that shows a hint while it is empty, so a placeholder has to be drawn on top of it.
 Whichever way is used, the condition for showing it should be `TextBox.Text`, not the value in the view model.
 With the view model value, the placeholder stays visible while a Japanese IME is composing and overlaps the text being entered.
-For one or two input fields, overlaying a `TextBlock` is enough; for many fields, an attached property that uses an `Adorner` is suitable.
-The target is a single-line `TextBox` in WPF on .NET 8 or later, measured on .NET 10.
+For one or two input fields that keep the default theme, overlaying a `TextBlock` is enough; for many fields, an attached property that uses an `Adorner` is suitable.
+The target is a single-line `TextBox` in WPF on .NET 8 or later (.NET 9 or later for the Fluent theme), measured on .NET 10.
 
 ---
 
@@ -200,28 +200,31 @@ public static class Placeholder
 
         protected override Size MeasureOverride(Size constraint)
         {
-            _label.Measure(_box.RenderSize);
+            _label.Measure(LabelArea().Size);
             return _box.RenderSize;
         }
 
         protected override Size ArrangeOverride(Size finalSize)
         {
+            Rect area = LabelArea();
+            _label.Arrange(new Rect(area.X, area.Y, area.Width, _label.DesiredSize.Height));
+            return finalSize;
+        }
+
+        private Rect LabelArea()
+        {
             // Even for an empty TextBox, this returns the position of the first character (the caret rectangle).
             Rect caret = _box.GetRectFromCharacterIndex(0);
-            if (!caret.IsEmpty)
-            {
-                double width = Math.Max(0, finalSize.Width - caret.X);
-                _label.Arrange(new Rect(caret.X, caret.Y, width, _label.DesiredSize.Height));
-            }
-
-            return finalSize;
+            Point start = caret.IsEmpty ? new Point() : caret.TopLeft;
+            return new Rect(start, new Size(Math.Max(0, _box.RenderSize.Width - start.X), _box.RenderSize.Height));
         }
     }
 }
 ```
 
 `GetRectFromCharacterIndex(0)` returns the position of the first character even for an empty `TextBox`.
-No margin value has to be written, and the hint lines up with the text when the theme changes.
+No margin value has to be written, and the hint lines up with the text in both the default theme and the Fluent theme.
+A hint longer than the field ends with an ellipsis so that it fits within the right edge.
 The `Loaded` subscription is kept and `IsVisibleChanged` is handled as well, so the adorner is attached again after a tab switch or a change of `Visibility`.
 
 The using side adds one attribute.
@@ -237,13 +240,13 @@ The tables below include that sample, measured under the same conditions.
 
 ---
 
-## Criteria: IME composition, theme, and placement
+## Criteria: IME composition, look and operation, and placement
 
 Three points separate the ways.
 
 - **Whether it disappears during IME composition:** decided by the value used for the condition
-- **Whether the look of the theme is kept:** text position, the border on focus, and the clear button of the Fluent theme
-- **Whether it is shown correctly where it is placed:** a `Popup`, a tab, a panel on top, and a hidden `TextBox`
+- **Whether the look and operation of the `TextBox` are kept:** text position, the border on focus, focusing by a click, and the clear button of the Fluent theme
+- **Whether it is shown correctly where it is placed:** a `Popup`, a tab, a panel on top, a hidden `TextBox`, and a field that opens with text in it
 
 ---
 
@@ -256,14 +259,14 @@ Text being composed does not reach the view model, however, so the hint does not
 
 <figure class="article-figure">
   <img src="/images/articles/wpf-textbox-placeholder-attached-property/placeholder-ime-overlap.png" alt="An input field for a customer name. The placeholder Customer name is drawn over the Japanese character being composed." width="270" height="98" loading="lazy">
-  <figcaption>The field with its <code>DataTrigger</code> bound to <code>{Binding Keyword}</code>, after typing one Japanese character with the IME and before committing it. A width and a margin were added for readability. Captured on .NET 10 / Windows 11.</figcaption>
+  <figcaption>The field with its <code>DataTrigger</code> bound to <code>{Binding Keyword}</code>, after typing one Japanese character with the IME and before committing it. A width and a margin were added for readability. Default theme, captured on .NET 10 / Windows 11.</figcaption>
 </figure>
 
 {% include tables/articles/wpf-textbox-placeholder-attached-property/placeholder-ime.en.md %}
 
 Whether the placeholder was visible while composing, after cancelling with `Esc`, and after committing with `Enter`, when one Japanese character was typed by real key input with the Japanese IME turned on.
 The last column is the state after setting `Keyword` to `null`.
-.NET 10 / Windows 11.
+Default theme, .NET 10 / Windows 11.
 {: .table-caption}
 
 During composition, `TextBox.Text` already holds the character, but `Keyword` is still empty.
@@ -274,12 +277,12 @@ The results also differ when `Keyword` is `null`.
 A `DataTrigger` with `Value=""` does not match `null`, so the hint is not shown.
 `TextBox.Text` is an empty string even when the source is `null`.
 
-### Look of the theme: replacing the template loses the original behavior
+### Look and operation: replacing the template loses the original behavior
 
 {% include tables/articles/wpf-textbox-placeholder-attached-property/placeholder-appearance.en.md %}
 
 The offset is the top left of the placeholder minus the top left of the first character entered in the same `TextBox` (x, y, in WPF device-independent pixels).
-The border color and the click were checked with the default theme, and the clear button with the Fluent theme at `ThemeMode=Light`.
+The border color and the click were checked with the default theme, and the clear button by whether the template of the Fluent theme (`ThemeMode=Light`) contains `DeleteButton`.
 The click is the result of pressing a real mouse button over the hint.
 .NET 10 / Windows 11.
 {: .table-caption}
@@ -290,7 +293,8 @@ The `ControlTemplate` lines up, but it loses the border color on focus and the c
 The attached property keeps both the position and the behavior of the original template.
 
 Without `IsHitTestVisible="False"`, clicking the hint of the `TextBlock` does not focus the `TextBox`.
-The Microsoft Learn sample behaves the same way and needs `IsHitTestVisible = false` on its `Adorner`.
+The Microsoft Learn sample gives the same result; it does not specify `IsHitTestVisible` on its `Adorner`.
+The hint of the sample starts 2 device-independent pixels to the left of the entered text.
 
 ### Placement: an Adorner depends on where the AdornerLayer is
 
@@ -301,16 +305,18 @@ Whether the placeholder was visible under each condition.
 Default theme, .NET 10 / Windows 11.
 {: .table-caption}
 
+With every way, the hint is shown inside a `Popup` and is not shown when the field opens with text in it.
+The differences appear when the `TextBox` is hidden, when a panel is laid over it, and after switching tabs and back.
+
 ---
 
-## An Adorner is missing in a Popup and is drawn over panels
+## An Adorner is drawn over panels laid on top in the same window
 
 `AdornerLayer.GetAdornerLayer` walks up the parents and returns the layer of the first `AdornerDecorator` or `ScrollContentPresenter` it finds ([AdornerLayer.cs](https://github.com/dotnet/wpf/blob/release/10.0/src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Documents/AdornerLayer.cs)).
-A `Popup` contains neither, so the hint is not shown.
-Conversely, an `Adorner` in the layer of the window is drawn in front of a panel laid over the field in the same window.
+An `Adorner` in the layer of the window is drawn in front of a panel laid over the field in the same window.
 When a loading indicator or a custom dialog is overlaid inside the window, the hint alone floats on top of it.
 
-Wrapping the part that contains the input field in an `AdornerDecorator` resolves both.
+Wrapping the part that contains the input field in an `AdornerDecorator` hides the hint under the panel.
 
 ```xml
 <AdornerDecorator>
@@ -319,11 +325,11 @@ Wrapping the part that contains the input field in an `AdornerDecorator` resolve
 </AdornerDecorator>
 ```
 
-In a `Popup` it goes directly under the `Popup`; on a screen with an overlaid panel it goes around the input fields, not around the panel.
+It goes around the input fields, not around the overlaid panel.
 
 ---
 
-## Hiding only the TextBox leaves the hint on the screen
+## An overlaid TextBlock remains when only the TextBox is hidden
 
 The overlaid `TextBlock` remains when the `TextBox` is set to `Collapsed`.
 This is because its condition looks only at `Text`.
@@ -339,15 +345,16 @@ The attached property in this article keeps handling `IsVisibleChanged` and `Loa
 
 | Situation | Way |
 |---|---|
-| One or two input fields, and the theme is not switched | Overlay a `TextBlock` with a condition on `TextBox.Text` |
+| One or two input fields that keep the default theme | Overlay a `TextBlock` with a condition on `TextBox.Text` |
 | Many input fields, or the Fluent theme is used | The `Placeholder.Text` attached property |
 | The `TextBox` already has a custom template | Add a `TextBlock` to that template |
 
 Replacing the template only for a placeholder has little benefit.
-If a screen that uses the attached property has a `Popup` or an overlaid panel, an `AdornerDecorator` is added.
+If a screen that uses the attached property has an overlaid panel, the input fields are wrapped in an `AdornerDecorator`.
 
-The measurements cover a left-aligned, single-line `TextBox`.
-The attached property places the text from the caret position of the empty `TextBox`, so it cannot be used as is for a field whose `TextAlignment` is `Center` or `Right`.
+The tables above were measured with a left-aligned, single-line `TextBox`.
+The attached property places the text from the caret position of the empty `TextBox`, so with `TextAlignment` set to `Center` the hint starts from the center.
+Also, when `Padding` is changed while the hint is shown, the hint stays at its original position.
 
 ---
 
@@ -356,7 +363,8 @@ The attached property places the text from the caret position of the empty `Text
 - Tested on: .NET 10 / Windows 11, Microsoft IME (Japanese)
 - Target control / feature: `TextBox`, `DataTrigger`, `ControlTemplate`, `Adorner`, and `AdornerLayer`
 - Architecture: MVVM, with the attached property as reusable control code and a view model that holds only `Keyword`
-- How it was measured: the `TextBoxPlaceholderScene` scene in `tools/screenshot-capture` showed a window for each way and operated it with keys and the mouse through `SendInput`.
+- How it was measured: the `TextBoxPlaceholderScene` scene in `tools/screenshot-capture` showed a window for each way.
+  IME input and clicks were sent with `SendInput`, and the other conditions were switched from code.
   The Microsoft Learn sample was used as of December 24, 2026, with only nullable annotations added.
 
 ---

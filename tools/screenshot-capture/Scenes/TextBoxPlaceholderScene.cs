@@ -31,7 +31,8 @@ internal sealed class TextBoxPlaceholderScene : IScene
         "プレースホルダーと、同じ TextBox に入れた文字の 1 文字目の左上のずれ（既定のテーマと ThemeMode=Light の Fluent テーマ）。Margin=3,1,0,0 の TextBlock は Fluent でずれ、記事の添付プロパティはどちらでもずれないこと",
         "既定のテーマでフォーカスしたときに枠の色が変わるかと、Fluent テーマのテンプレートにクリアボタン（DeleteButton）があるか。記事の ControlTemplate ではどちらも失われること",
         "プレースホルダーの文字の上を実際のマウスでクリックしたときに TextBox にフォーカスが入るか。IsHitTestVisible=False の無い TextBlock と Microsoft Learn のサンプルでは入らないこと",
-        "TextBox を Collapsed にしたとき・不透明なパネルを重ねたとき・Popup の中・タブを切り替えて戻ったとき・文字が入った状態で開いたときに、各方法のプレースホルダーが出るか。Popup の中と不透明なパネルの下では、AdornerDecorator で囲んだ場合も測る",
+        "TextBox を Collapsed にしたとき・不透明なパネルを重ねたとき・Popup の中・タブを切り替えて戻ったとき・文字が入った状態で開いたときに、各方法のプレースホルダーが出るか。不透明なパネルの下では、AdornerDecorator で囲んだ場合も測る",
+        "記事の添付プロパティは、表示中に TextBox の Padding を変えると、プレースホルダーが元の位置に残り、文字の位置とずれること。TextAlignment=Center では、プレースホルダーが TextBox の中央から始まること。入力欄より長いプレースホルダーは、省略記号を付けて入力欄の幅に収まり、右端で切り取られないこと",
     ];
 
     public string Slug => "wpf-textbox-placeholder-attached-property";
@@ -150,10 +151,53 @@ internal sealed class TextBoxPlaceholderScene : IScene
             "where the placeholder is shown or hidden",
             [T("method", "方法"), T("TextBox.Visibility=Collapsed", "TextBox.Visibility=Collapsed"), T("under an opaque panel", "不透明なパネルの下"),
              T("under an opaque panel, in an AdornerDecorator", "AdornerDecorator で囲んで不透明なパネルの下"),
-             T("inside a Popup", "Popup の中"), T("Popup with AdornerDecorator", "AdornerDecorator で囲んだ Popup の中"), T("after switching tabs and back", "タブを切り替えて戻った後"), T("text already set when shown", "文字が入った状態で開く")],
+             T("inside a Popup", "Popup の中"), T("after switching tabs and back", "タブを切り替えて戻った後"), T("text already set when shown", "文字が入った状態で開く")],
             await PlacementAsync(),
             "placeholder-placement.svg");
+
+        await CheckLimitsAsync();
     }
+
+    /// <summary>記事に書いた添付プロパティの制限（表示中の Padding の変更と、中央揃え）と、長い案内文の収まり方を確かめる。違えば例外にする。</summary>
+    private static async Task CheckLimitsAsync()
+    {
+        FrameworkElement content = Load(Attached, new SearchViewModel());
+        await ShowAsync(content, async () =>
+        {
+            Window window = Window.GetWindow(content)!;
+            TextBox box = BoxOf(window);
+            Point before = TextOrigin(Label(window)!, box, window);
+            box.Padding = new Thickness(20, 0, 0, 0);
+            await Capture.SettleAsync(window);
+            Point after = TextOrigin(Label(window)!, box, window);
+            double caret = box.TransformToVisual(window).Transform(box.GetRectFromCharacterIndex(0).TopLeft).X;
+            Require(after == before && caret - after.X > 15, $"表示中の Padding の変更に追従している（{before} → {after}、キャレット {caret}）");
+        });
+
+        FrameworkElement longText = Load(Attached, new SearchViewModel());
+        Placeholder.SetText(BoxOfLogical(longText), string.Concat(Enumerable.Repeat("Customer name ", 10)));
+        await ShowAsync(longText, () =>
+        {
+            TextBlock label = Descendants(Window.GetWindow(longText)!).OfType<TextBlock>().Single(t => t.Text.StartsWith(PlaceholderText, StringComparison.Ordinal));
+            Require(label.TextTrimming == TextTrimming.CharacterEllipsis && label.DesiredSize.Width < 220 && System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(label) is null,
+                $"長いプレースホルダーの右端が切り取られている（{label.DesiredSize.Width}）");
+            return Task.CompletedTask;
+        });
+
+        FrameworkElement centered = Load(Attached, new SearchViewModel());
+        BoxOfLogical(centered).TextAlignment = TextAlignment.Center;
+        await ShowAsync(centered, () =>
+        {
+            Window window = Window.GetWindow(centered)!;
+            TextBox box = BoxOf(window);
+            double start = TextOrigin(Label(window)!, box, window).X - box.TransformToVisual(window).Transform(new Point()).X;
+            Require(Math.Abs(start - box.ActualWidth / 2) < 3, $"中央揃えのときの開始位置が中央ではない（{start}）");
+            return Task.CompletedTask;
+        });
+    }
+
+    /// <summary>表示する前の（ビジュアルツリーがまだ無い）内容から TextBox を取り出す。</summary>
+    private static TextBox BoxOfLogical(FrameworkElement content) => ((Grid)content).Children.OfType<TextBox>().Single();
 
     private static FrameworkElement Load(Method method, SearchViewModel viewModel)
     {
@@ -369,8 +413,7 @@ internal sealed class TextBoxPlaceholderScene : IScene
 
             bool covered = await CoveredAsync(method, decorated: false);
             bool coveredDecorated = await CoveredAsync(method, decorated: true);
-            bool popup = await InPopupAsync(method, decorated: false);
-            bool decorated = await InPopupAsync(method, decorated: true);
+            bool popup = await InPopupAsync(method);
 
             bool returned = false;
             var tabs = new TabControl
@@ -403,7 +446,7 @@ internal sealed class TextBoxPlaceholderScene : IScene
                 return Task.CompletedTask;
             });
 
-            rows.Add([method.Name, Shown(collapsed), Through(covered), Through(coveredDecorated), Shown(popup), Shown(decorated), Shown(returned), Shown(prefilled)]);
+            rows.Add([method.Name, Shown(collapsed), Through(covered), Through(coveredDecorated), Shown(popup), Shown(returned), Shown(prefilled)]);
         }
 
         return rows;
@@ -435,12 +478,11 @@ internal sealed class TextBoxPlaceholderScene : IScene
         return visible;
     }
 
-    private static async Task<bool> InPopupAsync(Method method, bool decorated)
+    private static async Task<bool> InPopupAsync(Method method)
     {
         bool shown = false;
         var owner = new Button { Content = "Open", Width = 200 };
-        FrameworkElement content = Load(method, new SearchViewModel());
-        UIElement child = decorated ? new System.Windows.Documents.AdornerDecorator { Child = content } : content;
+        FrameworkElement child = Load(method, new SearchViewModel());
         var popup = new Popup { PlacementTarget = owner, Child = child, StaysOpen = true };
         await ShowAsync(owner, async () =>
         {
@@ -448,7 +490,9 @@ internal sealed class TextBoxPlaceholderScene : IScene
             popup.IsOpen = true;
             await Capture.SettleAsync(window);
             Require(BoxOf(child).IsVisible, "Popup の中の TextBox が表示されていない");
-            shown = Label(child) is not null;
+
+            // AdornerLayer は Child の外側（PopupRoot の中）にあるため、Child ではなく Popup の木の根から探す。
+            shown = Label(PresentationSource.FromVisual(child)!.RootVisual) is not null;
             popup.IsOpen = false;
         });
         return shown;

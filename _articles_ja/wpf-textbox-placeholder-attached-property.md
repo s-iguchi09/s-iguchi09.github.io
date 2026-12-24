@@ -3,15 +3,15 @@ layout: article-ja
 title: "WPF TextBox にプレースホルダーを出す 3 つの方法と、IME の変換中に文字が重なる原因"
 date: 2026-12-24
 category: WPF
-excerpt: "TextBox が空のときの案内文を、重ねた TextBlock・ControlTemplate・添付プロパティの 3 つで実装し、IME の変換中の重なり、Fluent テーマでの文字のずれ、Popup やタブの中での表示を実測で比べる。方法ごとの使い分けも示す。"
+excerpt: "TextBox が空のときの案内文を、重ねた TextBlock・ControlTemplate・添付プロパティの 3 つで実装し、IME の変換中の重なり、Fluent テーマでの文字のずれ、重ねたパネルやタブでの表示を実測で比べる。方法ごとの使い分けも示す。"
 image: /images/articles/wpf-textbox-placeholder-attached-property/placeholder-ime-overlap.png
 ---
 
 WPF の `TextBox` には、空のときに案内文を出すプロパティが無いため、プレースホルダーは自分で重ねる必要がある。
 どの方法でも、表示の判定にはビューモデルの値ではなく `TextBox.Text` を使う。
 ビューモデルの値で判定すると、日本語 IME の変換中にプレースホルダーが残り、入力中の文字と重なる。
-入力欄が 1 つか 2 つなら `TextBlock` を重ね、多くの入力欄に付けるなら `Adorner` を使う添付プロパティが適する。
-対象は .NET 8 以降の WPF の単一行の `TextBox` で、.NET 10 で実測した。
+既定のテーマのまま使う入力欄が 1 つか 2 つなら `TextBlock` を重ね、多くの入力欄に付けるなら `Adorner` を使う添付プロパティが適する。
+対象は .NET 8 以降の WPF の単一行の `TextBox`（Fluent テーマは .NET 9 以降）で、.NET 10 で実測した。
 
 ---
 
@@ -200,28 +200,31 @@ public static class Placeholder
 
         protected override Size MeasureOverride(Size constraint)
         {
-            _label.Measure(_box.RenderSize);
+            _label.Measure(LabelArea().Size);
             return _box.RenderSize;
         }
 
         protected override Size ArrangeOverride(Size finalSize)
         {
+            Rect area = LabelArea();
+            _label.Arrange(new Rect(area.X, area.Y, area.Width, _label.DesiredSize.Height));
+            return finalSize;
+        }
+
+        private Rect LabelArea()
+        {
             // 空の TextBox でも、1 文字目が入る位置（キャレットの矩形）が返る。
             Rect caret = _box.GetRectFromCharacterIndex(0);
-            if (!caret.IsEmpty)
-            {
-                double width = Math.Max(0, finalSize.Width - caret.X);
-                _label.Arrange(new Rect(caret.X, caret.Y, width, _label.DesiredSize.Height));
-            }
-
-            return finalSize;
+            Point start = caret.IsEmpty ? new Point() : caret.TopLeft;
+            return new Rect(start, new Size(Math.Max(0, _box.RenderSize.Width - start.X), _box.RenderSize.Height));
         }
     }
 }
 ```
 
 `GetRectFromCharacterIndex(0)` は、空の `TextBox` でも 1 文字目が入る位置を返す。
-余白の数値を書かずに済み、テーマが変わっても文字の位置に揃う。
+余白の数値を書かずに済み、既定のテーマと Fluent テーマのどちらでも文字の位置に揃う。
+入力欄より長い案内文は、右端に収まるよう末尾を省略記号にする。
 `Loaded` は購読したままにし、`IsVisibleChanged` も受けて、タブの切り替えや `Visibility` の変更のたびに付け直す。
 
 使う側は、属性を 1 つ足すだけである。
@@ -237,13 +240,13 @@ Microsoft Learn にも、`Adorner` を使う添付プロパティの[サンプ�
 
 ---
 
-## 判断の軸: 変換中の表示・テーマ・置く場所
+## 判断の軸: 変換中の表示・外観と操作・置く場所
 
 方法を分けるのは、次の 3 つである。
 
 - **IME の変換中に消えるか:** 判定に使う値で決まる
-- **テーマの外観を保つか:** 文字の位置、フォーカスの枠、Fluent テーマのクリアボタン
-- **置く場所で表示が崩れないか:** `Popup`、タブ、上に重ねたパネル、`TextBox` を隠したとき
+- **`TextBox` の外観と操作を保つか:** 文字の位置、フォーカスの枠、クリックでのフォーカス、Fluent テーマのクリアボタン
+- **置く場所で表示が崩れないか:** `Popup`、タブ、上に重ねたパネル、`TextBox` を隠したとき、文字が入った状態で開いたとき
 
 ---
 
@@ -256,14 +259,14 @@ Microsoft Learn にも、`Adorner` を使う添付プロパティの[サンプ�
 
 <figure class="article-figure">
   <img src="/images/articles/wpf-textbox-placeholder-attached-property/placeholder-ime-overlap.png" alt="顧客名の入力欄。変換中の「か」の上に、プレースホルダーの Customer name が重なって表示されている。" width="270" height="98" loading="lazy">
-  <figcaption><code>DataTrigger</code> を <code>{Binding Keyword}</code> につなぎ、日本語 IME で「か」と打って確定する前の画面。見やすさのため、幅と余白を足した。.NET 10 / Windows 11 で撮影。</figcaption>
+  <figcaption><code>DataTrigger</code> を <code>{Binding Keyword}</code> につなぎ、日本語 IME で「か」と打って確定する前の画面。見やすさのため、幅と余白を足した。既定のテーマ、.NET 10 / Windows 11 で撮影。</figcaption>
 </figure>
 
 {% include tables/articles/wpf-textbox-placeholder-attached-property/placeholder-ime.ja.md %}
 
 日本語 IME をオンにし、実際のキー入力で「か」と打って、変換中・`Esc` での取り消し後・`Enter` での確定後に、プレースホルダーが見えているかを調べた結果。
 最後の列は、`Keyword` に `null` を入れた後の状態である。
-.NET 10 / Windows 11。
+既定のテーマ、.NET 10 / Windows 11。
 {: .table-caption}
 
 変換中の `TextBox.Text` は「か」だが、`Keyword` は空のままである。
@@ -274,12 +277,12 @@ WPF のバインドは、`UpdateSourceTrigger=PropertyChanged` でも、IME の�
 `Value=""` の `DataTrigger` は `null` に一致しないので、案内文が出ない。
 `TextBox.Text` は、ソースが `null` でも空の文字列になる。
 
-### テーマの外観: テンプレートの差し替えは元の動きを失う
+### 外観と操作: テンプレートの差し替えは元の動きを失う
 
 {% include tables/articles/wpf-textbox-placeholder-attached-property/placeholder-appearance.ja.md %}
 
 ずれは、プレースホルダーの左上から、同じ `TextBox` に入れた文字の 1 文字目の左上を引いた値（x, y の順で、単位は WPF の論理ピクセル）。
-枠の色とクリックは既定のテーマで、クリアボタンの有無は `ThemeMode=Light` の Fluent テーマで調べた。
+枠の色とクリックは既定のテーマで、クリアボタンは `ThemeMode=Light` の Fluent テーマのテンプレートに `DeleteButton` があるかで調べた。
 クリックは、案内文の上を実際のマウスで押した結果である。
 .NET 10 / Windows 11。
 {: .table-caption}
@@ -290,7 +293,8 @@ WPF のバインドは、`UpdateSourceTrigger=PropertyChanged` でも、IME の�
 添付プロパティは、位置も元のテンプレートの動きも保つ。
 
 `IsHitTestVisible="False"` を付けない `TextBlock` では、案内文の上をクリックしてもフォーカスが入らない。
-Microsoft Learn のサンプルも同じで、`Adorner` に `IsHitTestVisible = false` を足す必要がある。
+Microsoft Learn のサンプルも同じ結果で、`Adorner` に `IsHitTestVisible` を指定していない。
+サンプルの案内文は、入力した文字より 2 論理ピクセル左から始まる。
 
 ### 置く場所: Adorner は AdornerLayer の位置に左右される
 
@@ -301,16 +305,18 @@ Microsoft Learn のサンプルも同じで、`Adorner` に `IsHitTestVisible = 
 既定のテーマ、.NET 10 / Windows 11。
 {: .table-caption}
 
+どの方法も、`Popup` の中では表示され、文字が入った状態で開くと表示されない。
+差が出るのは、`TextBox` を隠したとき、パネルを重ねたとき、タブを切り替えて戻ったときである。
+
 ---
 
-## Adorner は Popup の中で出ず、重ねたパネルを突き抜ける
+## Adorner は、同じウィンドウで上に重ねたパネルを突き抜ける
 
 `AdornerLayer.GetAdornerLayer` は、親をたどって最初に見つけた `AdornerDecorator` か `ScrollContentPresenter` の層を返す（[AdornerLayer.cs](https://github.com/dotnet/wpf/blob/release/10.0/src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Documents/AdornerLayer.cs)）。
-`Popup` の中にはどちらも無いので、案内文は出ない。
-逆に、ウィンドウの層に付いた `Adorner` は、同じウィンドウの中で上に重ねたパネルよりも手前に描かれる。
+ウィンドウの層に付いた `Adorner` は、同じウィンドウの中で上に重ねたパネルよりも手前に描かれる。
 読み込み中の表示や自前のダイアログをウィンドウの中に重ねると、その上に案内文だけが浮く。
 
-どちらも、入力欄のある部分を `AdornerDecorator` で囲むと解消する。
+入力欄のある部分を `AdornerDecorator` で囲むと、案内文はパネルの下に隠れる。
 
 ```xml
 <AdornerDecorator>
@@ -319,11 +325,11 @@ Microsoft Learn のサンプルも同じで、`Adorner` に `IsHitTestVisible = 
 </AdornerDecorator>
 ```
 
-`Popup` ではその直下に、重ねるパネルがある画面では、パネルではなく入力欄の側に置く。
+囲むのは、重ねるパネルではなく入力欄の側である。
 
 ---
 
-## TextBox だけを隠すと案内文が残る
+## 重ねた TextBlock は、TextBox だけを隠すと残る
 
 重ねた `TextBlock` は、`TextBox` を `Collapsed` にしても残る。
 判定しているのが `Text` だけだからである。
@@ -339,15 +345,16 @@ Microsoft Learn のサンプルでも、`TextBox` を隠すと案内文が残り
 
 | 状況 | 方法 |
 |---|---|
-| 入力欄が 1 つか 2 つで、テーマを切り替えない | `TextBlock` を重ね、`TextBox.Text` で判定する |
+| 入力欄が 1 つか 2 つで、既定のテーマのまま使う | `TextBlock` を重ね、`TextBox.Text` で判定する |
 | 多くの入力欄に付ける、または Fluent テーマを使う | `Placeholder.Text` の添付プロパティ |
 | `TextBox` のテンプレートをすでに自作している | そのテンプレートに `TextBlock` を足す |
 
 プレースホルダーのためだけにテンプレートを差し替える利点は小さい。
-添付プロパティを使う画面に `Popup` や重ねるパネルがあれば、`AdornerDecorator` を足す。
+添付プロパティを使う画面に重ねるパネルがあれば、入力欄の側を `AdornerDecorator` で囲む。
 
-測ったのは、左揃えで単一行の `TextBox` である。
-添付プロパティは空の `TextBox` のキャレットの位置から文字を並べるので、`TextAlignment` が `Center` や `Right` の入力欄には、そのままでは使えない。
+上の表は、左揃えで単一行の `TextBox` で測った。
+添付プロパティは空の `TextBox` のキャレットの位置から文字を並べるので、`TextAlignment` が `Center` の入力欄では、案内文が中央から始まる。
+また、案内文が出ているあいだに `Padding` を変えると、案内文は元の位置に残る。
 
 ---
 
@@ -356,7 +363,8 @@ Microsoft Learn のサンプルでも、`TextBox` を隠すと案内文が残り
 - 検証環境: .NET 10 / Windows 11、Microsoft IME（日本語）
 - 対象コントロール・機能: `TextBox`、`DataTrigger`、`ControlTemplate`、`Adorner`、`AdornerLayer`
 - アーキテクチャ: MVVM（添付プロパティは部品のコードとし、ビューモデルは `Keyword` だけを持つ）
-- 計測の方法: `tools/screenshot-capture` の `TextBoxPlaceholderScene` で、方法ごとにウィンドウを表示し、`SendInput` のキーとマウスで操作した。
+- 計測の方法: `tools/screenshot-capture` の `TextBoxPlaceholderScene` で、方法ごとにウィンドウを表示した。
+  IME の入力とクリックは `SendInput` で送り、それ以外の条件はコードから切り替えた。
   Microsoft Learn のサンプルは、2026 年 12 月 24 日時点のコードに null 許容の注釈だけを足して使った。
 
 ---

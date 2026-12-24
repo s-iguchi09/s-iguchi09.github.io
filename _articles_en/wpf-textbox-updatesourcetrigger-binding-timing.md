@@ -139,7 +139,7 @@ Because a missed call means the value is never reflected, call it reliably at th
 
 ## IME, validation, Delay, and commits that do not move focus
 
-- **Text under IME composition**: whether unconfirmed text during IME composition reaches the source with `PropertyChanged` was not measured in this article. To handle only committed values, use `LostFocus` or `Explicit` and decide the commit point yourself.
+- **Text under IME composition**: unconfirmed text during IME composition does not reach the source even with `PropertyChanged`; it arrives when the composition is committed (measured on .NET 10 in [the article on TextBox placeholders](/articles/wpf-textbox-placeholder-attached-property/)).
 - **Validation timing**: `ValidationRules` are attached to the `Binding` and run around the source update according to their `ValidationStep` (default `RawProposedValue`), so they track the `UpdateSourceTrigger`. In contrast, `INotifyDataErrorInfo` validates on the ViewModel after the source is updated and reflects results through the `ErrorsChanged` notification, so with asynchronous validation the display timing may not coincide with the update trigger. With `LostFocus`, the source update (and `ValidationRules`) runs after leaving the field; with `PropertyChanged`, it runs per keystroke. A rule with `ValidatesOnTargetUpdated="True"` also runs on target updates, however, so it does not track the `UpdateSourceTrigger` alone. `INotifyDataErrorInfo` results likewise surface when `ErrorsChanged` is raised, which an implementation may do independently of the source update. Raising `ErrorsChanged` from a background thread still got the error onto the screen (see the table below). Isolating the cause when validation results never reach the screen is covered in [Why WPF Validation Errors Are Not Displayed, and Choosing Between IDataErrorInfo and INotifyDataErrorInfo](/articles/wpf-validation-error-not-displayed/).
 - **Throttling with `Delay`**: excessive updates from `PropertyChanged` can be throttled with `Binding.Delay` (since .NET Framework 4.5), which updates once after a specified number of milliseconds from the last input, e.g. `{Binding UserName, UpdateSourceTrigger=PropertyChanged, Delay=500}`.
 - **Interactions that do not move focus**: when the `TextBox` neither loses focus nor has `UpdateSource()` called, no source update occurs under the default `LostFocus`. This covers a `Focusable="False"` button activated by click, a default button (`IsDefault="True"`) activated by Enter, and access keys. Measured with a default button, `UserName` still held the old value at the time of `Click`, and focus remained in the `TextBox` (see the table below). Note that `Focusable="False"` only prevents the button from taking focus; it does not prevent activation via `IsDefault` or an access key. Use `PropertyChanged` or `Explicit` for UIs that commit through such paths.
@@ -159,7 +159,7 @@ Choose the source update timing for `TextBox.Text` according to the nature of th
 | Value | Update trigger | Pros | Cons | Best suited for |
 |---|---|---|---|---|
 | `LostFocus` (default) | When focus is lost | Commits and validates once, after input | Nothing reflects unless focus moves | Ordinary input forms; UIs that commit on focus change |
-| `PropertyChanged` | Per keystroke | Input reflects immediately | High update frequency; IME intermediate text flows in | Search boxes, real-time preview, chat input |
+| `PropertyChanged` | Per keystroke | Input reflects immediately | High update frequency | Search boxes, real-time preview, chat input |
 | `Explicit` | On `UpdateSource()` call | Full control over commit timing | Nothing reflects if the call is missed | Edit forms that commit in bulk via a submit button |
 
 To keep the immediacy of `PropertyChanged` while reducing update frequency, combining it with `Delay` to update once after a fixed idle time is effective.
@@ -171,7 +171,7 @@ To keep the immediacy of `PropertyChanged` while reducing update frequency, comb
 Most cases where `TextBox` input fails to reach the ViewModel stem from `TextBox.Text` defaulting to `LostFocus` for `UpdateSourceTrigger`.
 Because the source is not updated unless focus moves or `UpdateSource()` is called, UIs that commit via a `Focusable="False"` button, a default button (`IsDefault="True"`), or an access key run their logic with a stale value.
 Choose `PropertyChanged` for search and preview scenarios that need immediate reflection, `Explicit` for edit forms that commit in bulk via a submit button, and the default `LostFocus` for ordinary forms that commit naturally on focus change.
-When the update frequency of `PropertyChanged` becomes a problem, throttle it with `Delay`; note that `Delay` does not exclude IME intermediate strings, so use `LostFocus` when processing must wait for the committed text.
+When the update frequency of `PropertyChanged` becomes a problem, throttle it with `Delay`.
 Because the update timing governs when `ValidationRules` run (while `INotifyDataErrorInfo` results surface separately via `ErrorsChanged`), select `UpdateSourceTrigger` from both the input experience and the validation design.
 
 For the pitfalls of the `UpdateSource()` call itself when writing an `Explicit` binding back from the View (the conditions under which `GetBindingExpression` returns `null`, updating multiple bindings at once, and the difference from `UpdateTarget()`), see [Calling TextBox UpdateSource from the View in WPF: Implementation and Pitfalls](/articles/wpf-textbox-updatesource-from-view-pitfalls/).
@@ -192,4 +192,5 @@ For the pitfalls of the `UpdateSource()` call itself when writing an `Explicit` 
 <!-- Related articles -->
 - [Why a WPF RadioButton Bound to an Enum Shows No Initial Selection — The Role of GroupName](/articles/wpf-radiobutton-enum-binding/)
 - [TextBox (WPF Standard Control Demo App)](/apps/wpf-standard-control-demo/textbox.html): compares the three `UpdateSourceTrigger` settings side by side and measures what applies only to typing
+- [WPF TextBox Placeholder: Three Ways and Their Pitfalls](/articles/wpf-textbox-placeholder-attached-property/): shows by measurement that text being composed by an IME does not reach the source even with `PropertyChanged`
 <!-- - [Calling TextBox UpdateSource from the View in WPF: Implementation and Pitfalls](/articles/wpf-textbox-updatesource-from-view-pitfalls/) -->

@@ -123,21 +123,23 @@ public static class Placeholder
 
         protected override Size MeasureOverride(Size constraint)
         {
-            _label.Measure(_box.RenderSize);
+            _label.Measure(LabelArea().Size);
             return _box.RenderSize;
         }
 
         protected override Size ArrangeOverride(Size finalSize)
         {
+            Rect area = LabelArea();
+            _label.Arrange(new Rect(area.X, area.Y, area.Width, _label.DesiredSize.Height));
+            return finalSize;
+        }
+
+        private Rect LabelArea()
+        {
             // 空の TextBox でも、1 文字目が入る位置（キャレットの矩形）が返る。
             Rect caret = _box.GetRectFromCharacterIndex(0);
-            if (!caret.IsEmpty)
-            {
-                double width = Math.Max(0, finalSize.Width - caret.X);
-                _label.Arrange(new Rect(caret.X, caret.Y, width, _label.DesiredSize.Height));
-            }
-
-            return finalSize;
+            Point start = caret.IsEmpty ? new Point() : caret.TopLeft;
+            return new Rect(start, new Size(Math.Max(0, _box.RenderSize.Width - start.X), _box.RenderSize.Height));
         }
     }
 }
