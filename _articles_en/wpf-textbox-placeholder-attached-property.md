@@ -10,7 +10,7 @@ image: /images/articles/wpf-textbox-placeholder-attached-property/placeholder-im
 The WPF `TextBox` has no property that shows a hint while it is empty, so a placeholder has to be drawn on top of it.
 Whichever way is used, the condition for showing it should be `TextBox.Text`, not the value in the view model.
 With the view model value, the placeholder stays visible while a Japanese IME is composing and overlaps the text being entered.
-For one or two input fields that keep the default theme, overlaying a `TextBlock` is enough; for many fields, an attached property that uses an `Adorner` is suitable.
+For one or two input fields that keep the default theme, overlaying a `TextBlock` is suitable; for many fields, an attached property that uses an `Adorner` is suitable.
 The target is a single-line `TextBox` in WPF on .NET 8 or later (.NET 9 or later for the Fluent theme), measured on .NET 10.
 
 ---
@@ -313,15 +313,16 @@ The hint of the sample starts 2 device-independent pixels to the left of the ent
 
 Whether the placeholder was visible under each condition.
 "Under an opaque panel" was judged by rendering a white `Border` over the field in the same `Grid` cell and checking for pixels other than white in its area.
+The last column is the result of setting `DataContext` in XAML and opening with text as the initial value of `Keyword`.
 Default theme, .NET 10 / Windows 11.
 {: .table-caption}
 
-With every way, the hint is shown inside a `Popup` and is not shown when the field opens with text in `Keyword`.
-The differences appear when the `TextBox` is hidden, when a panel is laid over it, and after switching tabs and back.
+With every way, the hint is shown inside a `Popup`.
+The differences appear when the `TextBox` is hidden, when a panel is laid over it, after switching tabs and back, and when the field opens with text in it.
 
 ---
 
-## An Adorner is drawn over panels laid on top in the same window
+## An Adorner in the window's layer is drawn over panels laid on top
 
 `AdornerLayer.GetAdornerLayer` walks up the parents and returns the layer of the first `AdornerDecorator` or `ScrollContentPresenter` it finds ([AdornerLayer.cs](https://github.com/dotnet/wpf/blob/release/10.0/src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Documents/AdornerLayer.cs)).
 An `Adorner` in the layer of the window is drawn in front of a panel laid over the field in the same window.
@@ -348,7 +349,9 @@ To hide the field, the `Visibility` of the outer `Grid` is changed instead of th
 
 With the Microsoft Learn sample too, the hint remains when the `TextBox` is hidden, and it disappears after switching to another tab and back.
 The sample does not watch `Visibility`, and it removes its `Loaded` handler after the first call.
-The attached property in this article keeps handling `IsVisibleChanged` and `Loaded`, so neither occurs.
+Also, when `DataContext` is set in XAML and the field opens with text in it, the hint of the sample overlaps the text.
+This is because the sample adds its `Adorner` on `Loaded` without checking `Text`.
+The attached property in this article keeps handling `IsVisibleChanged` and `Loaded` and checks `Text` each time it adds the adorner, so none of these occurs.
 
 ---
 

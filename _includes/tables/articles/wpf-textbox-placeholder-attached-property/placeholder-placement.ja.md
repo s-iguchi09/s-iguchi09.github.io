@@ -3,4 +3,4 @@
 | TextBlock、TextBox.Text で判定 | 表示 | 非表示 | 非表示 | 表示 | 表示 | 非表示 |
 | ControlTemplate | 非表示 | 非表示 | 非表示 | 表示 | 表示 | 非表示 |
 | 添付プロパティ（Adorner） | 非表示 | パネルの上に出る | 非表示 | 表示 | 表示 | 非表示 |
-| Microsoft Learn のサンプル（Adorner） | 表示 | パネルの上に出る | 非表示 | 表示 | 非表示 | 非表示 |
+| Microsoft Learn のサンプル（Adorner） | 表示 | パネルの上に出る | 非表示 | 表示 | 非表示 | 表示 |

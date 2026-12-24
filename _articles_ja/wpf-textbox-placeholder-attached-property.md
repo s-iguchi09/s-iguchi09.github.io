@@ -313,15 +313,16 @@ Microsoft Learn のサンプルも同じ結果で、`Adorner` に `IsHitTestVisi
 
 各条件で、プレースホルダーが見えているかを調べた結果。
 「不透明なパネルの下」は、同じ `Grid` のセルに白い `Border` を重ねて描画し、その範囲に白以外の画素が残るかで判定した。
+最後の列は、`DataContext` を XAML で設定し、`Keyword` の初期値に文字を入れて開いた結果である。
 既定のテーマ、.NET 10 / Windows 11。
 {: .table-caption}
 
-どの方法も、`Popup` の中では表示され、`Keyword` に文字が入った状態で開くと表示されない。
-差が出るのは、`TextBox` を隠したとき、パネルを重ねたとき、タブを切り替えて戻ったときである。
+どの方法も、`Popup` の中では表示される。
+差が出るのは、`TextBox` を隠したとき、パネルを重ねたとき、タブを切り替えて戻ったとき、文字が入った状態で開いたときである。
 
 ---
 
-## Adorner は、同じウィンドウで上に重ねたパネルを突き抜ける
+## ウィンドウの層の Adorner は、上に重ねたパネルを突き抜ける
 
 `AdornerLayer.GetAdornerLayer` は、親をたどって最初に見つけた `AdornerDecorator` か `ScrollContentPresenter` の層を返す（[AdornerLayer.cs](https://github.com/dotnet/wpf/blob/release/10.0/src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Documents/AdornerLayer.cs)）。
 ウィンドウの層に付いた `Adorner` は、同じウィンドウの中で上に重ねたパネルよりも手前に描かれる。
@@ -348,7 +349,9 @@ Microsoft Learn のサンプルも同じ結果で、`Adorner` に `IsHitTestVisi
 
 Microsoft Learn のサンプルでも、`TextBox` を隠すと案内文が残り、タブを切り替えて戻ると案内文が消える。
 サンプルは `Visibility` の変化を見ておらず、`Loaded` の購読を最初の 1 回で外すためである。
-記事の添付プロパティは、`IsVisibleChanged` と `Loaded` を受け続けるので、どちらも起きない。
+また、`DataContext` を XAML で設定して文字が入った状態で開くと、案内文が文字に重なる。
+`Loaded` で `Text` を見ずに `Adorner` を付けるためである。
+記事の添付プロパティは、`IsVisibleChanged` と `Loaded` を受け続け、付けるたびに `Text` を見るので、どれも起きない。
 
 ---
 

@@ -31,7 +31,7 @@ internal sealed class TextBoxPlaceholderScene : IScene
         "プレースホルダーと、同じ TextBox に入れた文字の 1 文字目の左上のずれ（既定のテーマと ThemeMode=Light の Fluent テーマ）。Margin=3,1,0,0 の TextBlock は Fluent でずれ、記事の添付プロパティはどちらでもずれないこと",
         "既定のテーマでフォーカスしたときに枠の色が変わるかと、Fluent テーマのテンプレートにクリアボタン（DeleteButton）があるか。記事の ControlTemplate ではどちらも失われること",
         "プレースホルダーの文字の上を実際のマウスでクリックしたときに TextBox にフォーカスが入るか。IsHitTestVisible=False の無い TextBlock と Microsoft Learn のサンプルでは入らないこと",
-        "TextBox を Collapsed にしたとき・不透明なパネルを重ねたとき・Popup の中・タブを切り替えて戻ったとき・文字が入った状態で開いたときに、各方法のプレースホルダーが出るか。不透明なパネルの下では、AdornerDecorator で囲んだ場合も測る",
+        "TextBox を Collapsed にしたとき・不透明なパネルを重ねたとき・Popup の中・タブを切り替えて戻ったとき・DataContext を XAML で設定し Keyword に文字が入った状態で開いたときに、各方法のプレースホルダーが出るか。最後の条件では Microsoft Learn のサンプルだけが文字に重なること。不透明なパネルの下では、AdornerDecorator で囲んだ場合も測る",
         "記事の添付プロパティは、文字を入れて消した後（既定のテーマと Fluent テーマ）・IME の変換を Esc で取り消した後・Keyword を null にした後・タブを切り替えて戻った後も、文字の位置に揃うこと。表示中に TextBox の大きさを変えずに Padding・FontWeight・FontSize・VerticalContentAlignment を変えても、文字の位置に追従すること。TextAlignment=Center では、プレースホルダーが TextBox の中央から始まること。入力欄より長いプレースホルダーは、省略記号を付けて入力欄の幅に収まり、右端で切り取られないこと",
     ];
 
@@ -151,7 +151,7 @@ internal sealed class TextBoxPlaceholderScene : IScene
             "where the placeholder is shown or hidden",
             [T("method", "方法"), T("TextBox.Visibility=Collapsed", "TextBox.Visibility=Collapsed"), T("under an opaque panel", "不透明なパネルの下"),
              T("under an opaque panel, in an AdornerDecorator", "AdornerDecorator で囲んで不透明なパネルの下"),
-             T("inside a Popup", "Popup の中"), T("after switching tabs and back", "タブを切り替えて戻った後"), T("Keyword already has text when shown", "Keyword に文字が入った状態で開く")],
+             T("inside a Popup", "Popup の中"), T("after switching tabs and back", "タブを切り替えて戻った後"), T("opened with text in Keyword", "Keyword に文字が入った状態で開く")],
             await PlacementAsync(),
             "placeholder-placement.svg");
 
@@ -242,14 +242,29 @@ internal sealed class TextBoxPlaceholderScene : IScene
     /// <summary>表示する前の（ビジュアルツリーがまだ無い）内容から TextBox を取り出す。</summary>
     private static TextBox BoxOfLogical(FrameworkElement content) => ((Grid)content).Children.OfType<TextBox>().Single();
 
-    private static FrameworkElement Load(Method method, SearchViewModel viewModel)
+    private static FrameworkElement Load(Method method, SearchViewModel? viewModel)
     {
         var root = SceneContext.LoadXaml<Grid>(
             method.Xaml, ("local", "clr-namespace:ScreenshotCapture.Scenes.TextBoxPlaceholder;assembly=ScreenshotCapture"));
-        root.DataContext = viewModel;
+        if (viewModel is not null)
+        {
+            root.DataContext = viewModel;
+        }
+
         root.Width = 220;
         root.Margin = new Thickness(24);
         return root;
+    }
+
+    /// <summary>DataContext を XAML の先頭で設定し、読み込みの途中で Keyword の文字が TextBox に入る形で読む。</summary>
+    private static FrameworkElement LoadFilled(Method method)
+    {
+        const string rootTag = "<Grid>";
+        string xaml = method.Xaml.Insert(method.Xaml.IndexOf(rootTag, StringComparison.Ordinal) + rootTag.Length,
+            "<Grid.DataContext><local:SearchViewModel Keyword=\"Smith\" /></Grid.DataContext>");
+        FrameworkElement content = Load(method with { Xaml = xaml }, viewModel: null);
+        Require(content.DataContext is SearchViewModel { Keyword: "Smith" }, "DataContext が XAML のものではない");
+        return content;
     }
 
     private static TextBox BoxOf(DependencyObject root) => Descendants(root).OfType<TextBox>().Single();
@@ -483,7 +498,7 @@ internal sealed class TextBoxPlaceholderScene : IScene
             });
 
             bool prefilled = false;
-            FrameworkElement filled = Load(method, new SearchViewModel { Keyword = "Smith" });
+            FrameworkElement filled = LoadFilled(method);
             await ShowAsync(filled, () =>
             {
                 Window window = Window.GetWindow(filled)!;
