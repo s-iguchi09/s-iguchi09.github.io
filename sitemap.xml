@@ -1504,7 +1504,7 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-fluent-textbox-hide-clear-button/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-fluent-textbox-hide-clear-button/fluent-clear-button-default.png</image:loc></image:image>
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-fluent-textbox-hide-clear-button/fluent-clear-button-hidden.png</image:loc></image:image>
-    <lastmod>2026-12-13T19:44:49Z</lastmod>
+    <lastmod>2026-12-24T20:18:40Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1516,7 +1516,7 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-fluent-textbox-hide-clear-button/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-fluent-textbox-hide-clear-button/fluent-clear-button-default.png</image:loc></image:image>
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-fluent-textbox-hide-clear-button/fluent-clear-button-hidden.png</image:loc></image:image>
-    <lastmod>2026-12-13T19:44:49Z</lastmod>
+    <lastmod>2026-12-24T20:18:40Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -2076,6 +2076,28 @@
   </url>
 
   <url>
+    <loc>https://s-iguchi09.github.io/articles/wpf-textbox-placeholder-attached-property/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://s-iguchi09.github.io/articles/wpf-textbox-placeholder-attached-property/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-textbox-placeholder-attached-property/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-textbox-placeholder-attached-property/" />
+    <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-textbox-placeholder-attached-property/placeholder-ime-overlap.png</image:loc></image:image>
+    <lastmod>2026-12-24T20:18:40Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://s-iguchi09.github.io/ja/articles/wpf-textbox-placeholder-attached-property/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://s-iguchi09.github.io/articles/wpf-textbox-placeholder-attached-property/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-textbox-placeholder-attached-property/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-textbox-placeholder-attached-property/" />
+    <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-textbox-placeholder-attached-property/placeholder-ime-overlap.png</image:loc></image:image>
+    <lastmod>2026-12-24T20:18:40Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://s-iguchi09.github.io/articles/wpf-textbox-updatesource-from-view-pitfalls/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://s-iguchi09.github.io/articles/wpf-textbox-updatesource-from-view-pitfalls/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-textbox-updatesource-from-view-pitfalls/" />
@@ -2103,7 +2125,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-textbox-updatesourcetrigger-binding-timing/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-textbox-updatesourcetrigger-binding-timing/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-textbox-updatesourcetrigger-binding-timing/updatesourcetrigger-lostfocus-vs-propertychanged.png</image:loc></image:image>
-    <lastmod>2026-12-13T19:44:49Z</lastmod>
+    <lastmod>2026-12-24T20:18:40Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -2114,7 +2136,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://s-iguchi09.github.io/ja/articles/wpf-textbox-updatesourcetrigger-binding-timing/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://s-iguchi09.github.io/articles/wpf-textbox-updatesourcetrigger-binding-timing/" />
     <image:image><image:loc>https://s-iguchi09.github.io/images/articles/wpf-textbox-updatesourcetrigger-binding-timing/updatesourcetrigger-lostfocus-vs-propertychanged.png</image:loc></image:image>
-    <lastmod>2026-12-13T19:44:49Z</lastmod>
+    <lastmod>2026-12-24T20:18:40Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
