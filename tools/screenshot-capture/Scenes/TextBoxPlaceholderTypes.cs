@@ -80,6 +80,12 @@ public static class Placeholder
             return;
         }
 
+        if (box.IsVisible && box.Text.Length == 0)
+        {
+            // 文字を消した直後は、1 文字目が入る位置がまだ取れないため、先にレイアウトを済ませる。
+            box.UpdateLayout();
+        }
+
         foreach (Adorner old in layer.GetAdorners(box) ?? [])
         {
             if (old is PlaceholderAdorner)

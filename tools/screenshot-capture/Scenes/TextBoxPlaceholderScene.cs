@@ -32,7 +32,7 @@ internal sealed class TextBoxPlaceholderScene : IScene
         "既定のテーマでフォーカスしたときに枠の色が変わるかと、Fluent テーマのテンプレートにクリアボタン（DeleteButton）があるか。記事の ControlTemplate ではどちらも失われること",
         "プレースホルダーの文字の上を実際のマウスでクリックしたときに TextBox にフォーカスが入るか。IsHitTestVisible=False の無い TextBlock と Microsoft Learn のサンプルでは入らないこと",
         "TextBox を Collapsed にしたとき・不透明なパネルを重ねたとき・Popup の中・タブを切り替えて戻ったとき・文字が入った状態で開いたときに、各方法のプレースホルダーが出るか。不透明なパネルの下では、AdornerDecorator で囲んだ場合も測る",
-        "記事の添付プロパティは、表示中に TextBox の Padding を変えると、プレースホルダーが元の位置に残り、文字の位置とずれること。TextAlignment=Center では、プレースホルダーが TextBox の中央から始まること。入力欄より長いプレースホルダーは、省略記号を付けて入力欄の幅に収まり、右端で切り取られないこと",
+        "記事の添付プロパティは、文字を入れて消した後（既定のテーマと Fluent テーマ）・IME の変換を Esc で取り消した後・Keyword を null にした後・タブを切り替えて戻った後も、文字の位置に揃うこと。表示中に TextBox の大きさを変えずに Padding を変えると、プレースホルダーが元の位置に残り、文字の位置とずれること。TextAlignment=Center では、プレースホルダーが TextBox の中央から始まること。入力欄より長いプレースホルダーは、省略記号を付けて入力欄の幅に収まり、右端で切り取られないこと",
     ];
 
     public string Slug => "wpf-textbox-placeholder-attached-property";
@@ -166,22 +166,30 @@ internal sealed class TextBoxPlaceholderScene : IScene
         {
             Window window = Window.GetWindow(content)!;
             TextBox box = BoxOf(window);
+            await ClearAndCheckAsync(window);
             Point before = TextOrigin(Label(window)!, box, window);
+            double height = box.ActualHeight;
             box.Padding = new Thickness(20, 0, 0, 0);
             await Capture.SettleAsync(window);
             Point after = TextOrigin(Label(window)!, box, window);
             double caret = box.TransformToVisual(window).Transform(box.GetRectFromCharacterIndex(0).TopLeft).X;
+            Require(box.ActualHeight == height, "Padding の変更で TextBox の大きさが変わった");
             Require(after == before && caret - after.X > 15, $"表示中の Padding の変更に追従している（{before} → {after}、キャレット {caret}）");
         });
 
+        await ShowFluentAsync(Load(Attached, new SearchViewModel()), ClearAndCheckAsync);
+
         FrameworkElement longText = Load(Attached, new SearchViewModel());
         Placeholder.SetText(BoxOfLogical(longText), string.Concat(Enumerable.Repeat("Customer name ", 10)));
-        await ShowAsync(longText, () =>
+        await ShowAsync(longText, async () =>
         {
+            BoxOfLogical(longText).Text = "x";
+            await Capture.SettleAsync(Window.GetWindow(longText)!);
+            BoxOfLogical(longText).Text = "";
+            await Capture.SettleAsync(Window.GetWindow(longText)!);
             TextBlock label = Descendants(Window.GetWindow(longText)!).OfType<TextBlock>().Single(t => t.Text.StartsWith(PlaceholderText, StringComparison.Ordinal));
             Require(label.TextTrimming == TextTrimming.CharacterEllipsis && label.DesiredSize.Width < 220 && System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(label) is null,
                 $"長いプレースホルダーの右端が切り取られている（{label.DesiredSize.Width}）");
-            return Task.CompletedTask;
         });
 
         FrameworkElement centered = Load(Attached, new SearchViewModel());
@@ -194,6 +202,31 @@ internal sealed class TextBoxPlaceholderScene : IScene
             Require(Math.Abs(start - box.ActualWidth / 2) < 3, $"中央揃えのときの開始位置が中央ではない（{start}）");
             return Task.CompletedTask;
         });
+    }
+
+    /// <summary>文字を入れて消した後も、記事の添付プロパティの案内文が文字の位置に出ることを確かめる。</summary>
+    private static async Task ClearAndCheckAsync(Window window)
+    {
+        TextBox box = BoxOf(window);
+        box.Text = "x";
+        await Capture.SettleAsync(window);
+        Require(Label(window) is null, "文字を入れてもプレースホルダーが残っている");
+        box.Text = "";
+        await Capture.SettleAsync(window);
+        RequireAtCaret(Attached, window, box);
+    }
+
+    /// <summary>記事の添付プロパティの案内文が、1 文字目の入る位置に描かれているか。ほかの方法は対象にしない。</summary>
+    private static void RequireAtCaret(Method method, Window window, TextBox box)
+    {
+        if (method != Attached)
+        {
+            return;
+        }
+
+        FrameworkElement label = Label(window) ?? throw new InvalidOperationException("プレースホルダーが出ていない。");
+        Vector offset = TextOrigin(label, box, window) - box.TransformToVisual(window).Transform(box.GetRectFromCharacterIndex(0).TopLeft);
+        Require(label.ActualWidth > 0 && offset.Length < 0.5, $"プレースホルダーが文字の位置からずれている（{offset}、幅 {label.ActualWidth}）");
     }
 
     /// <summary>表示する前の（ビジュアルツリーがまだ無い）内容から TextBox を取り出す。</summary>
@@ -279,6 +312,7 @@ internal sealed class TextBoxPlaceholderScene : IScene
                     await Capture.SettleAsync(window);
                     Require(box.Text.Length == 0, $"Esc で変換を取り消せていない（Text = \"{box.Text}\"）");
                     bool cancelled = Label(window) is not null;
+                    RequireAtCaret(method, window, box);
 
                     await RealKeyboard.PressAsync(window, VkK);
                     await RealKeyboard.PressAsync(window, VkA);
@@ -291,6 +325,7 @@ internal sealed class TextBoxPlaceholderScene : IScene
                     await Capture.SettleAsync(window);
                     Require(box.Text.Length == 0, "Keyword を null にしても TextBox が空にならない");
                     bool whenNull = Label(window) is not null;
+                    RequireAtCaret(method, window, box);
 
                     rows.Add([method.Name, $"\"{text}\"", $"\"{keyword}\"", Shown(composing), Shown(cancelled), Shown(committed), Shown(whenNull)]);
                 }
@@ -434,6 +469,7 @@ internal sealed class TextBoxPlaceholderScene : IScene
                 tabs.SelectedIndex = 0;
                 await Capture.SettleAsync(window);
                 returned = Label(window) is not null;
+                RequireAtCaret(method, window, BoxOf(window));
             });
 
             bool prefilled = false;

@@ -157,6 +157,12 @@ public static class Placeholder
             return;
         }
 
+        if (box.IsVisible && box.Text.Length == 0)
+        {
+            // Right after the text is cleared, the position of the first character is not available until layout finishes.
+            box.UpdateLayout();
+        }
+
         foreach (Adorner old in layer.GetAdorners(box) ?? [])
         {
             if (old is PlaceholderAdorner)
@@ -354,7 +360,7 @@ If a screen that uses the attached property has an overlaid panel, the input fie
 
 The tables above were measured with a left-aligned, single-line `TextBox`.
 The attached property places the text from the caret position of the empty `TextBox`, so with `TextAlignment` set to `Center` the hint starts from the center.
-Also, when `Padding` is changed while the hint is shown, the hint stays at its original position.
+Also, when `Padding` is changed while the hint is shown and the size of the `TextBox` does not change, the hint stays at its original position.
 
 ---
 

@@ -157,6 +157,12 @@ public static class Placeholder
             return;
         }
 
+        if (box.IsVisible && box.Text.Length == 0)
+        {
+            // 文字を消した直後は、1 文字目が入る位置がまだ取れないため、先にレイアウトを済ませる。
+            box.UpdateLayout();
+        }
+
         foreach (Adorner old in layer.GetAdorners(box) ?? [])
         {
             if (old is PlaceholderAdorner)
@@ -354,7 +360,7 @@ Microsoft Learn のサンプルでも、`TextBox` を隠すと案内文が残り
 
 上の表は、左揃えで単一行の `TextBox` で測った。
 添付プロパティは空の `TextBox` のキャレットの位置から文字を並べるので、`TextAlignment` が `Center` の入力欄では、案内文が中央から始まる。
-また、案内文が出ているあいだに `Padding` を変えると、案内文は元の位置に残る。
+また、案内文が出ているあいだに、`TextBox` の大きさが変わらない範囲で `Padding` を変えると、案内文は元の位置に残る。
 
 ---
 
