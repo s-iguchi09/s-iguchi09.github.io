@@ -1,0 +1,26 @@
+# tools/screenshot-capture が実行時に自動生成する。手で編集しない。
+# 再生成: dotnet run --project tools/screenshot-capture -c Release -- wpf-textbox-placeholder-attached-property
+slug: "wpf-textbox-placeholder-attached-property"
+scene: "TextBoxPlaceholderScene"
+environment:
+  runtime: ".NET 10.0.13"
+  os: "Microsoft Windows 10.0.26300"
+verifies:
+  - "日本語 IME をオンにして実際のキーで「か」と打つと、変換中の TextBox.Text は「か」になるが、UpdateSourceTrigger=PropertyChanged でバインドした Keyword は空のままで、Enter で確定すると「か」になること"
+  - "重ねた TextBlock は、Keyword を見る DataTrigger では変換中も表示されたまま（Keyword が null のときは表示されない）で、TextBox.Text を見る DataTrigger では変換中に消え、Esc で取り消すと戻り、確定した後は消え、Keyword が null でも表示されること。ControlTemplate・記事の添付プロパティ・Microsoft Learn のサンプルも後者と同じであること"
+  - "プレースホルダーと、同じ TextBox に入れた文字の 1 文字目の左上のずれ（既定のテーマと ThemeMode=Light の Fluent テーマ）。Margin=3,1,0,0 の TextBlock は Fluent でずれ、記事の添付プロパティはどちらでもずれないこと"
+  - "既定のテーマでフォーカスしたときに枠の色が変わるかと、Fluent テーマのテンプレートにクリアボタン（DeleteButton）があるか。記事の ControlTemplate ではどちらも失われること"
+  - "プレースホルダーの文字の上を実際のマウスでクリックしたときに TextBox にフォーカスが入るか。IsHitTestVisible=False の無い TextBlock と Microsoft Learn のサンプルでは入らないこと"
+  - "TextBox を Collapsed にしたとき・不透明なパネルを重ねたとき・Popup の中・タブを切り替えて戻ったとき・文字が入った状態で開いたときに、各方法のプレースホルダーが出るか。Popup の中と不透明なパネルの下では、AdornerDecorator で囲んだ場合も測る"
+images:
+  - "images/articles/wpf-textbox-placeholder-attached-property/placeholder-ime-overlap.png"
+  - "images/articles/wpf-textbox-placeholder-attached-property/placeholder-ime.svg"
+  - "images/articles/wpf-textbox-placeholder-attached-property/placeholder-appearance.svg"
+  - "images/articles/wpf-textbox-placeholder-attached-property/placeholder-placement.svg"
+tables:
+  - "_includes/tables/articles/wpf-textbox-placeholder-attached-property/placeholder-ime.en.md"
+  - "_includes/tables/articles/wpf-textbox-placeholder-attached-property/placeholder-ime.ja.md"
+  - "_includes/tables/articles/wpf-textbox-placeholder-attached-property/placeholder-appearance.en.md"
+  - "_includes/tables/articles/wpf-textbox-placeholder-attached-property/placeholder-appearance.ja.md"
+  - "_includes/tables/articles/wpf-textbox-placeholder-attached-property/placeholder-placement.en.md"
+  - "_includes/tables/articles/wpf-textbox-placeholder-attached-property/placeholder-placement.ja.md"
