@@ -80,12 +80,6 @@ public static class Placeholder
             return;
         }
 
-        if (box.IsVisible && box.Text.Length == 0)
-        {
-            // 文字を消した直後は、1 文字目が入る位置がまだ取れないため、先にレイアウトを済ませる。
-            box.UpdateLayout();
-        }
-
         foreach (Adorner old in layer.GetAdorners(box) ?? [])
         {
             if (old is PlaceholderAdorner)
@@ -105,6 +99,7 @@ public static class Placeholder
     {
         private readonly TextBox _box;
         private readonly TextBlock _label;
+        private Rect _area;
 
         public PlaceholderAdorner(TextBox box, string text) : base(box)
         {
@@ -121,6 +116,15 @@ public static class Placeholder
             }
 
             AddVisualChild(_label);
+
+            // 文字を消した直後やフォントの変更では、文字の位置が後から決まるため、変わったら測り直す。
+            LayoutUpdated += (_, _) =>
+            {
+                if (LabelArea() != _area)
+                {
+                    InvalidateMeasure();
+                }
+            };
         }
 
         protected override int VisualChildrenCount => 1;
@@ -129,14 +133,14 @@ public static class Placeholder
 
         protected override Size MeasureOverride(Size constraint)
         {
-            _label.Measure(LabelArea().Size);
+            _area = LabelArea();
+            _label.Measure(_area.Size);
             return _box.RenderSize;
         }
 
         protected override Size ArrangeOverride(Size finalSize)
         {
-            Rect area = LabelArea();
-            _label.Arrange(new Rect(area.X, area.Y, area.Width, _label.DesiredSize.Height));
+            _label.Arrange(new Rect(_area.X, _area.Y, _area.Width, _label.DesiredSize.Height));
             return finalSize;
         }
 

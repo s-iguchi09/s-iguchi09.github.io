@@ -29,7 +29,7 @@ The example is a search field for a customer name.
 
 "Customer name" is shown only while this `TextBox` is empty.
 The ways differ in where the hint is placed.
-The three places compared are next to the `TextBox`, inside its template, and in the `AdornerLayer`.
+The three places compared are the same `Grid` cell as the `TextBox`, inside its template, and in the `AdornerLayer`.
 
 ---
 
@@ -157,12 +157,6 @@ public static class Placeholder
             return;
         }
 
-        if (box.IsVisible && box.Text.Length == 0)
-        {
-            // Right after the text is cleared, the position of the first character is not available until layout finishes.
-            box.UpdateLayout();
-        }
-
         foreach (Adorner old in layer.GetAdorners(box) ?? [])
         {
             if (old is PlaceholderAdorner)
@@ -182,6 +176,7 @@ public static class Placeholder
     {
         private readonly TextBox _box;
         private readonly TextBlock _label;
+        private Rect _area;
 
         public PlaceholderAdorner(TextBox box, string text) : base(box)
         {
@@ -198,6 +193,15 @@ public static class Placeholder
             }
 
             AddVisualChild(_label);
+
+            // After the text is cleared or the font changes, the text position is decided later, so measure again when it changes.
+            LayoutUpdated += (_, _) =>
+            {
+                if (LabelArea() != _area)
+                {
+                    InvalidateMeasure();
+                }
+            };
         }
 
         protected override int VisualChildrenCount => 1;
@@ -206,14 +210,14 @@ public static class Placeholder
 
         protected override Size MeasureOverride(Size constraint)
         {
-            _label.Measure(LabelArea().Size);
+            _area = LabelArea();
+            _label.Measure(_area.Size);
             return _box.RenderSize;
         }
 
         protected override Size ArrangeOverride(Size finalSize)
         {
-            Rect area = LabelArea();
-            _label.Arrange(new Rect(area.X, area.Y, area.Width, _label.DesiredSize.Height));
+            _label.Arrange(new Rect(_area.X, _area.Y, _area.Width, _label.DesiredSize.Height));
             return finalSize;
         }
 
@@ -230,6 +234,7 @@ public static class Placeholder
 
 `GetRectFromCharacterIndex(0)` returns the position of the first character even for an empty `TextBox`.
 No margin value has to be written, and the hint lines up with the text in both the default theme and the Fluent theme.
+`LayoutUpdated` is used to detect a change of the position, so the hint also follows a change of the font size, font weight, or `Padding` while it is shown.
 A hint longer than the field ends with an ellipsis so that it fits within the right edge.
 The `Loaded` subscription is kept and `IsVisibleChanged` is handled as well, so the adorner is attached again after a tab switch or a change of `Visibility`.
 
@@ -311,7 +316,7 @@ Whether the placeholder was visible under each condition.
 Default theme, .NET 10 / Windows 11.
 {: .table-caption}
 
-With every way, the hint is shown inside a `Popup` and is not shown when the field opens with text in it.
+With every way, the hint is shown inside a `Popup` and is not shown when the field opens with text in `Keyword`.
 The differences appear when the `TextBox` is hidden, when a panel is laid over it, and after switching tabs and back.
 
 ---
@@ -358,9 +363,8 @@ The attached property in this article keeps handling `IsVisibleChanged` and `Loa
 Replacing the template only for a placeholder has little benefit.
 If a screen that uses the attached property has an overlaid panel, the input fields are wrapped in an `AdornerDecorator`.
 
-The tables above were measured with a left-aligned, single-line `TextBox`.
+The measured tables are for a left-aligned, single-line `TextBox` with no `Padding` or `VerticalContentAlignment` specified.
 The attached property places the text from the caret position of the empty `TextBox`, so with `TextAlignment` set to `Center` the hint starts from the center.
-Also, when `Padding` is changed while the hint is shown and the size of the `TextBox` does not change, the hint stays at its original position.
 
 ---
 

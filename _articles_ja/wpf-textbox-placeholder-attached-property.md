@@ -29,7 +29,7 @@ WPF の `TextBox` には、空のときに案内文を出すプロパティが�
 
 この `TextBox` が空のあいだだけ「Customer name」と表示する。
 方法の違いは、案内文を置く場所にある。
-`TextBox` の隣に置くか、テンプレートの中に置くか、`AdornerLayer` に置くかの 3 つを比べる。
+`TextBox` と同じ `Grid` のセルに重ねるか、テンプレートの中に置くか、`AdornerLayer` に置くかの 3 つを比べる。
 
 ---
 
@@ -157,12 +157,6 @@ public static class Placeholder
             return;
         }
 
-        if (box.IsVisible && box.Text.Length == 0)
-        {
-            // 文字を消した直後は、1 文字目が入る位置がまだ取れないため、先にレイアウトを済ませる。
-            box.UpdateLayout();
-        }
-
         foreach (Adorner old in layer.GetAdorners(box) ?? [])
         {
             if (old is PlaceholderAdorner)
@@ -182,6 +176,7 @@ public static class Placeholder
     {
         private readonly TextBox _box;
         private readonly TextBlock _label;
+        private Rect _area;
 
         public PlaceholderAdorner(TextBox box, string text) : base(box)
         {
@@ -198,6 +193,15 @@ public static class Placeholder
             }
 
             AddVisualChild(_label);
+
+            // 文字を消した直後やフォントの変更では、文字の位置が後から決まるため、変わったら測り直す。
+            LayoutUpdated += (_, _) =>
+            {
+                if (LabelArea() != _area)
+                {
+                    InvalidateMeasure();
+                }
+            };
         }
 
         protected override int VisualChildrenCount => 1;
@@ -206,14 +210,14 @@ public static class Placeholder
 
         protected override Size MeasureOverride(Size constraint)
         {
-            _label.Measure(LabelArea().Size);
+            _area = LabelArea();
+            _label.Measure(_area.Size);
             return _box.RenderSize;
         }
 
         protected override Size ArrangeOverride(Size finalSize)
         {
-            Rect area = LabelArea();
-            _label.Arrange(new Rect(area.X, area.Y, area.Width, _label.DesiredSize.Height));
+            _label.Arrange(new Rect(_area.X, _area.Y, _area.Width, _label.DesiredSize.Height));
             return finalSize;
         }
 
@@ -230,6 +234,7 @@ public static class Placeholder
 
 `GetRectFromCharacterIndex(0)` は、空の `TextBox` でも 1 文字目が入る位置を返す。
 余白の数値を書かずに済み、既定のテーマと Fluent テーマのどちらでも文字の位置に揃う。
+`LayoutUpdated` で位置の変化を調べるので、表示中に文字の大きさ・太さや `Padding` を変えても追従する。
 入力欄より長い案内文は、右端に収まるよう末尾を省略記号にする。
 `Loaded` は購読したままにし、`IsVisibleChanged` も受けて、タブの切り替えや `Visibility` の変更のたびに付け直す。
 
@@ -311,7 +316,7 @@ Microsoft Learn のサンプルも同じ結果で、`Adorner` に `IsHitTestVisi
 既定のテーマ、.NET 10 / Windows 11。
 {: .table-caption}
 
-どの方法も、`Popup` の中では表示され、文字が入った状態で開くと表示されない。
+どの方法も、`Popup` の中では表示され、`Keyword` に文字が入った状態で開くと表示されない。
 差が出るのは、`TextBox` を隠したとき、パネルを重ねたとき、タブを切り替えて戻ったときである。
 
 ---
@@ -358,9 +363,8 @@ Microsoft Learn のサンプルでも、`TextBox` を隠すと案内文が残り
 プレースホルダーのためだけにテンプレートを差し替える利点は小さい。
 添付プロパティを使う画面に重ねるパネルがあれば、入力欄の側を `AdornerDecorator` で囲む。
 
-上の表は、左揃えで単一行の `TextBox` で測った。
+実測の表は、左揃えで単一行、`Padding` と `VerticalContentAlignment` を指定しない `TextBox` のものである。
 添付プロパティは空の `TextBox` のキャレットの位置から文字を並べるので、`TextAlignment` が `Center` の入力欄では、案内文が中央から始まる。
-また、案内文が出ているあいだに、`TextBox` の大きさが変わらない範囲で `Padding` を変えると、案内文は元の位置に残る。
 
 ---
 

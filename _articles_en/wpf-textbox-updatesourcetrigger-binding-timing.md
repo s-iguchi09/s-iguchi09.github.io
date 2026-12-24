@@ -95,7 +95,7 @@ The `Default` row — which for `TextBox.Text` means `LostFocus` — is empty ri
 To control the timing, specify `UpdateSourceTrigger` explicitly on the binding.
 Three values are available, each with a different update trigger.
 
-- `PropertyChanged` — updates the source immediately whenever `TextBox.Text` changes (per keystroke).
+- `PropertyChanged` — updates the source immediately whenever `TextBox.Text` changes (per keystroke), except while a Japanese IME is composing.
 - `LostFocus` — updates the source when the `TextBox` loses focus (the default for `TextBox.Text`).
 - `Explicit` — updates the source only when the app explicitly calls `UpdateSource()`.
 
@@ -114,7 +114,7 @@ This suits UIs where per-keystroke reflection is natural, such as a search box o
 <TextBox Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" />
 ```
 
-With this setting, `UserName` updates on each keystroke even while the `TextBox` keeps focus.
+With this setting, `UserName` updates on each keystroke (on each commit with a Japanese IME) even while the `TextBox` keeps focus.
 
 To defer committing input until a user action (a submit button), specify `Explicit`.
 First, give the `TextBox` an `x:Name` in XAML and set the binding's `UpdateSourceTrigger` to `Explicit`.
@@ -139,8 +139,14 @@ Because a missed call means the value is never reflected, call it reliably at th
 
 ## IME, validation, Delay, and commits that do not move focus
 
-- **Text under IME composition**: unconfirmed text during IME composition does not reach the source even with `PropertyChanged`; it arrives when the composition is committed (measured on .NET 10 in [the article on TextBox placeholders](/articles/wpf-textbox-placeholder-attached-property/)).
-- **Validation timing**: `ValidationRules` are attached to the `Binding` and run around the source update according to their `ValidationStep` (default `RawProposedValue`), so they track the `UpdateSourceTrigger`. In contrast, `INotifyDataErrorInfo` validates on the ViewModel after the source is updated and reflects results through the `ErrorsChanged` notification, so with asynchronous validation the display timing may not coincide with the update trigger. With `LostFocus`, the source update (and `ValidationRules`) runs after leaving the field; with `PropertyChanged`, it runs per keystroke. A rule with `ValidatesOnTargetUpdated="True"` also runs on target updates, however, so it does not track the `UpdateSourceTrigger` alone. `INotifyDataErrorInfo` results likewise surface when `ErrorsChanged` is raised, which an implementation may do independently of the source update. Raising `ErrorsChanged` from a background thread still got the error onto the screen (see the table below). Isolating the cause when validation results never reach the screen is covered in [Why WPF Validation Errors Are Not Displayed, and Choosing Between IDataErrorInfo and INotifyDataErrorInfo](/articles/wpf-validation-error-not-displayed/).
+- **Text under IME composition**: text being composed with a Japanese IME does not reach the source even with `PropertyChanged`; without `Delay`, it arrives when the composition is committed (measured on .NET 10 in [the article on TextBox placeholders](/articles/wpf-textbox-placeholder-attached-property/)).
+- **Validation timing**: `ValidationRules` are attached to the `Binding` and run around the source update according to their `ValidationStep` (default `RawProposedValue`), so they track the `UpdateSourceTrigger`.
+  In contrast, `INotifyDataErrorInfo` validates on the ViewModel after the source is updated and reflects results through the `ErrorsChanged` notification, so with asynchronous validation the display timing may not coincide with the update trigger.
+  With `LostFocus`, the source update (and `ValidationRules`) runs after leaving the field; with `PropertyChanged`, it runs per keystroke (per commit with a Japanese IME).
+  A rule with `ValidatesOnTargetUpdated="True"` also runs on target updates, however, so it does not track the `UpdateSourceTrigger` alone.
+  `INotifyDataErrorInfo` results likewise surface when `ErrorsChanged` is raised, which an implementation may do independently of the source update.
+  Raising `ErrorsChanged` from a background thread still got the error onto the screen (see the table below).
+  Isolating the cause when validation results never reach the screen is covered in [Why WPF Validation Errors Are Not Displayed, and Choosing Between IDataErrorInfo and INotifyDataErrorInfo](/articles/wpf-validation-error-not-displayed/).
 - **Throttling with `Delay`**: excessive updates from `PropertyChanged` can be throttled with `Binding.Delay` (since .NET Framework 4.5), which updates once after a specified number of milliseconds from the last input, e.g. `{Binding UserName, UpdateSourceTrigger=PropertyChanged, Delay=500}`.
 - **Interactions that do not move focus**: when the `TextBox` neither loses focus nor has `UpdateSource()` called, no source update occurs under the default `LostFocus`. This covers a `Focusable="False"` button activated by click, a default button (`IsDefault="True"`) activated by Enter, and access keys. Measured with a default button, `UserName` still held the old value at the time of `Click`, and focus remained in the `TextBox` (see the table below). Note that `Focusable="False"` only prevents the button from taking focus; it does not prevent activation via `IsDefault` or an access key. Use `PropertyChanged` or `Explicit` for UIs that commit through such paths.
 - **Difference from `x:Bind`**: WPF `{Binding}` supports all three values including `Explicit`. UWP/WinUI `{x:Bind}` does not support `Explicit`, so do not conflate the two when reading articles targeting other platforms.
@@ -192,5 +198,5 @@ For the pitfalls of the `UpdateSource()` call itself when writing an `Explicit` 
 <!-- Related articles -->
 - [Why a WPF RadioButton Bound to an Enum Shows No Initial Selection — The Role of GroupName](/articles/wpf-radiobutton-enum-binding/)
 - [TextBox (WPF Standard Control Demo App)](/apps/wpf-standard-control-demo/textbox.html): compares the three `UpdateSourceTrigger` settings side by side and measures what applies only to typing
-- [WPF TextBox Placeholder: Three Ways and Their Pitfalls](/articles/wpf-textbox-placeholder-attached-property/): shows by measurement that text being composed by an IME does not reach the source even with `PropertyChanged`
+- [WPF TextBox Placeholder: Three Ways and Their Pitfalls](/articles/wpf-textbox-placeholder-attached-property/): shows by measurement that text being composed with a Japanese IME does not reach the source even with `PropertyChanged`
 <!-- - [Calling TextBox UpdateSource from the View in WPF: Implementation and Pitfalls](/articles/wpf-textbox-updatesource-from-view-pitfalls/) -->

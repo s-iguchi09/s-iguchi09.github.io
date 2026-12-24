@@ -94,7 +94,7 @@ UpdateSourceTrigger def = metadata.DefaultUpdateSourceTrigger; // => LostFocus
 タイミングを制御するには、バインディングに `UpdateSourceTrigger` を明示する。
 選べる値は次の 3 つであり、更新の契機がそれぞれ異なる。
 
-- `PropertyChanged` — `TextBox.Text` が変わるたび(1 文字入力ごと)に即座にソースを更新する。
+- `PropertyChanged` — `TextBox.Text` が変わるたび(1 文字入力ごと)に即座にソースを更新する(日本語 IME の変換中を除く)。
 - `LostFocus` — `TextBox` がフォーカスを失った時点でソースを更新する(`TextBox.Text` の既定)。
 - `Explicit` — アプリが明示的に `UpdateSource()` を呼んだ時にのみソースを更新する。
 
@@ -113,7 +113,7 @@ UpdateSourceTrigger def = metadata.DefaultUpdateSourceTrigger; // => LostFocus
 <TextBox Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" />
 ```
 
-この指定により、`TextBox` がフォーカスを保持したままでも 1 文字入力するたびに `UserName` が更新される。
+この指定により、`TextBox` がフォーカスを保持したままでも 1 文字入力するたびに(日本語 IME では確定するたびに)`UserName` が更新される。
 
 入力の確定をユーザーの操作(送信ボタン)まで遅延させたい場合は、`Explicit` を指定する。
 まず XAML で `TextBox` に `x:Name` を付与し、バインディングの `UpdateSourceTrigger` を `Explicit` にする。
@@ -138,8 +138,14 @@ be.UpdateSource();
 
 ## IME・検証・Delay・フォーカスを移さない確定の扱い
 
-- **IME 変換中の文字列**: 日本語入力の変換中（未確定）の文字列は、`PropertyChanged` でもソースへ届かず、変換を確定したときに届く（.NET 10 での実測は [TextBox のプレースホルダーの記事](/ja/articles/wpf-textbox-placeholder-attached-property/) を参照）。
-- **検証(Validation)のタイミング**: `ValidationRules` は `Binding` に付き、`ValidationStep`(既定 `RawProposedValue`)に応じてソース更新の前後で走るため、`UpdateSourceTrigger` の契機に連動する。一方 `INotifyDataErrorInfo` は ViewModel 側でソース更新後に検証し、結果は `ErrorsChanged` の通知で反映されるため、非同期検証では更新契機と表示タイミングが一致しないことがある。`LostFocus` では入力欄を離れるまで、`PropertyChanged` では 1 文字ごとにソース更新(と `ValidationRules`)が走る。ただし `ValidatesOnTargetUpdated="True"` を指定したルールはターゲット更新時にも走るため、`UpdateSourceTrigger` の契機だけには連動しない。`INotifyDataErrorInfo` の反映契機も `ErrorsChanged` の発生時点であり、ソース更新とは独立に通知する実装ではこの契機に縛られない。`ErrorsChanged` をバックグラウンドのスレッドから発生させても、エラーは画面に反映された（下の表）。検証結果が画面に出ない場合の切り分けは [WPF で入力検証のエラーが表示されない原因と IDataErrorInfo / INotifyDataErrorInfo の使い分け](/ja/articles/wpf-validation-error-not-displayed/) で扱っている。
+- **IME 変換中の文字列**: 日本語入力の変換中（未確定）の文字列は、`PropertyChanged` でもソースへ届かず、`Delay` を付けていなければ変換を確定したときに届く（.NET 10 での実測は [TextBox のプレースホルダーの記事](/ja/articles/wpf-textbox-placeholder-attached-property/) を参照）。
+- **検証(Validation)のタイミング**: `ValidationRules` は `Binding` に付き、`ValidationStep`(既定 `RawProposedValue`)に応じてソース更新の前後で走るため、`UpdateSourceTrigger` の契機に連動する。
+  一方 `INotifyDataErrorInfo` は ViewModel 側でソース更新後に検証し、結果は `ErrorsChanged` の通知で反映されるため、非同期検証では更新契機と表示タイミングが一致しないことがある。
+  `LostFocus` では入力欄を離れるまで、`PropertyChanged` では 1 文字ごと（日本語 IME では確定するたび）にソース更新(と `ValidationRules`)が走る。
+  ただし `ValidatesOnTargetUpdated="True"` を指定したルールはターゲット更新時にも走るため、`UpdateSourceTrigger` の契機だけには連動しない。
+  `INotifyDataErrorInfo` の反映契機も `ErrorsChanged` の発生時点であり、ソース更新とは独立に通知する実装ではこの契機に縛られない。
+  `ErrorsChanged` をバックグラウンドのスレッドから発生させても、エラーは画面に反映された（下の表）。
+  検証結果が画面に出ない場合の切り分けは [WPF で入力検証のエラーが表示されない原因と IDataErrorInfo / INotifyDataErrorInfo の使い分け](/ja/articles/wpf-validation-error-not-displayed/) で扱っている。
 - **`Delay` による抑制**: `PropertyChanged` の過剰な更新は、`Binding.Delay`(.NET Framework 4.5 以降)で最後の入力から指定ミリ秒後に 1 回だけ更新するよう抑制できる。例: `{Binding UserName, UpdateSourceTrigger=PropertyChanged, Delay=500}`。
 - **フォーカスを移動させない確定操作**: `TextBox` がフォーカスを失わず、かつ `UpdateSource()` も呼ばれない経路では、既定の `LostFocus` でソース更新が起きない。クリックで起動する `Focusable="False"` のボタン、Enter で起動する既定ボタン(`IsDefault="True"`)、アクセスキーがこれに該当する。既定ボタンで測ると、`Click` の時点で `UserName` は更新前の値のままで、`TextBox` にフォーカスが残っていた（下の表）。`Focusable="False"` はボタンへのフォーカス移動を防ぐだけで、`IsDefault` やアクセスキーによる起動自体は妨げない点にも注意する。この経路で確定する UI では `PropertyChanged` か `Explicit` を使う。
 - **`x:Bind` との違い**: WPF の `{Binding}` は `Explicit` を含む 3 値をサポートする。UWP/WinUI の `{x:Bind}` は `Explicit` を持たない点が異なるため、他プラットフォームの記事を参照する際は混同しない。
@@ -191,5 +197,5 @@ be.UpdateSource();
 <!-- 関連記事 -->
 - [WPF で RadioButton を enum にバインドすると初期選択が表示されない問題と GroupName の役割](/ja/articles/wpf-radiobutton-enum-binding/)
 - [TextBox（WPF 標準コントロールデモアプリ）](/ja/apps/wpf-standard-control-demo/textbox.html)：3 つの `UpdateSourceTrigger` を並べて比べ、入力にだけ働くものを実測したページ
-- [WPF TextBox にプレースホルダーを出す 3 つの方法と、IME の変換中に文字が重なる原因](/ja/articles/wpf-textbox-placeholder-attached-property/)：`PropertyChanged` でも、IME の変換中の文字がソースへ届かないことの実測
+- [WPF TextBox にプレースホルダーを出す 3 つの方法と、IME の変換中に文字が重なる原因](/ja/articles/wpf-textbox-placeholder-attached-property/)：`PropertyChanged` でも、日本語 IME の変換中の文字がソースへ届かないことの実測
 <!-- - [WPF で TextBox の UpdateSource を View から呼び出すときの落とし穴と実装](/ja/articles/wpf-textbox-updatesource-from-view-pitfalls/) -->

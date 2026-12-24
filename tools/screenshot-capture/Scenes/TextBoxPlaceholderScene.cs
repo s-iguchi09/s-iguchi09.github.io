@@ -32,7 +32,7 @@ internal sealed class TextBoxPlaceholderScene : IScene
         "既定のテーマでフォーカスしたときに枠の色が変わるかと、Fluent テーマのテンプレートにクリアボタン（DeleteButton）があるか。記事の ControlTemplate ではどちらも失われること",
         "プレースホルダーの文字の上を実際のマウスでクリックしたときに TextBox にフォーカスが入るか。IsHitTestVisible=False の無い TextBlock と Microsoft Learn のサンプルでは入らないこと",
         "TextBox を Collapsed にしたとき・不透明なパネルを重ねたとき・Popup の中・タブを切り替えて戻ったとき・文字が入った状態で開いたときに、各方法のプレースホルダーが出るか。不透明なパネルの下では、AdornerDecorator で囲んだ場合も測る",
-        "記事の添付プロパティは、文字を入れて消した後（既定のテーマと Fluent テーマ）・IME の変換を Esc で取り消した後・Keyword を null にした後・タブを切り替えて戻った後も、文字の位置に揃うこと。表示中に TextBox の大きさを変えずに Padding を変えると、プレースホルダーが元の位置に残り、文字の位置とずれること。TextAlignment=Center では、プレースホルダーが TextBox の中央から始まること。入力欄より長いプレースホルダーは、省略記号を付けて入力欄の幅に収まり、右端で切り取られないこと",
+        "記事の添付プロパティは、文字を入れて消した後（既定のテーマと Fluent テーマ）・IME の変換を Esc で取り消した後・Keyword を null にした後・タブを切り替えて戻った後も、文字の位置に揃うこと。表示中に TextBox の大きさを変えずに Padding・FontWeight・FontSize・VerticalContentAlignment を変えても、文字の位置に追従すること。TextAlignment=Center では、プレースホルダーが TextBox の中央から始まること。入力欄より長いプレースホルダーは、省略記号を付けて入力欄の幅に収まり、右端で切り取られないこと",
     ];
 
     public string Slug => "wpf-textbox-placeholder-attached-property";
@@ -151,14 +151,14 @@ internal sealed class TextBoxPlaceholderScene : IScene
             "where the placeholder is shown or hidden",
             [T("method", "方法"), T("TextBox.Visibility=Collapsed", "TextBox.Visibility=Collapsed"), T("under an opaque panel", "不透明なパネルの下"),
              T("under an opaque panel, in an AdornerDecorator", "AdornerDecorator で囲んで不透明なパネルの下"),
-             T("inside a Popup", "Popup の中"), T("after switching tabs and back", "タブを切り替えて戻った後"), T("text already set when shown", "文字が入った状態で開く")],
+             T("inside a Popup", "Popup の中"), T("after switching tabs and back", "タブを切り替えて戻った後"), T("Keyword already has text when shown", "Keyword に文字が入った状態で開く")],
             await PlacementAsync(),
             "placeholder-placement.svg");
 
         await CheckLimitsAsync();
     }
 
-    /// <summary>記事に書いた添付プロパティの制限（表示中の Padding の変更と、中央揃え）と、長い案内文の収まり方を確かめる。違えば例外にする。</summary>
+    /// <summary>記事に書いた添付プロパティの制限（中央揃え）と、表示中の変更への追従、長い案内文の収まり方を確かめる。違えば例外にする。</summary>
     private static async Task CheckLimitsAsync()
     {
         FrameworkElement content = Load(Attached, new SearchViewModel());
@@ -167,14 +167,24 @@ internal sealed class TextBoxPlaceholderScene : IScene
             Window window = Window.GetWindow(content)!;
             TextBox box = BoxOf(window);
             await ClearAndCheckAsync(window);
-            Point before = TextOrigin(Label(window)!, box, window);
-            double height = box.ActualHeight;
-            box.Padding = new Thickness(20, 0, 0, 0);
+
+            // 大きさを固定し、AdornerLayer が大きさの変化で測り直す経路を除いて確かめる。
+            box.Height = 60;
             await Capture.SettleAsync(window);
-            Point after = TextOrigin(Label(window)!, box, window);
-            double caret = box.TransformToVisual(window).Transform(box.GetRectFromCharacterIndex(0).TopLeft).X;
-            Require(box.ActualHeight == height, "Padding の変更で TextBox の大きさが変わった");
-            Require(after == before && caret - after.X > 15, $"表示中の Padding の変更に追従している（{before} → {after}、キャレット {caret}）");
+            RequireAtCaret(Attached, window, box);
+            foreach (Action change in new Action[]
+            {
+                () => box.Padding = new Thickness(20, 4, 0, 0),
+                () => box.FontWeight = FontWeights.Bold,
+                () => box.FontSize = 20,
+                () => box.VerticalContentAlignment = VerticalAlignment.Center,
+            })
+            {
+                change();
+                await Capture.SettleAsync(window);
+                RequireAtCaret(Attached, window, box);
+                Require(box.ActualHeight == 60, $"TextBox の大きさが変わった（{box.ActualHeight}）");
+            }
         });
 
         await ShowFluentAsync(Load(Attached, new SearchViewModel()), ClearAndCheckAsync);

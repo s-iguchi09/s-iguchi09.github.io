@@ -1,4 +1,4 @@
-| 方法 | TextBox.Visibility=Collapsed | 不透明なパネルの下 | AdornerDecorator で囲んで不透明なパネルの下 | Popup の中 | タブを切り替えて戻った後 | 文字が入った状態で開く |
+| 方法 | TextBox.Visibility=Collapsed | 不透明なパネルの下 | AdornerDecorator で囲んで不透明なパネルの下 | Popup の中 | タブを切り替えて戻った後 | Keyword に文字が入った状態で開く |
 |---|---|---|---|---|---|---|
 | TextBlock、TextBox.Text で判定 | 表示 | 非表示 | 非表示 | 表示 | 表示 | 非表示 |
 | ControlTemplate | 非表示 | 非表示 | 非表示 | 表示 | 表示 | 非表示 |
