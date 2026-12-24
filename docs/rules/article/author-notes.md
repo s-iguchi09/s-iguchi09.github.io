@@ -56,6 +56,7 @@
 | `wpf-unhandled-exception-dispatcher-task-thread` | TreePaste と FlatFileList のコード（修正前に終了したことは FlatFileList の PR #8 で再現） |
 | `wpf-validation-error-not-displayed` | FlatFileList のコード |
 | `wpf-nested-scrollviewer-mousewheel` | TreePaste のコード |
+| `wpf-textbox-placeholder-attached-property` | FlatFileList のコード |
 
 `wpf-tray-contextmenu-close-on-focus-loss` は、本文の「根拠: TreePaste での事象と実測」の節で TreePaste を扱っているため、メモを置いていない。
 
@@ -69,7 +70,6 @@
 
 | 題材 | アプリと箇所 | メモに書ける事実 |
 |---|---|---|
-| `TextBox` のプレースホルダーを添付プロパティで出す | FlatFileList `Helpers/TextBoxHelper.Placeholder.cs` | 日時で絞り込む入力欄に、入力の形式をプレースホルダーとして出している |
 | マウスホイール 1 回で `ItemsControl` を 1 行ずつスクロールする | FlatFileList `Behaviors/LineWheelScrollBehavior.cs`・`AboutWindow.xaml` | ホイールの向きに応じて `ScrollViewer.LineUp` と `LineDown` を呼ぶ Behavior を、ライセンス一覧の `ListBox` に付けている |
 | `DataGrid` で表示中の行を求め、その行を優先して処理する | FlatFileList `Behaviors/DataGridVisibleItemsBehavior.cs`・`Datas/LastSaveTimeLoader.cs` | 表示中の行の前回保存日時を優先して読み込んでいる |
 | Behavior でフォルダー選択ダイアログを開き、選んだパスをバインドする | FlatFileList `Behaviors/FolderSelectBehavior.cs` | 検索するフォルダーを選ぶボタンに付けている |
